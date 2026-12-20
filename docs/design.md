@@ -80,7 +80,7 @@ The full, traceable requirements are in [requirements.md](requirements.md); this
 ### 3.2 Level sensor: PCB capacitive ladder
 Full study, simulation and figures: **[placement-and-electrodes.md](placement-and-electrodes.md)**.
 - 6 level electrodes, **30 × 9 mm at 10 mm pitch** (60 mm range), plus a 30 × 6 mm **dry reference electrode** 4 mm above the top pad (IO7). All on L1, pressed against a flat 1.2 mm wall with no air gap.
-- Simulated: about 0.9 pF dry, **+5.8 pF fully wet** per pad. The response is linear across each pad, so interpolation gives the level to **±0.9 mm** over the full range.
+- Simulated (2-D): **+5.8 pF fully wet** per pad. The response is linear across each pad, so interpolation gives the level to **±0.9 mm** over the full range. The 3-D model built from the board file, which matches board A1's dry readings within 0.16 pF rms, gives **+5.0 pF** per 9 mm pad through the 1.2 mm PC wall. Dry, each pad reads 3.6–6.4 pF, mostly from its lane and the ESP32-S3 pin: a fixed offset the calibration removes ([3.7](placement-and-electrodes.md#37-3-d-model-v2-checked-against-board-a1)).
 - **Driven shield** (T14): L1 side strips plus a hatched L2 plane behind every electrode, with L3 empty and L4 carrying traces only in the electrode band. Driven rather than grounded, the baseline drops from 41 pF to 0.9 pF.
 - **Idle electrodes in HIGHZ**, not GND. Simulation shows this is what removes false readings from water films on the wall.
 - **Alarm level** = any pad, chosen in the settings page. The default is the top pad. PAD1 (bottom, T1) is the deep-sleep wake channel.

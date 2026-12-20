@@ -166,9 +166,67 @@ a thin, even adhesive (no air gaps: 0.1 mm of air costs about 20 % of the signal
 | Level electrodes | 6 × (30 × 9 mm), 1 mm gaps, 10 mm pitch, L1, solder-masked (no exposed copper) |
 | Reference electrode | 30 × 6 mm, 4 mm above PAD6 |
 | Driven shield | L1 side strips + L2 hatch 0.3/0.7 mm across the whole electrode band, driven by T14 through 1k |
-| Behind the shield | L3 empty, L4 electrode traces only, battery pouch at about 0.6 mm |
+| Behind the shield | L3 empty. L4: the electrode lanes, plus the TMP117 lanes (SDA, SCL, 3V3, GND, NTC) running down to the sensor at the bottom. Battery pouch at about 0.6 mm |
 | Wake channel | PAD1 (bottom), deep-sleep touch wake |
 | Firmware settings | Idle channels HIGHZ, per-pad learned full-wet value, 70 % decision threshold, monotonic level logic, REF-based drift compensation |
+
+### 3.7 3-D model (v2), checked against board A1
+
+The 2-D slice (3.1–3.5) predicted 0.9 pF dry per pad. Board A1's FDC1004 read 3.6–6.4 pF. The 3-D model
+(`hardware/tools/electrode_sim3d.py`) closes that gap. It reads every copper feature from `bath_monitor.kicad_pcb`
+(pads, L1 side strips, the L2 hatch as fabricated, GND pours, every track and via, the module can) and simulates the
+FDC1004's measurement:
+- measured pad at the excitation, shield driven by SHLD1;
+- the other FDC1004 inputs driven or grounded (both modeled; driven fits better);
+- the touch-only pads (2–4) floating with the ESP32-S3 pin capacitance to ground. The touch state machine is
+  stopped during an FDC1004 sweep, so those pins are high impedance; a driven pin would short the measured pad
+  through its 1k.
+
+Each conductor is one unknown, so one solve per conductor gives the full capacitance matrix. Every measurement
+state is evaluated from that matrix without re-solving. 0.25 mm in-plane grid, 3.9 M nodes, about 9 min per case
+on 4 cores.
+
+![3-D model vs board A1](img/electrode3d_dry.png)
+
+**Dry, open board on the bench** (one fitted value: the ESP32-S3 touch-pin capacitance, 1.5 pF on every pad net):
+
+| Pad | 2-D (v1) | 3-D: pad copper | 3-D: its lane | 3-D + pins | A1 measured | Error |
+|---|---|---|---|---|---|---|
+| PAD1 | 1.5 | 1.22 | 3.67 | 6.39 | 6.37 | +0.02 |
+| PAD5 | 0.9 | 0.90 | 1.44 | 3.83 | 3.58 | +0.25 |
+| PAD6 | 0.9 | 1.09 | 1.08 | 3.65 | 3.75 | −0.10 |
+| REF | 0.6 | 1.23 | 1.36 | 4.07 | 4.24 | −0.17 |
+
+0.16 pF rms. With the other FDC1004 inputs grounded instead of driven the fit is 0.31 pF rms (pin 0.7 pF).
+- **The 2-D model was right about the pads** (0.9–1.2 pF of pad copper).
+- **What it left out is the wiring.** Each pad's 0.2 mm lane runs on L4 behind the shield, next to the TMP117's
+  ground and supply lanes and the other pads' lanes. That adds 1.1–3.7 pF: PAD1's lane is the longest (70 mm), so
+  PAD1 reads highest. The ESP32-S3 pin adds about 1.5 pF. REF sits closest to the electronics' ground pours.
+- **None of it matters for the level:** a fixed offset that the FDC1004's CAPDAC and the firmware's dry
+  calibration remove. The wet change, below, sets the accuracy.
+
+**Checks:**
+- **Grid:** 0.2 mm (5.9 M nodes) agrees with 0.25 mm within 0.11 pF on every pad. Grids that do not divide 1 mm
+  (0.35 mm) put pad edges between grid lines and were off by up to 1.4 pF; the script warns about them.
+- **Far boundary:** insulating instead of grounded changes the readings by 0.06–0.19 pF.
+
+**Wet change predicted** (water as a conductor at device ground behind the wall, as in 2-D: an upper bound):
+
+| Case | PAD1 (7 mm) | PAD5 | PAD6 | REF (6 mm) |
+|---|---|---|---|---|
+| Bench test: board flat on a 1.0 mm PP box, water to 60 mm | +3.6 | +4.6 | +4.6 | +0.4 (fringe; REF starts at 61 mm) |
+| Same, water to 12 mm (PAD1 only) | +3.6 | +0.01 | +0.01 | 0.00 |
+| Same, water to 75 mm (REF covered) | +3.7 | +4.6 | +4.6 | +3.0 |
+| Enclosure: 1.2 mm PC wall, battery behind, water to 60 mm | +4.0 | +5.0 | +5.0 | +0.45 |
+
+So a 9 mm pad gains about 5.0 pF through the 1.2 mm PC wall, 14 % less than the 2-D 5.8 pF (pad ends and the
+lanes' share). The firmware's level code (`fdclevel.c`) uses the ratios: PAD5 and PAD6 gain **1.27×** PAD1's
+change, and a fully wet REF **0.83×**. These were 1.35 and 0.67 (left from when PAD1 was 9 mm tall) and are updated.
+PAD5/PAD6's ratio is also learned during each bath; REF's is not.
+
+**To confirm on a board:** hold the pad side flat against a 1 mm polypropylene box and run `sensors` with it
+empty, with water just over PAD1 (12 mm) and with water to 60 mm. The model expects about +3.6 pF on PAD1 and
++4.6 pF on PAD5 and PAD6. An air gap between board and plastic lowers these (0.1 mm of air costs about 20 %).
 
 ---
 

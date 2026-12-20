@@ -101,7 +101,8 @@ static void touch_raw(float L, uint32_t raw[LVL_CH])
 }
 static void fdc_raw(float L, float pf[FDC_CH])
 {
-    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {4.3f, 5.8f, 5.8f, 3.9f};   // PAD1 7 mm tall
+    // full-wet changes from the 3-D board model in the enclosure (1.2 mm PC wall, battery behind): PAD1 is 7 mm tall
+    const float base[FDC_CH] = {25.0f, 24.0f, 24.5f, 20.0f}, full[FDC_CH] = {3.95f, 4.98f, 4.99f, 3.28f};
     const float bottom[FDC_CH] = {2, 40, 50, 63}, h[FDC_CH] = {7, 9, 9, 6};
     for (int i = 0; i < FDC_CH; i++) pf[i] = base[i] + full[i] * frac_model(L, bottom[i], h[i]);
 }

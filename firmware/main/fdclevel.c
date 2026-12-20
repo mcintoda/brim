@@ -4,7 +4,7 @@
 
 #define WINDOW_BOTTOM_MM 40.0f
 #define FRINGE_MM 1.7f
-#define WET_PF_MIN 1.0f       // PAD1 must gain at least this much to count as wet (~20 % of full)
+#define WET_PF_MIN 1.0f       // PAD1 must gain at least this much to count as wet (~25 % of its ~4 pF full change)
 
 static float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -12,7 +12,9 @@ void fdc_cal_init(fdc_cal_t *c, const float pf[FDC_CH])
 {
     memset(c, 0, sizeof(*c));
     memcpy(c->base, pf, sizeof(c->base));
-    c->g5 = c->g6 = 1.35f;     // PAD5/6 vs the 7 mm PAD1 (1.05 for equal pads x 9/7); learned from there
+    // PAD5/6 (9 mm) vs the 7 mm PAD1, from the 3-D board model (hardware/tools/electrode_sim3d.py: 1.27 through a
+    // 1.0 mm PP or a 1.2 mm PC wall); learned from there as the water passes PAD5
+    c->g5 = c->g6 = 1.27f;
     c->valid = true;
 }
 
@@ -23,8 +25,8 @@ fdc_result_t fdc_level(fdc_cal_t *c, const float pf[FDC_CH])
     fdc_result_t r;
     memset(&r, 0, sizeof(r));
     float d_ref = pf[FDC_REF] - c->base[FDC_REF];
-    // REF is 6 mm tall vs 9 mm pads: its full-wet change is ~2/3 of PAD1's
-    float ref_full = (c->rl > WET_PF_MIN ? c->rl : 5.0f) * (6.0f / 9.0f);
+    // REF (6 mm) fully wet vs the 7 mm PAD1: 0.83 in the 3-D board model (was 6/9, from when PAD1 was 9 mm tall)
+    float ref_full = (c->rl > WET_PF_MIN ? c->rl : 4.0f) * 0.83f;
     r.ref_frac = clampf(d_ref / ref_full, 0, 1);
     r.ref_wet = r.ref_frac >= 0.7f;
     r.drift = (r.ref_frac < 0.1f && c->base[FDC_REF] > 0) ? d_ref / c->base[FDC_REF] : 0;

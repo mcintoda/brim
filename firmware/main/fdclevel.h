@@ -13,7 +13,7 @@ enum { FDC_PAD1 = 0, FDC_PAD5 = 1, FDC_PAD6 = 2, FDC_REF = 3 };
 
 typedef struct {
     float base[FDC_CH];   // dry capacitance (pF, including the CAPDAC offset)
-    float g5, g6;         // wet gain of PAD5 / PAD6 relative to PAD1 (default 1.05: PAD1 sits next to GND copper)
+    float g5, g6;         // wet gain of PAD5 / PAD6 relative to the 7 mm PAD1 (default 1.27, 3-D model; learned)
     float rl;             // reference-liquid change for this bath (pF)
     bool valid;
 } fdc_cal_t;
