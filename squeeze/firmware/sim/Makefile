@@ -11,11 +11,11 @@ CHILD ?= 0xFF8000
 SLEEP ?= 2000
 DEEP ?= 4000
 MODE ?= LIVE
-SRC = main grip shaper turn pattern batt proto bmp280 bmp280_comp hw radio
+SRC = main grip shaper turn pattern batt proto bmp581 hw radio
 FW = $(wildcard $(addprefix $(FWDIR)/,$(addsuffix .c,$(SRC)))) shim.c
 
-$(SIM): world.c ../main/bmp280_comp.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o
-	$(CC) $(CFLAGS) -o $@ world.c ../main/bmp280_comp.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o -lpthread -lm
+$(SIM): world.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o
+	$(CC) $(CFLAGS) -o $@ world.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o -lpthread -lm
 
 build/$(TAG)/unit%.o: $(FW) world.h $(wildcard shim/*.h shim/*/*.h) sdkconfig.in.h Makefile
 	@mkdir -p build/$(TAG)/$*/obj
@@ -30,10 +30,9 @@ build/$(TAG)/unit%.o: $(FW) world.h $(wildcard shim/*.h shim/*/*.h) sdkconfig.in
 
 before:
 	@mkdir -p build/before_src
-	@for f in $(SRC) board bmp280 bmp280_comp grip hw proto radio shaper turn; do \
+	@for f in $(SRC) board; do \
 	   git show HEAD:squeeze/firmware/main/$$f.c > build/before_src/$$f.c 2>/dev/null || true; \
 	   git show HEAD:squeeze/firmware/main/$$f.h > build/before_src/$$f.h 2>/dev/null || true; done
 	@find build/before_src -size 0 -delete
-	@sed -i 's|#include "bmp280.h"|#include "bmp280.h"\n#include <stdbool.h>  /* sim: the one compile fix */|' build/before_src/bmp280.c
 	$(MAKE) FWDIR=build/before_src TAG=before SIM=sim_before CHILD=0xFF5A00
 .PHONY: before

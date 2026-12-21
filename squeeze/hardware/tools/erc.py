@@ -107,10 +107,10 @@ check("LED anode on VBAT; off-state pad voltage below 3.6 V", ("J4", "1") in NET
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),
       f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for one device")
-check("BMP280 address pin SDO to GND (0x76, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
+check("BMP581 address pin SDO to GND (0x46, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
 
 # 8. standby current budget (doze: light sleep + 10 Hz sample + radio listen every 2 s is the firmware's share)
-budget = {"RT9080 Iq": 2.0, "battery divider": 4.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP280 sleep": 0.1,
+budget = {"RT9080 Iq": 2.0, "battery divider": 4.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0,
           "TPS61023 shutdown": 0.1, "BQ51050B OUT leakage (no Qi)": 3.0, "LED off": 0.0}
 hw = sum(budget.values())
 check("hardware standby current (excluding the ESP32)", hw < 20, f"{hw:.1f} uA: " + ", ".join(f"{k} {v:.1f}" for k, v in budget.items()))

@@ -7,7 +7,7 @@ and the two copies run together in one simulated world (`world.c`). Results and 
 
 ```
 make                    # ./sim         (the working tree's firmware)
-make before             # ./sim_before  (the firmware in git HEAD, for before/after)
+make before             # ./sim_before  (the firmware in git HEAD, for before/after; only versions with the BMP581)
 make SIM=sim_pat TAG=pat MODE=PATTERN   # ./sim_pat (pattern mode); experiments.py --sim sim_pat --window 8
 ./sim scenarios/game_from_sleep.txt out/game      # -> out/game.events.csv, out/game.log
 python3 experiments.py --tag after                # all bring-up and usability runs, summary on stdout
@@ -20,9 +20,8 @@ python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.pn
 - **Time.** Each unit runs in its own thread, but a lockstep scheduler lets only one run at a time, and only between
   blocking calls (`vTaskDelay`, queue waits, sleep). A seed makes a run repeatable. `esp_timer` restarts at 0 after a
   deep-sleep reboot (`longjmp` back to `app_main`).
-- **BMP280:** a register model. ID 0x58; calibration bytes from Bosch's worked example; forced and normal modes with
-  the datasheet's t_meas; raw values found by inverting the firmware's own compensation, so `bmp280_comp.c` is
-  exercised end to end.
+- **BMP581:** a register model. ID 0x50; forced and normal modes with the datasheet's conversion times; pressure in
+  1/64 Pa; it logs an error if the firmware changes mode without going through standby.
 - **ADC, GPIO, PWM.** Battery voltage comes from state of charge. CHG and VBUS are inputs. The servo angle is decoded
   from the real LEDC duty (500–2400 µs). The LEDs are read from the inverted PWM (common anode) and classified as a
   colour and a level.

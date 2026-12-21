@@ -47,7 +47,7 @@ def netclasses(board):
 
 
 def neck_keepouts(board):
-    for x0, x1 in ((-3.0, -1.4), (1.4, 3.0)):
+    for x0, x1 in ((-3.0, 3.0),):
         z = pcbnew.ZONE(board)
         z.SetIsRuleArea(True)
         z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(False)

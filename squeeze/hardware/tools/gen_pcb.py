@@ -29,7 +29,7 @@ OX, OY = 100.0, 100.0                       # board centre on the sheet
 EA, EB = 21.6, 16.6                         # base pocket ellipse 22.5 x 17.5 minus 0.9 clearance
 NOTCH_X, NOTCH_R = 19.5, 2.9                # screw bosses (r 2.4) + 0.5
 FLAT_Y = 13.5                               # USB-C mouth edge
-TAB = (-4.0, -24.0, 4.0, -18.1)             # LED tab (x0, y0, x1, y1), joined by 2 necks with mouse bites
+TAB = (-4.0, -24.0, 4.0, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
 THICK = 1.0
 
 TRACK, CLEAR, VIA_D, VIA_H = 0.2, 0.15, 0.5, 0.25
@@ -48,8 +48,8 @@ PLACE = {
     # ESP32 module, rotated 180: GND row faces the USB-C, GPIO row (y = -8.6) faces the top
     "U1": (-9.4, -2.6, 180),
     "C30": (-1.2, 1.0, 90), "C31": (-1.2, -1.6, 0), "R31": (-1.2, -2.6, 180), "R30": (-1.2, -4.4, 180), "C32": (-1.2, -5.4, 0),
-    # top left: BMP280 over SDA/SCL (module pins at x -11.0 / -11.8), CHG pull-up, LDO
-    "U4": (-11.0, -11.6, 0), "C25": (-13.6, -10.4, 90), "R6": (-8.4, -10.2, 0), "R7": (-8.4, -11.2, 0),
+    # top left: BMP581 over SDA/SCL (module pins at x -11.0 / -11.8), CHG pull-up, LDO
+    "U4": (-11.0, -11.6, 270), "C25": (-13.6, -10.4, 90), "R6": (-8.4, -10.2, 0), "R7": (-8.4, -11.2, 0),
     "R32": (-15.0, -10.4, 90),
     "U3": (-4.4, -12.6, 90), "C14": (-6.8, -12.6, 90), "C15": (-2.0, -11.8, 90),
     # LED resistors and the LED wire pads under the tab
@@ -84,12 +84,12 @@ SILK = [  # (text, x, y, size). Wire labels sit beside the pad they name (pad 1 
     # J1: pad 1 (square, y 5.45) = VBAT = battery red; pad 2 (y 2.95) = GND = black
     ("+", 19.0, 5.45, 1.0), ("-", 19.0, 2.95, 1.0), ("BAT", 18.4, 1.35, 0.8),
     # J2 pads at x 0.4 / 2.4 / 4.4: 1 +5V (servo red), 2 GND (brown), 3 signal (orange)
-    ("5V", 0.4, 10.75, 0.7), ("GND", 2.4, 10.75, 0.7), ("SIG", 6.2, 12.0, 0.8), ("SERVO", 10.0, 12.6, 0.8),
-    ("COIL", 6.4, -14.1, 0.5),
+    ("5V", 0.0, 10.75, 0.8), ("GND", 2.75, 10.75, 0.8), ("SIG", 6.2, 12.0, 0.8), ("SERVO", 10.0, 12.6, 0.8),
+    ("COIL", 6.4, -14.1, 0.8),
     # J4 (board) pads at x -1.8 / -0.2 / 1.4 / 3.0 and J5 (LED tab) pads at x -2.4 / -0.8 / 0.8 / 2.4: A R G B
-    ("A", -1.8, -15.7, 0.6), ("R", -0.2, -13.5, 0.6), ("G", 1.4, -13.5, 0.6), ("B", 3.0, -13.5, 0.6),
-    ("A", -2.4, -20.7, 0.6), ("R", -0.8, -20.7, 0.6), ("G", 0.8, -20.7, 0.6), ("B", 2.4, -20.7, 0.6),
-    ("squeeze rev A", -9.4, 4.4, 0.5),
+    ("A", -1.8, -15.7, 0.8), ("R", -0.2, -13.5, 0.8), ("G", 1.4, -13.5, 0.8), ("B", 3.0, -13.5, 0.8),
+    ("A", -2.4, -20.7, 0.8), ("R", -0.8, -20.7, 0.8), ("G", 0.8, -20.7, 0.8), ("B", 2.4, -20.7, 0.8),
+    ("rev A", -9.4, 4.4, 0.8),
 ]
 
 
@@ -101,6 +101,14 @@ def load(fpid):
         raise SystemExit(f"footprint not found: {fpid}")
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     return fp
+
+
+def widen_pads(fp, least=0.25):
+    """JLC's smallest SMD pad is 0.25 mm; KiCad's VQFN-20 (U2) has 0.24. The thermal pad's fingers (21) are copper only."""
+    for p in fp.Pads():
+        s = p.GetSize()
+        if p.GetNumber() != "21" and min(s.x, s.y) < mm(least):
+            p.SetSize(pcbnew.VECTOR2I(max(s.x, mm(least)), max(s.y, mm(least))))
 
 
 def seg(board, a, b, layer=pcbnew.Edge_Cuts, w=0.1):
@@ -115,7 +123,7 @@ def y_edge(x):
     return -EB * math.sqrt(max(0.0, 1 - (x / EA) ** 2))
 
 
-NECK = (1.45, 2.95)                         # tab necks span |x| in this range
+NECK = 2.95                                 # half width of the tab neck
 
 
 def ellipse_points(n=720):
@@ -133,42 +141,37 @@ def ellipse_points(n=720):
     return pts
 
 
-def outline_loops():
-    """Outer contour (board + LED tab joined by two necks) and the slot between the necks."""
+def outline_loop():
+    """Board + LED tab, joined by one neck."""
     x0, y0, x1, y1 = TAB
-    n0, n1 = NECK
-    outer, slot_top, spliced = [], [], False
+    outer, spliced = [], False
     for x, y in ellipse_points():
-        if y < 0 and abs(x) < n1:
-            if abs(x) < n0:
-                slot_top.append((x, y))
+        if y < 0 and abs(x) < NECK:
             if not spliced:
                 spliced = True
-                outer += [(-n1, y_edge(-n1)), (-n1, y1), (x0, y1), (x0, y0), (x1, y0), (x1, y1), (n1, y1),
-                          (n1, y_edge(n1))]
+                outer += [(-NECK, y_edge(-NECK)), (-NECK, y1), (x0, y1), (x0, y0), (x1, y0), (x1, y1), (NECK, y1),
+                          (NECK, y_edge(NECK))]
             continue
         outer.append((x, y))
-    slot = [(-n0, y_edge(-n0)), (-n0, y1), (n0, y1), (n0, y_edge(n0))] + sorted(slot_top, reverse=True)
-    return outer, slot
+    return outer
 
 
 def add_outline(board):
-    outer, slot = outline_loops()
-    for loop in (outer, slot):
-        for a, b in zip(loop, loop[1:] + loop[:1]):
-            seg(board, a, b, w=0.05)
+    loop = outline_loop()
+    for a, b in zip(loop, loop[1:] + loop[:1]):
+        seg(board, a, b, w=0.05)
     return [p for p in ellipse_points()]
 
 
 def add_mouse_bites(board):
-    """0.5 mm non-plated holes on the board edge line across each neck: snap the tab off there."""
+    """0.5 mm non-plated holes on the board edge line across the neck: snap the tab off there."""
     fp = pcbnew.FOOTPRINT(board)
     fp.SetReference("MB1"); fp.SetValue("mouse bites"); fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
     fp.SetAttributes(pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_BOARD_ONLY)
     board.Add(fp)
     fp.SetPosition(V(0, 0))
     for sx in (-1, 1):
-        for x in (1.825, 2.575):                       # 0.5 mm holes, 0.25 mm apart
+        for x in (0.375, 1.125, 1.875, 2.625):                       # 0.5 mm holes, 0.25 mm apart
             pad = pcbnew.PAD(fp)
             pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
             pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
@@ -187,6 +190,8 @@ def place(board):
         nets[n] = ni
     for p in PT.PARTS:
         fp = load(p["fp"])
+        if p["ref"] == "U2":
+            widen_pads(fp)
         fp.SetReference(p["ref"])
         fp.SetValue(p["value"])
         board.Add(fp)
@@ -366,7 +371,7 @@ def main():
     for t, x, y, s in SILK:
         tx = pcbnew.PCB_TEXT(board)
         tx.SetText(t); tx.SetPosition(V(x, y)); tx.SetLayer(pcbnew.F_SilkS)
-        tx.SetTextSize(pcbnew.VECTOR2I(mm(s), mm(s))); tx.SetTextThickness(mm(0.1))
+        tx.SetTextSize(pcbnew.VECTOR2I(mm(s), mm(s))); tx.SetTextThickness(mm(0.15))
         board.Add(tx)
     shrink = [(x * 0.999, y * 0.999) for x, y in pts]
     for lay in (pcbnew.In1_Cu, pcbnew.F_Cu, pcbnew.B_Cu):

@@ -11,6 +11,10 @@ python3 experiments.py --tag before --sim sim_before    # the firmware as it was
 python3 ../../hardware/tools/erc.py                     # static electrical checks
 ```
 
+**Sensor change (2026-12-21):** the experiments below ran with the BMP280, which can no longer be bought. With the BMP581 and its
+new driver all of round 3's scenarios were run again, in live and pattern mode: every squeeze still arrives, and delays
+and battery use are the same to within the runs' own scatter.
+
 **Outcome:** the first round found **11 real problems**; ten were fixed at once. A second round
 ([section 4](#4-round-2-the-open-problems)) solved the rest: overlapping squeezes, battery life, the hug limit,
 the low-battery rail warning, a pickup calling the partner (found by making the simulated people messier), and
@@ -46,7 +50,7 @@ blue (connected); the parent's LED shows the orange invite.*
 - **ESP32 boot:** EN reset delay 10 ms, GPIO2 and GPIO8 strapping pins held high, GPIO9 only on a test pad, USB D+/D− straight to the pins, CC pull-downs present.
 - **Pin voltages:** VBUS sense 3.04–3.37 V (above the 2.48 V logic-high threshold, below the 3.6 V maximum); battery sense 2.10 V at 4.2 V (inside the 2.5 V ADC range).
 - **Power:** boost output 4.95 V, enable stays off against the ESP32's own pull-up; charge current 201 mA; NTC and termination resistor present.
-- **Parts:** decoupling on every rail; LED currents 5–12 mA over the battery range; I2C pull-ups; BMP280 address pin to GND (0x76); hardware standby current 7.2 µA.
+- **Parts:** decoupling on every rail; LED currents 5–12 mA over the battery range; I2C pull-ups; BMP581 address pin to GND (0x46); hardware standby current 8.1 µA.
 
 - **3.3 V rail at the cut-off:** round 1 only warned that the RT9080 has ~100 mV of headroom below 3.5 V. The check
   is now numeric and reads the thresholds from `batt.h`: at the firmware's 3.30 V cut-off, a 350 mA Wi-Fi burst
@@ -97,7 +101,7 @@ Unless stated otherwise, both units start dozing, as at bedtime.
   for both roles with no warnings (section 4). Still to verify on hardware:
   - the light sleep ↔ `esp_wifi_stop/start` ↔ `esp_now_deinit/init` sequence and its timing (modelled at 35 ms);
   - the light-sleep current (modelled at 130 µA);
-  - the BMP280 forced-x1 timing (datasheet 5.5 ms typical, 6.4 ms maximum).
+  - the BMP581 forced-x1 timing (datasheet 2.0 ms typical).
 - **The physics is modelled, not measured:**
   - squeeze pressure 80 Pa per newton (sized to the CAD's 0.6–2.2 kPa);
   - plate push into a held hand 250 Pa/mm, felt at 4 N/mm, felt above 1 N;

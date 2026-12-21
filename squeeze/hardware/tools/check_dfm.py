@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Can JLCPCB make and assemble this board? Measures the board against the limits on jlcpcb.com/capabilities (read
+2026-12-21: 4 layers, 1 oz). --stock also asks JLC's parts list for live stock of every BOM line.
+
+    python3 squeeze/hardware/tools/check_dfm.py [--stock]
+"""
+import csv
+import itertools
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import zipfile
+
+import pcbnew
+
+HW = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
+b = pcbnew.LoadBoard(os.path.join(HW, "kicad", "squeeze.kicad_pcb"))
+MM = 1e6
+fails = 0
+LAYERS = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
+
+
+def check(what, ok, info=""):
+    global fails
+    fails += not ok
+    print(f"{'PASS' if ok else 'FAIL'}  {what:66} {info}")
+
+
+tracks = [t for t in b.GetTracks() if t.GetClass() != "PCB_VIA"]
+vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
+pads = [(f.GetReference(), p) for f in b.GetFootprints() for p in f.Pads()]
+smd = [(r, p) for r, p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.IsOnLayer(pcbnew.F_Cu)]
+holes = [(r, p) for r, p in pads if p.GetDrillSize().x]
+
+
+def hit(a, c, mm_):
+    return pcbnew.SHAPE.Collide(a, c, int(mm_ * MM))
+
+
+def gap(a, c, limit=2.0):
+    """Distance between two shapes, mm (limit if farther)."""
+    lo, hi = 0.0, limit
+    if hit(a, c, 0):
+        return 0.0
+    if not hit(a, c, limit):
+        return limit
+    while hi - lo > 0.002:
+        m = (lo + hi) / 2
+        lo, hi = (lo, m) if hit(a, c, m) else (m, hi)
+    return hi
+
+
+def close(a, c, mm_):
+    """Bounding boxes within mm_ of each other."""
+    x, y = a.GetBoundingBox(), c.GetBoundingBox()
+    g = int(mm_ * MM)
+    return (x.GetLeft() - g < y.GetRight() and y.GetLeft() - g < x.GetRight()
+            and x.GetTop() - g < y.GetBottom() and y.GetTop() - g < x.GetBottom())
+
+
+def hole_shape(p):
+    d, c = p.GetDrillSize(), p.GetPosition()
+    if d.x == d.y:
+        return pcbnew.SHAPE_CIRCLE(c, d.x // 2)
+    half, w = abs(d.x - d.y) // 2, min(d.x, d.y)
+    v = pcbnew.VECTOR2I(half, 0) if d.x > d.y else pcbnew.VECTOR2I(0, half)
+    a = p.GetOrientation().AsRadians()
+    v = pcbnew.VECTOR2I(int(v.x * math.cos(a) + v.y * math.sin(a)), int(-v.x * math.sin(a) + v.y * math.cos(a)))
+    return pcbnew.SHAPE_SEGMENT(c - v, c + v, w)
+
+
+# ---- copper and holes
+w = min(t.GetWidth() for t in tracks) / MM
+check("track width >= 0.10 mm", w >= 0.10, f"{w:.2f} mm (spacing 0.15 mm: drc.py)")
+check("via hole >= 0.20 mm and via >= 0.45 mm (no surcharge)", all(v.GetDrillValue() >= 0.2 * MM and v.GetWidth() >= 0.45 * MM for v in vias),
+      f"{len(vias)} vias, smallest {min(v.GetDrillValue() for v in vias) / MM:.2f} / {min(v.GetWidth() for v in vias) / MM:.2f} mm")
+pth = [(r, p) for r, p in holes if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
+ring = min(((min(p.GetSize().x - p.GetDrillSize().x, p.GetSize().y - p.GetDrillSize().y) / 2 / MM), r) for r, p in pth)
+check("ring around plated pad holes >= 0.15 mm (0.20 recommended)", ring[0] >= 0.15, f"{ring[0]:.2f} mm at {ring[1]}")
+slot = min(min(p.GetDrillSize().x, p.GetDrillSize().y) / MM for r, p in pth if p.GetDrillSize().x != p.GetDrillSize().y)
+check("plated slots >= 0.5 mm wide", slot >= 0.5, f"{slot:.2f} mm (USB-C shell)")
+vh = min((gap(pcbnew.SHAPE_CIRCLE(x.GetPosition(), x.GetDrillValue() // 2), pcbnew.SHAPE_CIRCLE(y.GetPosition(), y.GetDrillValue() // 2)))
+         for x, y in itertools.combinations(vias, 2) if (x.GetPosition() - y.GetPosition()).EuclideanNorm() < 1.5 * MM)
+check("via hole to via hole >= 0.20 mm", vh >= 0.2, f"{vh:.2f} mm")
+for kind, lim, attr in (("plated", 0.28, pcbnew.PAD_ATTRIB_PTH), ("unplated", 0.20, pcbnew.PAD_ATTRIB_NPTH)):
+    m = (9, "")
+    for r, p in holes:
+        if p.GetAttribute() != attr:
+            continue
+        for t in tracks + vias:
+            if attr == pcbnew.PAD_ATTRIB_PTH and t.GetNetCode() == p.GetNetCode():
+                continue
+            for l in LAYERS:
+                if t.IsOnLayer(l):
+                    m = min(m, (gap(hole_shape(p), t.GetEffectiveShape(l)), f"{r}.{p.GetNumber()} - {t.GetNetname()}"))
+    check(f"{kind} pad hole to other tracks >= {lim} mm", m[0] >= lim, f"{m[0]:.2f} mm ({m[1]})")
+
+# ---- outline
+edges = [d for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
+e = min(gap(t.GetEffectiveShape(t.GetLayer() if t in tracks else pcbnew.F_Cu), d.GetEffectiveShape()) for t in tracks + vias for d in edges
+        if close(t, d, 1))
+check("copper to routed edge >= 0.20 mm", e >= 0.2, f"{e:.2f} mm")
+ends = {}
+for d in edges:
+    for p in (d.GetStart(), d.GetEnd()):
+        ends[(round(p.x / 2000), round(p.y / 2000))] = ends.get((round(p.x / 2000), round(p.y / 2000)), 0) + 1
+check("outline is one closed line", all(n == 2 for n in ends.values()), f"{len(edges)} segments")
+mb = sorted((p.GetPosition().x / MM, p.GetDrillSize().x / MM) for r, p in holes if r == "MB1")
+neck = [d for d in edges if abs(d.GetStart().x - d.GetEnd().x) < 1000 and 82.5 < max(d.GetStart().y, d.GetEnd().y) / MM < 84]
+xs = sorted({round(d.GetStart().x / MM, 2) for d in neck})
+webs = [x1[0] - x0[0] - x0[1] for x0, x1 in zip(mb, mb[1:])]
+check("LED tab neck >= 5 mm, holes 0.5-0.8 mm with 0.2-0.3 mm between", len(xs) == 2 and xs[1] - xs[0] >= 5
+      and all(0.19 < x < 0.31 for x in webs) and all(0.5 <= d <= 0.8 for _, d in mb), f"neck {xs[-1] - xs[0]:.1f} mm, {len(mb)} holes, webs {min(webs):.2f}-{max(webs):.2f}")
+
+# ---- soldering
+s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd if (r, p.GetNumber()) != ("U2", "21"))   # 21: thermal pad and its fingers
+check("SMD pads >= 0.25 mm", s[0] >= 0.25, f"{s[0]:.2f} mm at {s[1]}")
+near = [(gap(p.GetEffectiveShape(pcbnew.F_Cu), q.GetEffectiveShape(pcbnew.F_Cu)), f"{r}.{p.GetNumber()} - {s_}.{q.GetNumber()}")
+        for (r, p), (s_, q) in itertools.combinations(smd, 2) if p.GetNetCode() != q.GetNetCode()
+        and close(p, q, 0.4)]
+m = min(near)
+check("solder mask between pads >= 0.10 mm", m[0] >= 0.10, f"{m[0]:.2f} mm at {m[1]}")
+bad = []
+for v in vias:
+    c = pcbnew.SHAPE_CIRCLE(v.GetPosition(), v.GetDrillValue() // 2)
+    for r, p in smd:
+        if p.GetSize().x * p.GetSize().y / MM ** 2 < 2.0 and hit(p.GetEffectiveShape(pcbnew.F_Cu), c, 0):
+            bad.append(f"{r}.{p.GetNumber()}")
+check("no open via holes in solder pads (thermal pads excepted)", not bad, " ".join(bad))
+fps = [f for f in b.GetFootprints() if any(r == f.GetReference() for r, _ in smd)]
+m = (9, "")
+for f, g in itertools.combinations(fps, 2):
+    if close(f, g, 0.5):
+        for p, q in itertools.product(f.Pads(), g.Pads()):
+            if p.IsOnLayer(pcbnew.F_Cu) and q.IsOnLayer(pcbnew.F_Cu) and close(p, q, 1):
+                m = min(m, (gap(p.GetEffectiveShape(pcbnew.F_Cu), q.GetEffectiveShape(pcbnew.F_Cu)), f"{f.GetReference()} - {g.GetReference()}"))
+check("parts >= 0.25 mm apart (pad to pad)", m[0] >= 0.25, f"{m[0]:.2f} mm at {m[1]}")
+check("all placed parts on the top side", all(not f.IsFlipped() for f in fps), f"{len(fps)} parts")
+txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
+check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")
+
+# ---- the order files
+z = zipfile.ZipFile(os.path.join(HW, "fab", "squeeze-gerbers.zip")); names = z.namelist()
+want = ("F_Cu", "In1_Cu", "In2_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Silkscreen", "F_Paste", "Edge_Cuts", "-PTH.drl", "NPTH.drl")
+check("gerber zip: all layers and both drill files", all(any(k in n and z.getinfo(n).file_size > 200 for n in names) for k in want), f"{len(names)} files")
+hits = {n: len(re.findall(r"^X[-\d.]+Y[-\d.]+", z.read(n).decode(), re.M)) for n in names if n.endswith(".drl")}
+exp = {"PTH": len(vias) + len(pth), "NPTH": len(holes) - len(pth)}
+got = {k: next(v for n, v in hits.items() if n.endswith(f"-{k}.drl")) for k in exp}
+check("drill files are up to date (hole count matches the board)", got == exp, f"plated {got['PTH']}/{exp['PTH']}, unplated {got['NPTH']}/{exp['NPTH']}")
+bom = list(csv.DictReader(open(os.path.join(HW, "fab", "bom_jlc.csv"))))
+cpl = list(csv.DictReader(open(os.path.join(HW, "fab", "cpl_jlc.csv"))))
+br = sorted(r for x in bom for r in x["Designator"].split(","))
+pos = {f.GetReference(): f.GetPosition() for f in b.GetFootprints()}
+off = [c["Designator"] for c in cpl if abs(float(c["Mid X"][:-2]) - pos[c["Designator"]].x / MM) > 0.01 or abs(-float(c["Mid Y"][:-2]) - pos[c["Designator"]].y / MM) > 0.01]
+check("BOM, placement file and board list the same parts", br == sorted(c["Designator"] for c in cpl) == sorted(f.GetReference() for f in fps if not f.GetReference().startswith("TP")) and not off,
+      f"{len(br)} parts {' '.join(off)}")
+nol = [x["Designator"] for x in bom if not x["LCSC Part #"]]
+check("every BOM line has a JLC part number", not nol, " ".join(nol) or f"{len(bom)} lines")
+
+if "--stock" in sys.argv:
+    print()
+    for x in bom:
+        code, need = x["LCSC Part #"], 2 * len(x["Designator"].split(","))
+        r = subprocess.run(["curl", "-s", "-m", "30", "-X", "POST", "-H", "content-type: application/json", "-A", "Mozilla/5.0",
+                            "https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList",
+                            "-d", json.dumps({"keyword": code, "currentPage": 1, "pageSize": 5})], capture_output=True, text=True).stdout
+        try:
+            c = next(c for c in json.loads(r)["data"]["componentPageInfo"]["list"] if c["componentCode"] == code)
+            check(f"stock {code} {x['Comment'][:34]}", c["stockCount"] > max(100, 10 * need),
+                  f"{c['stockCount']:>9}  {c['componentModelEn']}  {'basic' if c['componentLibraryType'] == 'base' else 'extended'}")
+        except Exception as err:  # noqa: BLE001
+            check(f"stock {code} {x['Comment'][:34]}", False, f"no answer ({type(err).__name__})")
+print(f"\n{fails} failure(s)" if fails else "\nall manufacturing checks pass")
+sys.exit(1 if fails else 0)

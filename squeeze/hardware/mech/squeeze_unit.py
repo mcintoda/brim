@@ -6,7 +6,7 @@ How it works mechanically (docs/design.md section 4)
     Its bottom lip has an inward bead that snaps into a groove in the rigid BASE; a bead of
     RTV makes it airtight. The whole inside is then one sealed air volume.
   * SENSING: squeezing pushes the skin into a 1 mm air gap over the two PLATES; the
-    air pressure rises a few kPa; the BMP280 on the main board reads it.
+    air pressure rises a few kPa; the BMP581 on the main board reads it.
   * ACTUATION: an MG90S servo turns an oval CAM (8 x 5 mm semi-axes) between the two plates'
     bosses. 90 deg of cam pushes each plate out 3 mm into the palm and the fingers. An O-ring band
     pulls the plates back; at rest they sit on stops on the housing, so a hard grip bypasses the

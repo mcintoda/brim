@@ -13,7 +13,7 @@ Values and LCSC numbers come from parts.py (the source of truth); the board's fo
 are synced from it first, so a value change never needs a re-route.
 JLC rotations: KiCad and JLC sometimes disagree per package. ROT_FIX holds the corrections for the
 packages on this board that JLCKicadTools' rotation database (cpl_rotations_db.csv, the community record
-of JLC's placement previews) lists. The rest (U1, U2, U5, D1) have no entry: check them in the preview
+of JLC's placement previews) lists. The rest (U1, U2, U4, U5, D1) have no entry: check them in the preview
 against docs/img/pin1_check.png and add a line here if one is turned.
 """
 import csv
@@ -34,7 +34,6 @@ OUT = os.path.join(HW, "fab")
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 ROT_FIX = [           # (footprint name regex, degrees to add), from JLCKicadTools/cpl_rotations_db.csv
     (r"^TSOT-23", 180),                                              # U3 RT9080
-    (r"^Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering", 90),     # U4 BMP280
     (r"^USB_C_Receptacle_HRO_TYPE-C-31-M-12", 180),                  # J3
 ]
 

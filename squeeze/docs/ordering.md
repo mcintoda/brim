@@ -6,7 +6,7 @@ Everything for **one pair** (a parent's unit and a child's unit). Prices are rou
 |---|---|---|---|---|
 | 1 | Main board, assembled (all parts on top) | **JLCPCB** PCB + PCBA | `hardware/fab/squeeze-gerbers.zip`, `bom_jlc.csv`, `cpl_jlc.csv` | 60–90 for 2 assembled (5 bare) |
 | 2 | Printed parts for both units + the skin mold | **JLC3DP** | `hardware/mech/out/*.stl` | 40–60 |
-| 3 | Parts JLC does not mount (coil, battery, servo, antenna, O-rings, screws) | LCSC (same cart as the PCB) / Amazon / DigiKey | `hardware/fab/hand_parts.csv`, list below | 50–70 |
+| 3 | Parts JLC does not mount (coil, battery, servo, antenna, O-rings, screws) | DigiKey or Mouser (coil) / Amazon | `hardware/fab/hand_parts.csv`, list below | 50–70 |
 | 4 | Silicone for the skins | Smooth-On dealer / Amazon | the mold from #2 | 70–80 |
 
 The skin is the one part JLC can't make. JLC3DP prints, but it doesn't cast silicone, and its flexible
@@ -39,20 +39,23 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
-The outline includes the **LED tab** above the top edge. It is joined by two necks with mouse-bite holes, and JLC
-routes it as one board. If JLC asks for edge rails for assembly, accept them.
+The outline includes the **LED tab** above the top edge. It is joined by one 5.9 mm neck with mouse-bite holes, and JLC
+routes it as one board.
+
+`hardware/tools/check_dfm.py` measures the board against JLC's published limits (tracks, holes, pads, mask, edge, tab, order
+files): all pass. Run it with `--stock` just before ordering: it asks JLC for the live stock of every line in the BOM.
 
 **PCB Assembly** (switch it on in the same order):
+- Choose **Standard PCBA**, not Economic: Economic does not offer this board's 1.0 mm thickness with ENIG.
+- The board is 45 × 38 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
+  JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."
 - Assemble **top side**, quantity 2 (or 3). Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
-- **BOM check:** ICs, connectors, the LED, the NTC and the inductor carry LCSC numbers. The plain resistors and
-  capacitors are matched by JLC from the comment (value, rating, package). Accept the **Basic** part it suggests
-  whenever one matches.
-- **Stock check:** the **BMP280 (C83291)** is marked discontinued at LCSC and still had stock at the time of writing. If it
-  shows zero, choose JLC's "pre-order" or ask me to switch to another sensor.
+- **BOM check:** every line carries its JLC part number, and all 32 were in stock on 2026-12-21. The scarcest are the ESP32
+  module (2,673) and the inductor (2,994).
 - **Placement preview: check pin 1 of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the known corrections from the JLC rotation database:
-  U3 RT9080 (TSOT-23) +180°, U4 BMP280 (LGA-8) +90°, J3 USB-C +180°. The rest have no database entry, so compare
+  U3 RT9080 (TSOT-23) +180°, J3 USB-C +180°. The rest have no database entry, so compare
   JLC's red pin-1 dot with **[docs/img/pin1_check.png](img/pin1_check.png)** (red ring = pad 1):
 
   | Part | Pad 1 should be | Board mark |
@@ -60,7 +63,7 @@ routes it as one board. If JLC asks for edge rails for assembly, accept them.
   | U1 ESP32-C3-MINI-1U | GND, near the bottom-right corner of the module (module rotated 180°, antenna socket up) | silk circle |
   | U2 BQ51050B | top-left corner pad (PGND) | silk triangle |
   | U3 RT9080 | VIN pad, bottom-left | silk triangle |
-  | U4 BMP280 | top-left corner (GND) | silk triangle |
+  | U4 BMP581 | right side, lower of the two pads (VDDIO) | silk triangle at the bottom-right corner |
   | U5 TPS61023 | top-left (FB) | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
   | J3 USB-C | mouth at the board edge (keyed shell) | outline |
@@ -98,7 +101,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 
 | Qty | Part | Where | Notes |
 |---|---|---|---|
-| 2 | **TDK WR303050-12F5-ID** Qi receiver coil | LCSC **C6357742**: add it to the same LCSC/JLC cart | Same coil as brim. Lies ferrite side up under the board |
+| 2 | **TDK WR303050-12F5-ID** Qi receiver coil | **DigiKey** (445-174581-ND) or Mouser. LCSC (C6357742) had none on 2026-12-21; check stock before ordering the boards | Same coil as brim. Lies ferrite side up under the board |
 | 2 | **503030 LiPo, 3.7 V ~400 mAh, with protection PCM**, wire leads | Amazon / AliExpress | 5 × 30 × 30 mm (31 mm wide still fits) |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
@@ -128,7 +131,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    up through the **COIL** holes of the board and solder.
 2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −**. The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
-4. **LED tab:** snap it off at the mouse bites with pliers. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
+4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.
 5. **Antenna:** click the U.FL onto the module.
 6. **Flash** (USB-C, battery fitted):
@@ -160,8 +163,8 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    second (`SQZ_TRACE=y`), add a thin bead of RTV in the groove.
 
 ## Order checklist
-- [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.0 mm, ENIG, assemble 2. Rotations checked in the preview
-- [ ] Same cart: 2 × coil C6357742
+- [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.0 mm, ENIG, Standard PCBA with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
+- [ ] DigiKey or Mouser: 2 × coil WR303050-12F5-ID (confirm stock first: nothing else fits)
 - [ ] JLC3DP: one set of 5 parts + mold set + cam gauge first; the second set after the trial build
 - [ ] Batteries, MG90S servos, antennas, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12 screws, epoxy
 - [ ] Dragon Skin 10 MEDIUM, Silc Pig, Ease Release 200, clear acrylic

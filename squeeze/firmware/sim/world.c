@@ -4,7 +4,7 @@
  *
  * Lockstep scheduler: each unit runs in its own thread, but only one runs at a time, and only between
  * blocking calls (vTaskDelay, queue waits, deep sleep), so the simulation is deterministic for a seed.
- * Models (all documented in sim/README.md): BMP280 registers, servo + oval cam + plates, hand and air,
+ * Models (all documented in sim/README.md): BMP581 registers, servo + oval cam + plates, hand and air,
  * ESP-NOW radio, battery current, and the people holding the units.
  */
 #include <math.h>
@@ -15,7 +15,6 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "../main/bmp280_comp.h"
 #include "world.h"
 
 void uA_sim_unit_run(const world_api_t *w, int unit);
@@ -58,8 +57,8 @@ typedef struct {
     int radio_on, channel;
     struct { int64_t t; int n; uint8_t b[128]; } rx[64];
     int nrx;
-    uint8_t ctrl_meas, bmp_cfg;
-    int64_t conv_end;
+    uint8_t osr, odr;
+    int64_t conv_end;       /* forced: conversion done; normal: next sample */
     double last_p, i_ma, v_adc, usb_at, leak_tau, leak;
     int overload;
     /* physics */
@@ -128,7 +127,7 @@ static double current_ma(unit_t *u, double ang_speed)
     double v = soc_to_v(u->soc);
     double i = 20.0;                                     /* CPU */
     if (u->radio_on) i += 65.0;                          /* ESP-NOW receive, PS off */
-    if (u->ctrl_meas & 3) i += 0.4;                      /* BMP280 converting */
+    if (u->odr & 3) i += 0.26;                           /* BMP581 converting (peak current) */
     i += 6.0 * u->led[0] + 5.0 * u->led[1] + 5.0 * u->led[2];
     if (u->servo_en) {
         double p5 = 8.0;                                 /* mA at 5 V: idle with pulses */
@@ -181,7 +180,7 @@ static double gauge(unit_t *u)
 
 static double pressure(unit_t *u)
 {
-    return P0 + gauge(u) - u->leak + 2.0 * gauss();                            /* BMP280 x4 noise */
+    return P0 + gauge(u) - u->leak + 2.0 * gauss();                            /* sensor 0.4-0.8 Pa, plus moving air */
 }
 
 static void add_squeeze(unit_t *u, double t, double dur, double force)
@@ -340,69 +339,52 @@ static void w_log(int k, char level, const char *tag, const char *msg)
         event(k, "log", "%c %s: %s", level, tag, msg);
 }
 
-static bool w_i2c_present(int k, uint8_t addr) { return U[k].sensor && addr == 0x76; }
+static bool w_i2c_present(int k, uint8_t addr) { return U[k].sensor && addr == 0x46; }
 
-static void bmp_latch(unit_t *u)
+/* conversion time, us (datasheet table: pressure + temperature, typ) */
+static int64_t conv_us(uint8_t osr)
 {
-    u->last_p = pressure(u);
+    static const int p[8] = { 1000, 1700, 2900, 5400, 10400, 20400, 40400, 80400 };
+    static const int t[8] = { 1000, 1100, 1500, 2100, 3300, 5800, 10800, 20800 };
+    return ((osr & 0x40) ? p[(osr >> 3) & 7] : 0) + t[osr & 7];
+}
+
+/* Bring the data registers up to date: normal mode samples every 10 ms (ODR 0x0A), forced mode once. */
+static void bmp_run(unit_t *u)
+{
+    int mode = u->odr & 3;
+    if (!mode || now < u->conv_end) return;
+    if (u->osr & 0x40) u->last_p = pressure(u);
+    if (mode == 2) u->odr &= ~3;                         /* forced -> standby */
+    else u->conv_end += ((now - u->conv_end) / 10000 + 1) * 10000;
 }
 
 static void w_i2c_write(int k, uint8_t reg, uint8_t val)
 {
     unit_t *u = &U[k];
-    if (reg == 0xE0 && val == 0xB6) { u->ctrl_meas = 0; u->bmp_cfg = 0; }
-    if (reg == 0xF5) u->bmp_cfg = val;
-    if (reg == 0xF4) {
-        u->ctrl_meas = val;
-        /* datasheet t_meas (typ) = 1 + 2 x osrs_t + 2 x osrs_p + 0.5 ms: x1/x1 5.5 ms, x1/x4 11.5 ms */
-        static const int mult[8] = { 0, 1, 2, 4, 8, 16, 16, 16 };
-        int64_t tm = 1000 + 2000 * mult[(val >> 5) & 7] + 2000 * mult[(val >> 2) & 7] + 500;
-        if ((val & 3) == 1 || (val & 3) == 2) u->conv_end = now + tm;
-        if ((val & 3) == 3) u->conv_end = now + tm + 500;
+    bmp_run(u);
+    if (reg == 0x7E && val == 0xB6) { u->osr = 0; u->odr = 0x70; u->last_p = 0; }
+    if (reg == 0x36) u->osr = val;
+    if (reg == 0x37) {
+        if ((u->odr & 3) && (val & 3))
+            event(k, "log", "E sim: BMP581 mode changed without standby");
+        u->odr = val;
+        if (val & 3) u->conv_end = now + conv_us(u->osr);
     }
 }
-
-static int32_t adc_for(double pa)
-{
-    static bmp280_calib_t c;
-    static int init;
-    if (!init) {
-        const uint8_t raw[24] = { 0x70, 0x6B, 0x43, 0x67, 0x18, 0xFC, 0x7D, 0x8E, 0x43, 0xD6, 0xD0, 0x0B,
-                                  0x27, 0x0B, 0x8C, 0x00, 0xF9, 0xFF, 0x8C, 0x3C, 0xF8, 0xC6, 0x70, 0x17 };
-        bmp280_parse_calib(raw, &c);
-        init = 1;
-    }
-    int32_t lo = 0, hi = (1 << 20) - 1;                 /* pressure falls as adc rises */
-    while (lo < hi) {
-        int32_t mid = (lo + hi) / 2;
-        if (bmp280_compensate(&c, mid, 519888, NULL) > pa) lo = mid + 1; else hi = mid;
-    }
-    return lo;
-}
-
-static const uint8_t CALIB[24] = { 0x70, 0x6B, 0x43, 0x67, 0x18, 0xFC, 0x7D, 0x8E, 0x43, 0xD6, 0xD0, 0x0B,
-                                   0x27, 0x0B, 0x8C, 0x00, 0xF9, 0xFF, 0x8C, 0x3C, 0xF8, 0xC6, 0x70, 0x17 };
 
 static void w_i2c_read(int k, uint8_t reg, uint8_t *buf, size_t n)
 {
     unit_t *u = &U[k];
+    bmp_run(u);
+    uint32_t raw = u->last_p ? (uint32_t)(u->last_p * 64 + 0.5) : 0x7F7F7F;      /* reset value */
     for (size_t i = 0; i < n; i++) {
         uint8_t r = (uint8_t)(reg + i), v = 0;
-        if (r == 0xD0) v = 0x58;
-        else if (r >= 0x88 && r < 0x88 + 24) v = CALIB[r - 0x88];
-        else if (r == 0xF3) v = now < u->conv_end ? 0x08 : 0;
-        else if (r == 0xF4) v = u->ctrl_meas;
-        else if (r == 0xF5) v = u->bmp_cfg;
-        else if (r >= 0xF7 && r <= 0xFC) {
-            if (r == 0xF7 && reg <= 0xF7) {
-                if ((u->ctrl_meas & 3) == 3 || now >= u->conv_end) bmp_latch(u);
-                if ((u->ctrl_meas & 3) != 3 && now >= u->conv_end) u->ctrl_meas &= ~3;   /* forced -> sleep */
-            }
-            int32_t ap = adc_for(u->last_p ? u->last_p : P0), at = 519888;
-            uint8_t d[6] = { (uint8_t)(ap >> 12), (uint8_t)(ap >> 4), (uint8_t)((ap & 15) << 4),
-                             (uint8_t)(at >> 12), (uint8_t)(at >> 4), (uint8_t)((at & 15) << 4) };
-            v = d[r - 0xF7];
-        }
+        if (r == 0x01) v = 0x50;
+        else if (r == 0x28) v = 0x02;                    /* memory ready */
+        else if (r >= 0x20 && r <= 0x22) v = (uint8_t)(raw >> (8 * (r - 0x20)));
+        else if (r == 0x36) v = u->osr;
+        else if (r == 0x37) v = u->odr;
         buf[i] = v;
     }
 }

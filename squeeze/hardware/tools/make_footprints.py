@@ -75,3 +75,27 @@ for name, n, pitch, drill, pad in WIRES:
     s.append(")\n")
     open(os.path.join(LIB, name + ".kicad_mod"), "w").write("".join(s))
 print("wire pad footprints:", ", ".join(w[0] for w in WIRES))
+
+# Bosch BMP581 (BST-BMP581-DS004-13, figures 23, 30 and section 8.2), top view: 10 pads of 0.25 x 0.275 mm, land +0.025
+# on each side. Bosch asks for no copper, vias or solder mask under the sensor: rule areas + mask window.
+_q = 0.7625
+bmp = [("1", .25, -_q, 0), ("2", -.25, -_q, 0), ("3", -_q, -.5, 1), ("4", -_q, 0, 1), ("5", -_q, .5, 1),
+       ("6", -.25, _q, 0), ("7", .25, _q, 0), ("8", _q, .5, 1), ("9", _q, 0, 1), ("10", _q, -.5, 1)]
+s = ['(footprint "Bosch_LGA-10_2x2mm_BMP581" (version 20221018) (generator make_footprints) (layer "F.Cu")',
+     '  (attr smd allow_soldermask_bridges)',
+     '  (fp_text reference "REF**" (at 0 -2) (layer "F.Fab") (effects (font (size 0.5 0.5) (thickness 0.08))))',
+     '  (fp_text value "BMP581" (at 0 2) (layer "F.Fab") (effects (font (size 0.5 0.5) (thickness 0.08))))',
+     '  (fp_rect (start -1 -1) (end 1 1) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
+     '  (fp_rect (start -1.25 -1.25) (end 1.25 1.25) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
+     '  (fp_poly (pts (xy 0.95 -1.2) (xy 1.45 -1.2) (xy 1.2 -0.95)) (stroke (width 0.1) (type solid)) (fill solid) (layer "F.SilkS"))',
+     '  (fp_rect (start -1.02 -1.02) (end 1.02 1.02) (stroke (width 0) (type solid)) (fill solid) (layer "F.Mask"))']
+for n, x, y, side in bmp:
+    w, h = (0.325, 0.30) if side else (0.30, 0.325)
+    s.append(f'  (pad "{n}" smd rect (at {x} {y}) (size {w} {h}) (layers "F.Cu" "F.Paste" "F.Mask"))')
+for r, tr, pour in ((0.5, "not_allowed", "not_allowed"), (1.0, "allowed", "not_allowed")):   # tracks reach the pads only
+    s.append(f'  (zone (net 0) (net_name "") (layer "F.Cu") (hatch edge 0.5) (connect_pads (clearance 0)) (min_thickness 0.1)'
+             f' (keepout (tracks {tr}) (vias not_allowed) (pads allowed) (copperpour {pour}) (footprints allowed))'
+             f' (fill (thermal_gap 0.5) (thermal_bridge_width 0.5))'
+             f' (polygon (pts (xy {-r} {-r}) (xy {r} {-r}) (xy {r} {r}) (xy {-r} {r}))))')
+s.append(')')
+open(os.path.join(LIB, "Bosch_LGA-10_2x2mm_BMP581.kicad_mod"), "w").write("\n".join(s) + "\n")

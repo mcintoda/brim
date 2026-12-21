@@ -7,7 +7,7 @@ It doesn't judge or score; it just passes squeezes back and forth.
 ![outside, inside, exploded](docs/img/unit_views.png)
 
 - **Sense:** the whole pebble is a sealed air volume under a 2 mm silicone skin. A squeeze raises the pressure
-  0.6–2+ kPa, read by a BMP280. Auto-ranging, so a child's squeeze counts as much as an adult's.
+  0.6–2+ kPa, read by a BMP581. Auto-ranging, so a child's squeeze counts as much as an adult's.
 - **Squeeze back:** an MG90S servo turns an oval cam that pushes two curved plates 3 mm out into the palm and
   fingers, in proportion to the partner's squeeze.
 - **Link:** ESP-NOW between the two units' ESP32-C3 modules: no router, no app, ~5 ms. Turn-taking: whoever squeezes first
@@ -50,6 +50,7 @@ python3 squeeze/hardware/tools/widen.py           # widen power tracks where the
 python3 squeeze/hardware/tools/render_pcb.py      # docs/img/pcb_layers.png
 python3 squeeze/hardware/tools/drc.py             # DRC summary
 python3 squeeze/hardware/tools/jlc_outputs.py     # hardware/fab: gerbers zip, BOM, CPL, hand parts
+python3 squeeze/hardware/tools/check_dfm.py --stock   # can JLC make it: limits, order files, live stock
 python3 squeeze/hardware/tools/netlist_doc.py     # docs/schematic.md
 
 # enclosure

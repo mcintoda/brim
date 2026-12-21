@@ -21,8 +21,21 @@ TP = "TestPoint:TestPoint_Pad_D1.0mm"
 PARTS = []
 
 
+# JLC part for each passive, by (value, rating): checked against JLC's stock list 2026-12-21
+LCSC = {
+    ("100nF", "50V X7R 0603"): "C14663", ("3.3nF", "50V C0G 0603"): "C107048", ("10nF", "50V X7R 0402"): "C15195",
+    ("470nF", "25V X7R 0603"): "C1623", ("22nF", "50V X7R 0402"): "C107026", ("10uF", "25V X5R 0805"): "C15850",
+    ("100nF", "50V X7R 0402"): "C307331", ("1uF", "10V X5R 0402"): "C52923", ("10uF", "10V X5R 0603"): "C19702",
+    ("22uF", "10V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
+    ("1.37k", "1% 0402"): "C423239", ("196", "1% 0402"): "C159083", ("10k", "1% 0402"): "C25744",
+    ("1M", "1% 0402"): "C26083", ("4.7k", "1% 0402"): "C25900", ("732k", "1% 0402"): "C5159692",
+    ("100k", "1% 0402"): "C25741", ("2.2k", "1% 0402"): "C25879", ("100", "1% 0402"): "C25076",
+    ("5.1k", "1% 0402"): "C25905", ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
+}
+
+
 def P(ref, fp, value, nets, lcsc="", rating="", note="", placed=True):
-    PARTS.append(dict(ref=ref, fp=fp, value=value, nets=nets, lcsc=lcsc, rating=rating, note=note, placed=placed))
+    PARTS.append(dict(ref=ref, fp=fp, value=value, nets=nets, lcsc=lcsc or LCSC.get((value, rating), ""), rating=rating, note=note, placed=placed))
 
 
 def R(ref, value, a, b, note=""):
@@ -106,9 +119,10 @@ C("C14", "1uF", "VBAT", GND, rating="10V X5R 0402")
 C("C15", "1uF", "+3V3", GND, rating="10V X5R 0402")
 
 # ---------------------------------------------------------------- squeeze sensor
-P("U4", "Package_LGA:Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering", "BMP280",
-  {"1": GND, "2": "+3V3", "3": "SDA", "4": "SCL", "5": GND, "6": "+3V3", "7": GND, "8": "+3V3"},
-  lcsc="C83291", note="I2C address 0x76 (SDO to GND), CSB high = I2C. Keep its vent hole free of coating")
+P("U4", "Squeeze:Bosch_LGA-10_2x2mm_BMP581", "BMP581",
+  {"1": "+3V3", "2": "SCL", "3": GND, "4": "SDA", "5": GND, "6": "+3V3", "7": GND, "8": GND, "9": GND, "10": "+3V3"},
+  lcsc="C5362283", note="I2C address 0x46 (SDO to GND), CSB high = I2C, INT unused = GND. Keep its port hole free of "
+  "coating. Replaces the BMP280 (discontinued)")
 C("C25", "100nF", "+3V3", GND, rating="16V X7R 0402")
 R("R6", "4.7k", "+3V3", "SDA")
 R("R7", "4.7k", "+3V3", "SCL")
@@ -117,8 +131,8 @@ R("R7", "4.7k", "+3V3", "SCL")
 P("U5", "Package_TO_SOT_SMD:SOT-563", "TPS61023DRLR",
   {"1": "FB", "2": "SERVO_EN", "3": "VBAT", "4": GND, "5": "SW", "6": "+5V"},
   lcsc="C919459", note="EN low: output fully disconnected (0.1 uA), so no load switch is needed")
-P("L2", "Inductor_SMD:L_Cenker_CKCS4030", "1uH", {"1": "VBAT", "2": "SW"}, lcsc="C5291823", rating="4030 shielded",
-  note="CENKER CKCS4030-1uH/N, 4 x 4 x 3 mm")
+P("L2", "Inductor_SMD:L_Changjiang_FNR4030S", "1uH", {"1": "VBAT", "2": "SW"}, lcsc="C167865", rating="4030 shielded",
+  note="cjiang FNR4030S1R0MT, 4 x 4 x 3 mm, 4.7 A")
 C("C16", "10uF", "VBAT", GND, fp=C0603, rating="10V X5R 0603")
 C("C17", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
 C("C18", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")

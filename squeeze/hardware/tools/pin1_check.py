@@ -27,7 +27,7 @@ PARTS = [
     ("U1", "ESP32-C3-MINI-1U: pin 1 GND, circle mark", 9.5),
     ("U2", "BQ51050B: pin 1 PGND, triangle mark", 3.0),
     ("U3", "RT9080: pin 1 VIN (VBAT), triangle mark", 2.5),
-    ("U4", "BMP280: pin 1 GND (vent hole opposite)", 2.5),
+    ("U4", "BMP581: pin 1 VDDIO (right side, lower), triangle at that corner", 2.0),
     ("U5", "TPS61023: pin 1 FB, triangle mark", 2.0),
     ("D1", "RGB LED: footprint pad 2 (R) = part pin 1, dot mark", 2.0),
     ("J3", "USB-C: keyed shell, no pin-1 mark needed", 6.0),

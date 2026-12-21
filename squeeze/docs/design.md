@@ -16,7 +16,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
 
 | # | Requirement | Design response |
 |---|---|---|
-| R1 | Sense a squeeze, including how hard, from a 6-year-old and from an adult | The whole unit is one sealed air volume under a soft silicone skin. A BMP280 pressure sensor reads the rise (0.6 to 2+ kPa). Auto-ranging makes each holder's strongest recent squeeze full scale |
+| R1 | Sense a squeeze, including how hard, from a 6-year-old and from an adult | The whole unit is one sealed air volume under a soft silicone skin. A BMP581 pressure sensor reads the rise (0.6 to 2+ kPa). Auto-ranging makes each holder's strongest recent squeeze full scale |
 | R2 | Reproduce it as a squeeze in the other hand, not a buzz | Servo and oval cam push two curved plates 3 mm outward into the palm and the fingers, in proportion to the partner's squeeze |
 | R3 | Work apart (different rooms) | ESP-NOW radio between the two ESP32-C3s: no router, no app, no pairing step, about 5 ms latency. Section 6 covers range and the option of working across the internet |
 | R4 | Pass back and forth, no judging | Turn-taking: whoever squeezes first has the floor until they let go. No scoring logic exists |
@@ -36,7 +36,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
 
 ```
                  squeeze                                   partner's squeeze
-   hand ──► skin ──► air pressure ──► BMP280                 ──► servo ──► cam ──► plates ──► hand
+   hand ──► skin ──► air pressure ──► BMP581                 ──► servo ──► cam ──► plates ──► hand
                                          │ I2C 50 Hz              ▲ PWM          (3 mm)
                                          ▼                        │
                               ┌───────────────────────┐   5 V via boost
@@ -63,7 +63,7 @@ skin into that gap and the pressure rises:
 | 0.6 mm over half | 0.57 cm³ | +1.2 kPa |
 | 0.9 mm over 60 % (firm, adult) | 1.03 cm³ | **+2.1 kPa** |
 
-The BMP280 at x4 oversampling has noise of a few Pa, so even a light squeeze is about 100 times the noise.
+The BMP581 at x4 oversampling has 0.4 Pa of noise, and air moving in the hand adds a few Pa, so even a light squeeze is about 100 times the noise.
 The firmware (`grip.c`) handles:
 
 - **Baseline tracking.** Body heat (+1 °C ≈ +0.34 kPa), the weather and the plates' own heating move the
@@ -135,7 +135,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 ![board](img/pcb_layers.png)
 
 **Rev A layout:** 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few signals),
-471 track segments and 111 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
+488 track segments and 111 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
 silkscreen and embedded-footprint notices). Power tracks are widened after routing (`widen.py`) to 0.3–0.5 mm
 where the copper around them allows. 6 mm of the +5 V feed to the servo pads stays 0.2 mm along the board edge:
 on an outer layer at the servo's ~0.65 A stall (4 s max) that is a ~10 mV drop and a few degrees.
@@ -143,7 +143,8 @@ on an outer layer at the servo's ~0.65 A stall (4 s max) that is a ~10 mV drop a
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts and pre-places the BQ51050B's escapes
 (it has 8 pins at 0.5 mm pitch on each side feeding 1 mm-pitch passives) and a GND via beside every GND pad;
 `autoroute.py` runs **Freerouting 1.9.0** (In1 kept as a plane); `route.py` (brim's grid router) finishes the last
-connections; `widen.py` widens the power tracks; `drc.py` checks.
+connections; `widen.py` widens the power tracks; `drc.py` checks. `dfm_revA.py` then made the board fit JLC's process
+(sensor and inductor swap, tab neck, U3's via, labels), and `check_dfm.py` measures it against JLC's limits.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
@@ -151,8 +152,8 @@ connections; `widen.py` widens the power tracks; `drc.py` checks.
 | Qi receiver + Li-ion charger | **TI BQ51050B** (C133307) + **TDK WR303050** coil (C6357742) | brim rev C's circuit and values, except R_ILIM: 1.37 k + 196 Ω → **200 mA** (0.5C). TI specifies the current only from 500 mA up, too much for this cell, so 200 mA is outside the guaranteed range: measure it at bring-up. The coil lies ferrite side up on the base floor; its leads come up through two holes |
 | Battery | **503030 LiPo with protection PCM**, ~400 mAh (hand part) | Stands beside the servo. Wires go to the BAT pads. The board's 10 k NTC feeds the charger's temperature input |
 | 3.3 V | **RT9080-33** (C841192), 2 µA Iq | As brim |
-| Squeeze sensor | **Bosch BMP280** (C83291), I2C 0x76 | Inside the sealed volume. The BMP390 was out of stock at LCSC. The BMP280's ~1 Pa noise is plenty for kPa signals |
-| Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (C5291823), 3 × 22 µF | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and with 2.2 k EN stays at 0.15 V (off below 0.35 V) while it boots, is flashed or sleeps |
+| Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
+| Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (FNR4030S1R0MT, C167865), 3 × 22 µF | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and with 2.2 k EN stays at 0.15 V (off below 0.35 V) while it boots, is flashed or sleeps |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on VBAT (blue and green need ~3 V, too close to 3.3 V). Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB-C | HRO TYPE-C-31-M-12 (C165948) | For flashing. Data only: VBUS powers nothing, it is only sensed (56 k/100 k → GPIO1), so the firmware stays awake while plugged in. **The battery must be fitted to flash** |
 
@@ -163,7 +164,7 @@ connections; `widen.py` widens the power tracks; `drc.py` checks.
 | 1 | USB VBUS sense |
 | 2 | strapping: 10 k pull-up, unused |
 | 3 / 4 / 5 | LED red / green / blue (active low) |
-| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP280 |
+| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP581 |
 | 8 | BQ51050B CHG (open drain). Strapping pin, held high by a 10 k pull-up |
 | 9 | BOOT test pad (recovery only) |
 | 10 | servo PWM, through 100 Ω |
@@ -211,7 +212,7 @@ further: a firmware-only change.
 Shaped by the simulated usability runs in [virtual-experiments.md](virtual-experiments.md).
 
 **Asleep, or dozing (most of the time).** Light sleep: the CPU is halted with RAM kept and the radio is off.
-- **10 times a second** it takes a fast pressure sample: the BMP280 runs a forced x1 conversion and the CPU sleeps through it. A rise of 100 Pa (or 8σ of the samples' own noise, if higher) over the resting pressure wakes it: any squeeze of 0.1 s or longer, even a gentle one. The resting pressure follows body heat with a ~2 s time constant, but not a rise in progress.
+- **10 times a second** it takes a fast pressure sample: the BMP581 runs a forced x1 conversion and the CPU sleeps through it. A rise of 100 Pa (or 8σ of the samples' own noise, if higher) over the resting pressure wakes it: any squeeze of 0.1 s or longer, even a gentle one. The resting pressure follows body heat with a ~2 s time constant, but not a rise in progress.
 - **Every 2 s** for the first 10 min after play, then every 4 s, the radio listens for 30 ms for a WAKE frame. If one arrives, the unit wakes, answers AWAKE and glows the partner's colour (the invite) for up to a minute.
 
 **Calling.** A confirmed squeeze (not a pickup, section 3) while the partner is away sends WAKE every 20 ms for
@@ -335,7 +336,7 @@ Bring-up was rehearsed before ordering ([virtual-experiments.md](virtual-experim
 Bring-up on the real boards, per unit. Flash with the battery fitted and USB attached; the self-test runs at power-on.
 - [ ] **Self-test PASSED** on the USB console: battery 3.3–4.3 V, pressure 70–110 kPa, LED red → green → blue (look),
       servo sweeps rest → full → rest and the 5 V supply switches off (watch the plates; no buzzing at the ends).
-      A `FAIL` names the part to check (e.g. "no BMP280 at 0x76: check U4 soldering").
+      A `FAIL` names the part to check (e.g. "no BMP581 at 0x46: check U4 soldering").
 - [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in the battery. +5V (TP6) must stay near 0 V.
 - [ ] On a Qi pad: faint green LED; the self-test (re-plug USB) says "charging". **Measure the charge current** with a meter
@@ -382,7 +383,7 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
 | Charge current below the charger's specified range | Measure at bring-up (section 9) |
 | Duplex margin | The plates' own pressure is learned per unit (Pa/mm of lift). Check with `SQZ_TRACE=y` that a still hand under playback is not sent as a squeeze; raise the margin in `main.c` if it is |
 | SLA resin vs platinum silicone | Test-cure a dab, or seal the mold |
-| BMP280 marked discontinued at LCSC (stock remaining) | Check stock when ordering. Drop-in alternatives need a footprint change |
+| Parts going out of stock | `check_dfm.py --stock` before ordering. The coil comes from DigiKey or Mouser; LCSC has none |
 | JLC placement rotation of polarised parts | Check the preview (ordering.md §1) |
 | Wall thickness and Qi distance | Base floor 1.2 mm, coil on the floor: same stack as brim |
 | Range through the house | Check at bring-up. LR mode is the fallback |

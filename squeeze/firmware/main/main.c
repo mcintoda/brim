@@ -17,7 +17,7 @@
 #include <math.h>
 
 #include "batt.h"
-#include "bmp280.h"
+#include "bmp581.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
@@ -37,7 +37,7 @@ static const char *TAG = "squeeze";
 #define TICK_MS          20
 #define DT               (TICK_MS / 1000.0f)
 #define DOZE_SAMPLE_MS   100    /* asleep: pressure sample period */
-#define DOZE_CONV_MS     7      /* BMP280 forced x1 conversion, slept through */
+#define DOZE_CONV_MS     5      /* BMP581 ~2 ms forced x1 conversion, slept through */
 #define LISTEN_MS        30     /* asleep: how long to listen for WAKE (sent every 20 ms) each listen period */
 #define WAKE_PA_MIN      100.0f /* asleep: smallest rise that wakes (a 6-year-old's gentle squeeze is ~150+) */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
@@ -105,7 +105,7 @@ static void empty_battery_sleep(void)
     servo_off();
     led_rgb(0, 0);
     radio_pause();
-    bmp280_sleep();
+    bmp581_sleep();
     esp_sleep_enable_timer_wakeup(60ULL * 1000 * 1000);
     esp_deep_sleep_start();
 }
@@ -117,16 +117,16 @@ static woke_t doze(bool sensor_ok)
     servo_off();
     led_rgb(0, 0);
     if (sensor_ok)
-        bmp280_sleep();
+        bmp581_sleep();
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS, next_vbat = start;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
         if (power_usb())
             return WOKE_BY_USB;   /* USB-C plugged in: stay awake, so the port can be flashed */
-        if (sensor_ok && bmp280_start_fast() == ESP_OK) {
+        if (sensor_ok && bmp581_start_fast() == ESP_OK) {
             light_sleep_ms(DOZE_CONV_MS);
             float pa;
-            if (bmp280_read(&pa) == ESP_OK) {
+            if (bmp581_read(&pa) == ESP_OK) {
                 float wake_pa = fmaxf(WAKE_PA_MIN, WAKE_SIGMAS * sqrtf(noise_var));
                 if (have_rest && pa - rest_pa > wake_pa)
                     return WOKE_BY_SQUEEZE;
@@ -184,7 +184,7 @@ static void session(woke_t woke, bool sensor_ok)
 {
     radio_resume();
     if (sensor_ok)
-        bmp280_start_stream();
+        bmp581_start_stream();
 
     grip_cfg_t gc = grip_default_cfg();
     grip_t grip;
@@ -264,7 +264,7 @@ static void session(woke_t woke, bool sensor_ok)
 
         /* --- this holder --- */
         if (sensor_ok)
-            bmp280_read(&pa);
+            bmp581_read(&pa);
         float level = 0.0f;
         bool was_active = grip.active;
         static int strong_ticks;
@@ -560,12 +560,12 @@ static void selftest(bool sensor_ok)
     ESP_LOGI(T, "charger CHG: %s", power_charging() ? "charging (on a Qi pad)" : "not charging");
     if (sensor_ok) {
         float pa = 0;
-        ok = bmp280_one_shot(&pa) == ESP_OK && pa > 70000 && pa < 110000;
+        ok = bmp581_one_shot(&pa) == ESP_OK && pa > 70000 && pa < 110000;
         fails += !ok;
         ESP_LOGI(T, "pressure sensor: %.0f Pa: %s", pa, ok ? "PASS" : "FAIL (expected 70-110 kPa)");
     } else {
         fails++;
-        ESP_LOGE(T, "pressure sensor: FAIL (no BMP280 at 0x76: check U4 soldering)");
+        ESP_LOGE(T, "pressure sensor: FAIL (no BMP581 at 0x46: check U4 soldering)");
     }
     static const uint32_t col[3] = { 0xFF0000, 0x00FF00, 0x0000FF };
     static const char *cn[3] = { "red", "green", "blue" };
@@ -597,7 +597,7 @@ void app_main(void)
     ESP_LOGI(TAG, "this is the CHILD's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
 #endif
     power_init();
-    bool sensor_ok = bmp280_init() == ESP_OK;
+    bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
     servo_init(CONFIG_SQZ_SERVO_REST_DEG);
