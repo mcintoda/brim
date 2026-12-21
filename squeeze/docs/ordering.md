@@ -87,6 +87,13 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 
 (`skin.stl` is the cast part: don't print it.)
 
+- Units are **mm**. All files pass `hardware/mech/check_print.py`: closed surfaces, no sealed hollows, walls ≥ 0.8 mm, and
+  room for JLC's ±0.2 mm tolerance in every fit.
+- Ask for **no support marks inside the mold cavity or on the core's dome** (order remark): they would show on the skin.
+- Expect to sand support marks off the plates' bosses. If a screw is hard to start, clear its hole in the chassis with a
+  1.7 mm drill: resin can crack.
+- Choose SLA resin, not FDM (layers leak air and show on the skin) and not nylon (porous).
+
 ## 3. Hand parts (per pair)
 
 | Qty | Part | Where | Notes |

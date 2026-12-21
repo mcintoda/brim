@@ -55,6 +55,7 @@ python3 squeeze/hardware/tools/netlist_doc.py     # docs/schematic.md
 # enclosure
 python3 squeeze/hardware/mech/squeeze_unit.py     # STEP/STL
 python3 squeeze/hardware/mech/fit_and_render.py   # interference check at rest and full swell, renders
+python3 squeeze/hardware/mech/check_print.py      # can the STLs be printed: closed, walls, fits (pip install trimesh rtree scipy)
 python3 squeeze/hardware/mech/check_build.py      # can it be built: one-piece parts, screws, horn, assembly paths, mold
 ```
 

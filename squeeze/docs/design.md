@@ -300,7 +300,7 @@ egg) and an adult's.
 
 ![screws, seals, cam and stops](img/unit_joints.png)
 
-`check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
+`check_print.py` checks the STL files against JLC3DP's SLA limits. `check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
 on the stops, everything can be slid into place, and the mold core is located by four pins.
 
 ![mold](img/unit_mold.png)
