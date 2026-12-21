@@ -39,7 +39,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
    hand ──► skin ──► air pressure ──► BMP280                 ──► servo ──► cam ──► plates ──► hand
                                          │ I2C 50 Hz              ▲ PWM          (3 mm)
                                          ▼                        │
-                              ┌───────────────────────┐   5 V via boost + load switch
+                              ┌───────────────────────┐   5 V via boost
      Qi pad ┄┄► coil ──► BQ51050B ──► LiPo ──► ESP32-C3-MINI-1U ──► RGB LED (through the silicone)
                 (charger, as brim)   503030   │  grip.c  turn.c  shaper.c
                                               ▼
@@ -53,15 +53,15 @@ Both units run the same firmware. One build option (`SQZ_ROLE`) picks its colour
 ## 3. Sensing: sealed air under a soft skin
 
 The silicone skin is cast as a one-piece hood. Its bottom lip snaps into a groove on the rigid base and
-is sealed with a bead of RTV. Everything inside is one air volume: **52 cm³** of air, according to the CAD
+is sealed with a bead of RTV; an O-ring under each screw head seals the two screw holes. Everything inside is one air volume: **50 cm³** of air, according to the CAD
 (`fit_and_render.py`). Over the two plates there is a **1 mm air gap** under the skin. A squeeze pushes the
 skin into that gap and the pressure rises:
 
 | Squeeze (CAD estimate) | Volume change | Pressure rise |
 |---|---|---|
-| skin pressed 0.3 mm over half the plates (light, child) | 0.31 cm³ | **+0.6 kPa** |
-| 0.6 mm over half | 0.63 cm³ | +1.2 kPa |
-| 0.9 mm over 60 % (firm, adult) | 1.13 cm³ | **+2.2 kPa** |
+| skin pressed 0.3 mm over half the plates (light, child) | 0.29 cm³ | **+0.6 kPa** |
+| 0.6 mm over half | 0.57 cm³ | +1.2 kPa |
+| 0.9 mm over 60 % (firm, adult) | 1.03 cm³ | **+2.1 kPa** |
 
 The BMP280 at x4 oversampling has noise of a few Pa, so even a light squeeze is about 100 times the noise.
 The firmware (`grip.c`) handles:
@@ -90,21 +90,27 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
 ![cam section](img/unit_cam_section.png)
 
-- **Servo:** SG90-class micro servo, standing in the chassis cradle (cut off its mounting tabs), shaft up.
-- **Cam:** an oval, 16 × 10 mm (semi-axes 8 and 5), 4 mm thick, glued to the servo's stock horn. At rest its
-  short axis faces the plates. Turning it 90° pushes each plate out **3 mm**.
+- **Servo:** **MG90S** (metal gears), standing in the chassis cradle (cut off its mounting tabs), shaft up. The same-size
+  SG90 has plastic gears, which a strong hand can strip.
+- **Cam:** an oval, 16 × 10 mm (semi-axes 8 and 5), 4 mm thick. The servo's stock two-arm horn, trimmed to 10 mm,
+  sits in a matching pocket in the cam and is epoxied there, so the arms carry the torque. At rest the cam's short axis faces the plates. Turning it 90° pushes each plate out **3 mm**.
 - **Plates:** two curved 2 mm shells (28 × 44 mm) that follow the inside of the skin, one under the palm and
   one under the fingers. Each has a boss that slides in a tunnel in the cam housing, so the plates
   translate straight out (no hinge).
 - **Return:** two pegs on each plate's inner face, high up at z = 55 mm. A 10 × 1.5 mm silicone O-ring is stretched
-  across to the opposite plate's peg on each side, so the plates always stay on the cam.
+  across to the opposite plate's peg on each side, so the plates always come back.
+- **Stops:** at rest the plates sit on the cam housing, 0.15 mm clear of the cam. A hard grip on a resting unit goes into
+  the housing, not into the servo's gears.
+- **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
+  plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
+  squeeze ends that squeeze early.
 - **Proportional:** the partner's level 0–1 maps to plate travel through the inverse of the cam's lift
   curve (`shaper_cam_inverse`), so half a squeeze gives half the travel. The servo is slew-limited to
-  600°/s (an SG90's full speed is about 0.1 s per 60°).
+  600°/s (an MG90S's full speed is about 0.1 s per 60°).
 - **Strength:** the travel limits how hard it can squeeze, not the servo's torque. The plates can move
   at most 3 mm, through 2 mm of Shore 10A silicone. Hand tissue at 2–5 N/mm caps the push at roughly
   6–15 N, a gentle hand squeeze. The **child's unit** uses 65° of cam instead of 90°
-  (`SQZ_SWELL_DEG`), which gives about 2.3 mm.
+  (`SQZ_SWELL_DEG`), which gives about 2.55 mm. The skin moves 1 mm less than the plates, because they first close the air gap.
 - **Hold limit:** after 4 s of continuous squeeze the plates ease to 40 % over 1 s and hold there, then let go
   at 12 s. A long hug is felt all the way through, and the servo never stalls hot against a hand.
 
@@ -116,7 +122,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 | Vibration (LRA) | Feels like a phone, not a hand. Rejected for the main output |
 | Pump and bladder | Soft and lovely, but takes about 1 s to fill, which is too slow for quick patterns. Also noisy |
 | Shape-memory wire | Slow to relax (seconds) and hot |
-| **Servo and cam (chosen)** | Fast (about 100 ms), proportional, cheap and available. Risk: SG90 gear whine (section 11) |
+| **Servo and cam (chosen)** | Fast (about 100 ms), proportional, cheap and available. Risk: gear whine (section 11) |
 
 ---
 
@@ -129,7 +135,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 ![board](img/pcb_layers.png)
 
 **Rev A layout:** 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few signals),
-467 track segments and 109 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
+471 track segments and 111 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
 silkscreen and embedded-footprint notices). Power tracks are widened after routing (`widen.py`) to 0.3–0.5 mm
 where the copper around them allows. 6 mm of the +5 V feed to the servo pads stays 0.2 mm along the board edge:
 on an outer layer at the servo's ~0.65 A stall (4 s max) that is a ~10 mV drop and a few degrees.
@@ -141,13 +147,13 @@ connections; `widen.py` widens the power tracks; `drc.py` checks.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
-| Radio + MCU | **ESP32-C3-MINI-1U-N4** (C2911374) | External antenna on its U.FL: an adhesive FPC antenna on the chassis post, away from the coil and the battery |
-| Qi receiver + Li-ion charger | **TI BQ51050B** (C133307) + **TDK WR303050** coil (C6357742) | brim rev C's circuit and values, except R_ILIM: 1.37 k + 196 Ω → **200 mA** (0.5C). The coil lies ferrite side up on the base floor; its leads come up through two holes |
+| Radio + MCU | **ESP32-C3-MINI-1U-N4** (C2911374) | External antenna on its U.FL: an adhesive 45 × 7 mm FPC antenna on the outer face of the chassis's tall side column, away from the coil and the battery |
+| Qi receiver + Li-ion charger | **TI BQ51050B** (C133307) + **TDK WR303050** coil (C6357742) | brim rev C's circuit and values, except R_ILIM: 1.37 k + 196 Ω → **200 mA** (0.5C). TI specifies the current only from 500 mA up, too much for this cell, so 200 mA is outside the guaranteed range: measure it at bring-up. The coil lies ferrite side up on the base floor; its leads come up through two holes |
 | Battery | **503030 LiPo with protection PCM**, ~400 mAh (hand part) | Stands beside the servo. Wires go to the BAT pads. The board's 10 k NTC feeds the charger's temperature input |
 | 3.3 V | **RT9080-33** (C841192), 2 µA Iq | As brim |
 | Squeeze sensor | **Bosch BMP280** (C83291), I2C 0x76 | Inside the sealed volume. The BMP390 was out of stock at LCSC. The BMP280's ~1 Pa noise is plenty for kPa signals |
-| Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (C5291823), 3 × 22 µF | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a 100 k pull-down: off while the ESP32 boots or sleeps |
-| LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Cathodes go through 220/68/68 Ω to GPIO3/4/5 (active low) |
+| Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (C5291823), 3 × 22 µF | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and with 2.2 k EN stays at 0.15 V (off below 0.35 V) while it boots, is flashed or sleeps |
+| LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on VBAT (blue and green need ~3 V, too close to 3.3 V). Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB-C | HRO TYPE-C-31-M-12 (C165948) | For flashing. Data only: VBUS powers nothing, it is only sensed (56 k/100 k → GPIO1), so the firmware stays awake while plugged in. **The battery must be fitted to flash** |
 
 ### Pins (`firmware/main/board.h`)
@@ -162,7 +168,7 @@ connections; `widen.py` widens the power tracks; `drc.py` checks.
 | 9 | BOOT test pad (recovery only) |
 | 10 | servo PWM, through 100 Ω |
 | 18 / 19 | USB D− / D+ |
-| 20 | servo 5 V enable (TPS61023 EN, 100 k pull-down) |
+| 20 | servo 5 V enable (TPS61023 EN, 2.2 k pull-down) |
 | 21 | UART TX test pad (boot log) |
 
 ### Power budget (simulated: `firmware/sim`, [virtual-experiments.md](virtual-experiments.md); measure at bring-up)
@@ -244,10 +250,13 @@ plays is separated from the plates' own push (duplex) and arrives after it, 0.5�
 
 **USB attached at power-on:** a self-test runs first and logs PASS/FAIL. It checks the battery voltage and the
 charger state, reads the pressure (70–110 kPa expected), shows the LED red, green and blue, and sweeps the servo
-from rest to full and back (section 9). While USB is attached the unit never dozes.
+from rest to full and back (section 9). While USB is attached the unit never dozes, and plugging
+USB in wakes a dozing unit, so it can be flashed.
 
 **Battery.** Below 3.5 V: a red blink, and the flag goes to the partner, which blinks red briefly every 4 s.
 Below 3.4 V: plates off, LED only. Below 3.3 V: deep sleep 60 s at a time without the radio, until it is on a charger.
+Each step needs three low readings in a row, taken 0.4 s or more after the servo stops, so the dip from a servo push
+does not count (`batt.c`).
 
 ### LED legend
 Brightness uses a perceptual curve on the whole colour with a visible floor. An earlier version squared each
@@ -285,9 +294,14 @@ egg) and an adult's.
 |---|---|---|
 | Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall, 18 cm³ per unit. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
-| Base | SLA (JLC3DP), white | Flat bottom (1.2 mm floor over the coil), pocket for the board, groove for the skin bead, 2 screw bosses |
-| Chassis | SLA (JLC3DP) | Floor, servo cradle, two columns, cam housing with the plate tunnels, LED post |
-| Plates ×2, cam | SLA (JLC3DP) | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands |
+| Base | SLA (JLC3DP), white | Flat bottom (1.2 mm floor over the coil), pocket for the board, groove for the skin bead, 2 screw posts with O-ring seats |
+| Chassis | SLA (JLC3DP) | Stands on the base rim. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
+| Plates ×2, cam | SLA (JLC3DP) | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
+
+![screws, seals, cam and stops](img/unit_joints.png)
+
+`check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
+on the stops, everything can be slid into place, and the mold core is located by four pins.
 
 ![mold](img/unit_mold.png)
 
@@ -313,8 +327,8 @@ The skin is cast at home in the printed mold. Step by step: **[ordering.md](orde
 
 Bring-up was rehearsed before ordering ([virtual-experiments.md](virtual-experiments.md)):
 - **On paper:** `python3 hardware/tools/erc.py` checks the netlist for strapping pins, levels, divider and FB values,
-  LED currents, decoupling and the standby budget. Result: 31 checks, 30 pass, 1 warning (the 3.3 V rail can sag to
-  ~3.2 V in Wi-Fi bursts below 3.5 V battery; the ESP32-C3 runs to 3.0 V).
+  LED currents, decoupling and the standby budget. Result: 33 checks, 32 pass, 1 warning (the 200 mA charge
+  current is below the charger's specified range).
 - **In simulation:** `firmware/sim` runs the real firmware for both units against simulated hardware, including the
   self-test, a missing sensor, pairing, servo power-down, charging and the first doze.
 
@@ -323,7 +337,10 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
       servo sweeps rest → full → rest and the 5 V supply switches off (watch the plates; no buzzing at the ends).
       A `FAIL` names the part to check (e.g. "no BMP280 at 0x76: check U4 soldering").
 - [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
-- [ ] On a Qi pad: faint green LED; the self-test (re-plug USB) says "charging".
+- [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in the battery. +5V (TP6) must stay near 0 V.
+- [ ] On a Qi pad: faint green LED; the self-test (re-plug USB) says "charging". **Measure the charge current** with a meter
+      in the battery lead, cell half full: 140–260 mA is good. Below that it only charges slower; above 260 mA, stop and
+      change R_ILIM. Check that it ends at 4.20 V ± 0.05 V, and stay with it for the first full charge.
 - [ ] Partner link: power the second unit; both show the other's colour faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
@@ -339,12 +356,12 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
 
 ## 10. Safety
 
-- **Squeeze force** is bounded by travel (3 mm, 2.3 mm on the child's unit) through soft silicone. There is
+- **Squeeze force** is bounded by travel (3 mm, 2.55 mm on the child's unit) through soft silicone. There is
   also a hold limit (40 % after 4 s, released at 12 s), and the plates let go after 250 ms if the link drops.
 - **No pinch points.** The skin covers every moving part, and there are no gaps a finger can enter.
 - **Battery:** protected LiPo (PCM: overcharge, over-discharge, overcurrent, short). The BQ51050B has
   temperature-qualified charging, as in brim. The cell is enclosed and can't be reached without tools.
-- **Small parts:** nothing detaches. Screws are inside the base and the skin is one piece.
+- **Small parts:** nothing detaches. The screws sit in the base under O-rings and the skin is one piece.
 - **Materials:** Dragon Skin is a platinum-cure silicone, skin-safe once fully cured. Post-bake at 60 °C for a few hours to finish the cure.
 - Not certified. Selling it would mean toy safety testing (ASTM F963 / CPSIA in the US, EN 71 / IEC 62115
   in the EU) and FCC/CE radio approval. The ESP32-C3-MINI-1U module is pre-certified, which helps.
@@ -355,10 +372,14 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
 
 | Item | Status / plan |
 |---|---|
-| **Servo noise.** SG90 gear whine near the ear at bedtime | Listen on the first unit. Fallbacks: a coreless metal-gear micro servo (quieter and smoother), or a lower slew rate |
+| **Servo noise.** Gear whine near the ear at bedtime | Listen on the first unit. Fallbacks: a coreless metal-gear micro servo of the same size, or a lower slew rate |
 | Battery ~6 days at 3 sessions/day (simulated) | Measure. If too short, use the ESP-NOW wake-window light sleep (firmware only) |
 | Firmware not yet run on the chip | Builds with ESP-IDF v5.3.2 for both roles, 0 warnings ([virtual-experiments.md](virtual-experiments.md) §4), and runs on the PC test bench. The light-sleep/Wi-Fi stop–start sequence and its timing need their first run on hardware |
 | Simulation models are assumptions | Squeeze pressure (80 Pa/N), the hand's stiffness, servo speed and the current figures are modelled, not measured: retune with the bring-up measurements |
+| Horn fit: stock horns differ between makers | Print `cam_gauge.stl` and try the real horn before printing the cams. The pocket is loose on purpose and filled with epoxy |
+| Air seal (skin bead, two screw holes) | In simulation a leak slower than 0.5 s still works well. Check with the trace at bring-up |
+| 1.5 kPa give-way limit | Set from the model. Retune `SQZ_YIELD_PA` to the measured squeezes |
+| Charge current below the charger's specified range | Measure at bring-up (section 9) |
 | Duplex margin | The plates' own pressure is learned per unit (Pa/mm of lift). Check with `SQZ_TRACE=y` that a still hand under playback is not sent as a squeeze; raise the margin in `main.c` if it is |
 | SLA resin vs platinum silicone | Test-cure a dab, or seal the mold |
 | BMP280 marked discontinued at LCSC (stock remaining) | Check stock when ordering. Drop-in alternatives need a footprint change |

@@ -33,7 +33,7 @@ PARTS = [
     ("J3", "USB-C: keyed shell, no pin-1 mark needed", 6.0),
     ("J1", "Battery: pad 1 square = + (red wire)", 3.5),
     ("J2", "Servo: 1 5V red, 2 GND brown, 3 SIG orange", 5.0),
-    ("J4", "LED wires, board end: A(+3V3) R G B", 4.5),
+    ("J4", "LED wires, board end: A (VBAT) R G B", 4.5),
     ("J5", "LED wires, tab end: A R G B", 4.5),
 ]
 

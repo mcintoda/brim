@@ -11,8 +11,8 @@ CHILD ?= 0xFF8000
 SLEEP ?= 2000
 DEEP ?= 4000
 MODE ?= LIVE
-SRC = main grip shaper turn pattern proto bmp280 bmp280_comp hw radio
-FW = $(addprefix $(FWDIR)/,$(addsuffix .c,$(SRC))) shim.c
+SRC = main grip shaper turn pattern batt proto bmp280 bmp280_comp hw radio
+FW = $(wildcard $(addprefix $(FWDIR)/,$(addsuffix .c,$(SRC)))) shim.c
 
 $(SIM): world.c ../main/bmp280_comp.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o
 	$(CC) $(CFLAGS) -o $@ world.c ../main/bmp280_comp.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o -lpthread -lm

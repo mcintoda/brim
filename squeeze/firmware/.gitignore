@@ -5,3 +5,5 @@ test/test_logic
 build-parent/
 build-child/
 build-pattern/
+sdkconfig.pair
+build-*/

@@ -14,6 +14,15 @@ print material (TPU, about Shore 88A) is far too stiff to squeeze. You cast the 
 printed mold, in about 30 minutes of work plus curing (section 4). If you'd rather not, a vacuum-casting service
 (for example PCBWay's) can make them from `out/skin.step`; ask for the softest silicone they offer (about Shore 10–20A).
 
+## Order in two steps
+
+The mechanics have never been built, so prove them on **one unit** before paying for the rest:
+
+1. **First:** one set of printed parts with the mold and `cam_gauge.stl` (section 2), one servo, O-rings, screws and the
+   silicone. Fit the horn, cast a skin, assemble it without electronics and turn the servo with a cheap servo tester.
+   Check that it closes, the plates move freely, and a push against your hand feels right.
+2. **Then:** the boards, the second set of prints and the remaining hand parts.
+
 ---
 
 ## 1. JLCPCB: the main board
@@ -26,7 +35,7 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | PCB thickness | **1.0 mm** | Height budget inside the base |
 | Surface finish | **ENIG** | Flat pads for the QFN, the LGA sensor and the module |
 | Via covering | Tented (default) | |
-| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 58 of the 109 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
+| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 60 of the 111 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
@@ -64,7 +73,7 @@ routes it as one board. If JLC asks for edge rails for assembly, accept them.
 
 ## 2. JLC3DP: the printed parts
 
-Upload the STLs from `hardware/mech/out/`:
+Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the first step order 1 of each:
 
 | File | Qty | Material | Notes |
 |---|---|---|---|
@@ -72,7 +81,8 @@ Upload the STLs from `hardware/mech/out/`:
 | `chassis.stl` | 2 | SLA resin (standard) | |
 | `plate_pos.stl` | 2 | SLA resin (standard) | Smooth surface: the bosses slide in the chassis tunnels |
 | `plate_neg.stl` | 2 | SLA resin (standard) | |
-| `cam.stl` | 2 | SLA resin (standard, or a tough resin if offered) | |
+| `cam.stl` | 2 | SLA resin (standard, or a tough resin if offered) | Has the pocket for the servo horn |
+| `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
 
 (`skin.stl` is the cast part: don't print it.)
@@ -83,10 +93,12 @@ Upload the STLs from `hardware/mech/out/`:
 |---|---|---|---|
 | 2 | **TDK WR303050-12F5-ID** Qi receiver coil | LCSC **C6357742**: add it to the same LCSC/JLC cart | Same coil as brim. Lies ferrite side up under the board |
 | 2 | **503030 LiPo, 3.7 V ~400 mAh, with protection PCM**, wire leads | Amazon / AliExpress | 5 × 30 × 30 mm (31 mm wide still fits) |
-| 2 | **SG90 micro servo** (or MG90S, or a coreless 9 g servo if the SG90 is too noisy) | Amazon | Cut the mounting tabs and the plug off |
-| 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | Clicks onto the module's U.FL |
+| 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
+| 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
-| 4 | M2 × 6 thread-forming screws (brim's McMaster 95893A165) | | 2 per unit, base into chassis |
+| 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach |
+| 4 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under each screw head: seals the air volume |
+| — | 5-minute epoxy | | Fixes the horn in the cam |
 | — | 1.6 mm PORON foam (brim's sheet), 30 AWG silicone wire, foam tape | | |
 | 2 | Qi charging pad (5 W) | Any; brim's works | |
 
@@ -97,7 +109,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 1. **Seal the mold first.** Many SLA resins stop platinum silicone from curing. Post-cure the mold parts fully in
    sunlight or UV, spray two coats of clear acrylic, and **test-cure a dab of silicone on the mold** before the real pour.
-2. Spray release on the cavity and the core. Bolt or tape the two halves together, cavity up.
+2. Spray release on the cavity and the core. Bolt or tape the two halves together, cavity up. Try the core dry: its four pins must drop into the halves.
 3. Mix 25 g (1A:1B by weight) with a few drops of pigment. Pour it into the cavity until it is about 60 % full.
 4. Slowly push the core in. Excess silicone leaves through the 8 vent holes in its lid. Weight it down.
 5. Wait 5 h (MEDIUM), then demold and trim the vents. Post-bake at 60 °C for 2 h for full cure (skin-safe).
@@ -115,24 +127,34 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 6. **Flash** (USB-C, battery fitted):
    ```
    cd squeeze/firmware
-   idf.py menuconfig            # Squeeze pair -> Pair secret: the same on both units
-   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.parent" -B build-parent build flash monitor
-   idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.child"  -B build-child  build flash monitor
+   . ~/esp/esp-idf/export.sh
+   ./build.sh parent flash monitor      # the parent's unit
+   ./build.sh child flash monitor       # the child's unit
    ```
-   It stays awake while USB is plugged in. Build once with `SQZ_TRACE=y` and squeeze the board's air: the trace shows the
-   pressure (about 101 kPa) and the level.
-7. **Servo zero:** with USB attached, the servo sits at rest (45°). Press the cam onto the horn with its **short axis
-   toward the plates' tunnels** and fit the horn screw.
-8. **Mechanics:** put the servo (tabs cut) into the cradle with a dot of hot glue. Fix the battery to the servo's side with foam tape.
-   Stick the antenna and the LED tab to the post (LED facing up). Slide the plates' bosses into the tunnels and stretch the two
-   O-rings across the pegs.
-9. **Close:** lower the chassis onto the base and fit 2 × M2 screws from below. Stretch the skin over until its bead snaps into
-   the base groove. Try it first **without RTV**: the stretch-fit is usually airtight enough, and the base can still come off
-   for reflashing. If the squeeze signal fades within a second, add a thin bead of RTV in the groove.
+   The script makes one shared pair secret (`sdkconfig.pair`, keep it), and stops if a build has the wrong role. The first
+   log lines name the unit. It stays awake while USB is plugged in.
+7. **Horn and cam, on the bench:**
+   - Leave USB attached so the servo goes to rest (45°), then unplug USB and the battery.
+   - Trim the two-arm horn to 10 mm overall. Try it in `cam_gauge.stl`; if only the 1- or 3-notch pocket fits, change
+     `HORN_ARM_W` in `squeeze_unit.py` by ∓0.4 mm and reprint the cam.
+   - Epoxy the horn into the cam's pocket, keeping epoxy out of the screw hole and the spline. Let it cure.
+   - Push the horn onto the shaft so that the cam's **short axis** points front and back (toward the plates), as close as
+     the spline teeth allow. Fit the horn screw now: it can't be reached later.
+   - Turn the cam a quarter by hand, slowly, so its long axis points front and back.
+8. **Mechanics:**
+   - Slide the servo, with its cam, into the cradle from the battery side. Fix it with a dot of hot glue.
+   - Reconnect the battery: the servo returns to rest. Slide the plates' bosses into the tunnels and stretch the two
+     10 mm O-rings across the pegs. The plates must sit on the housing, with the cam just free between them.
+   - Fix the battery to the servo's side with foam tape. Stick the antenna to the outer face of the tall side column and
+     the LED tab to the post (LED facing up).
+9. **Close:** put a 2 mm O-ring on each M2 × 12 screw. Lower the chassis until it stands on the base rim, and drive the two
+   screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the base groove.
+   Try it first **without RTV**, so the base can still come off for reflashing. If the squeeze signal fades within a
+   second (`SQZ_TRACE=y`), add a thin bead of RTV in the groove.
 
 ## Order checklist
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.0 mm, ENIG, assemble 2. Rotations checked in the preview
 - [ ] Same cart: 2 × coil C6357742
-- [ ] JLC3DP: 5 parts × 2 + mold set × 1
-- [ ] Batteries, servos, antennas, O-rings
+- [ ] JLC3DP: one set of 5 parts + mold set + cam gauge first; the second set after the trial build
+- [ ] Batteries, MG90S servos, antennas, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12 screws, epoxy
 - [ ] Dragon Skin 10 MEDIUM, Silc Pig, Ease Release 200, clear acrylic

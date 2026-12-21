@@ -8,6 +8,7 @@
 #include "grip.h"
 #include "pattern.h"
 #include "proto.h"
+#include "batt.h"
 #include "shaper.h"
 #include "turn.h"
 
@@ -360,11 +361,56 @@ static void test_pattern(void)
     CHECK(pat_render(&two_sq, 20, 120, fr, 10) == -1);
 }
 
+static void test_batt(void)
+{
+    batt_t b;
+    batt_init(&b, 3520);
+    for (int i = 0; i < 20; i++)
+        batt_update(&b, 3200, false);               /* a servo pushing: sag does not count */
+    CHECK(!b.low && !b.no_servo && !b.empty);
+    batt_update(&b, 3250, true);
+    batt_update(&b, 3250, true);
+    CHECK(!b.empty);                                /* two are not enough */
+    batt_update(&b, 3520, true);
+    batt_update(&b, 3250, true);
+    CHECK(!b.empty);                                /* must be in a row */
+    batt_update(&b, 3250, true);
+    batt_update(&b, 3250, true);
+    CHECK(b.empty && b.no_servo && b.low);
+    batt_update(&b, 3430, true);
+    CHECK(!b.empty && b.no_servo);                  /* hysteresis */
+    batt_update(&b, 3460, true);
+    CHECK(!b.no_servo && b.low);
+    batt_init(&b, 3600);
+    for (int i = 0; i < 3 * BATT_MAX_BLIND; i++)
+        batt_update(&b, 3200, false);               /* never at rest: loaded samples count in the end */
+    CHECK(b.empty);
+}
+
+static void test_yield(void)
+{
+    shaper_cfg_t c = shaper_cfg();
+    shaper_t s;
+    shaper_init(&s, &c);
+    for (int i = 0; i < 20; i++)
+        shaper_update(&s, 1.0f, DT);
+    s.yield = true;
+    for (int i = 0; i < 10; i++)
+        shaper_update(&s, 1.0f, DT);
+    CHECK(!shaper_busy(&s));                        /* back on the stops within 0.2 s */
+    s.yield = false;
+    for (int i = 0; i < 10; i++)
+        shaper_update(&s, 1.0f, DT);
+    NEAR(shaper_lift_mm(&s), 3.0f, 0.05f);
+}
+
 int main(void)
 {
     test_bmp280();
     test_grip();
     test_shaper();
+    test_batt();
+    test_yield();
     test_turn();
     test_proto();
     test_pattern();

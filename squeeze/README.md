@@ -8,7 +8,7 @@ It doesn't judge or score; it just passes squeezes back and forth.
 
 - **Sense:** the whole pebble is a sealed air volume under a 2 mm silicone skin. A squeeze raises the pressure
   0.6–2+ kPa, read by a BMP280. Auto-ranging, so a child's squeeze counts as much as an adult's.
-- **Squeeze back:** an SG90 servo turns an oval cam that pushes two curved plates 3 mm out into the palm and
+- **Squeeze back:** an MG90S servo turns an oval cam that pushes two curved plates 3 mm out into the palm and
   fingers, in proportion to the partner's squeeze.
 - **Link:** ESP-NOW between the two units' ESP32-C3 modules: no router, no app, ~5 ms. Turn-taking: whoever squeezes first
   has the floor, and a squeeze back during the partner's still gets through (duplex sensing).
@@ -24,8 +24,8 @@ It doesn't judge or score; it just passes squeezes back and forth.
 | [`docs/schematic.md`](docs/schematic.md) | The board's netlist, part by part (generated from `hardware/tools/parts.py`) |
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
 | [`firmware/`](firmware/) | ESP-IDF 5.3 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
-| [`hardware/mech/`](hardware/mech/) | CadQuery model, fit check and renders. STEP/STL in `out/` |
-| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: two rounds, every problem found is fixed |
+| [`hardware/mech/`](hardware/mech/) | CadQuery model, fit check, build check and renders. STEP/STL in `out/` |
+| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: three rounds, before and after |
 | [`firmware/sim/`](firmware/sim/) | Test bench: the real firmware for both units against simulated hardware and people |
 
 ```
@@ -37,11 +37,9 @@ python3 squeeze/hardware/tools/erc.py              # static electrical checks
 # firmware: one build per unit (same code, different role/colour/strength)
 cd squeeze/firmware
 . ~/esp/esp-idf/export.sh                          # ESP-IDF v5.3.2 (verified: both build, 0 warnings)
-idf.py -B build-parent -D SDKCONFIG=build-parent/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.parent" set-target esp32c3 build
-idf.py -B build-child  -D SDKCONFIG=build-child/sdkconfig  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.child"  set-target esp32c3 build
-idf.py -B build-parent -p /dev/ttyACM0 flash monitor
-# pattern mode (send the whole sequence once you pause): add ;sdkconfig.pattern to SDKCONFIG_DEFAULTS
-# set the same "Pair secret" on both first: idf.py menuconfig -> Squeeze pair
+./build.sh parent flash monitor                    # checks that the build really is the parent's
+./build.sh child flash monitor
+./build.sh child pattern flash monitor             # pattern mode (sends the whole sequence once you pause)
 
 # main board (KiCad 7: apt install kicad kicad-footprints kicad-symbols)
 python3 squeeze/hardware/tools/gen_pcb.py         # board from parts.py: outline, placement, planes
@@ -57,9 +55,10 @@ python3 squeeze/hardware/tools/netlist_doc.py     # docs/schematic.md
 # enclosure
 python3 squeeze/hardware/mech/squeeze_unit.py     # STEP/STL
 python3 squeeze/hardware/mech/fit_and_render.py   # interference check at rest and full swell, renders
+python3 squeeze/hardware/mech/check_build.py      # can it be built: one-piece parts, screws, horn, assembly paths, mold
 ```
 
-Status: **rev A, ready to order.** Main board routed and DRC clean; JLC files in `hardware/fab/`; printed parts in
-`hardware/mech/out/`; step by step in [docs/ordering.md](docs/ordering.md). Not yet built: the firmware builds with ESP-IDF
-v5.3.2 and runs on the PC test bench, but has not run on the chip; the first boards need the bring-up checks in
+Status: **rev A, not yet built.** An independent review found faults that would have stopped the first units from working; they are
+fixed (docs/virtual-experiments.md §6). Order **one mechanical set first**, then the boards: [docs/ordering.md](docs/ordering.md).
+The firmware builds with ESP-IDF v5.3.2 and runs on the PC test bench, but has not run on the chip. The first boards need the checks in
 design.md §9.

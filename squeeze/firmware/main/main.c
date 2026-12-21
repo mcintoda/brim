@@ -16,6 +16,7 @@
  */
 #include <math.h>
 
+#include "batt.h"
 #include "bmp280.h"
 #include "esp_attr.h"
 #include "esp_log.h"
@@ -67,9 +68,8 @@ static const char *TAG = "squeeze";
 #define KEEP_GAP_TICKS   30     /* replay: pauses longer than 0.6 s are shortened to 0.6 s */
 #define MIN_GAP_TICKS    6      /* playback: a pause between two squeezes lasts at least 120 ms, so the
                                  * plates open far enough to be felt as two (fast children's patterns) */
-#define VBAT_LOW_MV      3500   /* red blink, LOW_BATT flag */
-#define VBAT_NO_SERVO_MV 3400   /* plates off, LED only */
-#define VBAT_EMPTY_MV    3300   /* deep sleep 60 s at a time, no radio, until charged */
+#define VBAT_SETTLE_MS   400    /* after the servo rests, before a battery sample counts (batt.h) */
+#define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
 
 #if CONFIG_SQZ_ROLE_PARENT
 #define COLOR_SELF    CONFIG_SQZ_COLOR_PARENT
@@ -81,7 +81,7 @@ static const char *TAG = "squeeze";
 #define COLOR_CHARGING 0x00FF30
 #define COLOR_LOW      0xFF0000
 
-typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER } woke_t;
+typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER, WOKE_BY_USB } woke_t;
 
 static float rest_pa;     /* resting pressure, tracked while dozing */
 static bool have_rest;
@@ -97,7 +97,7 @@ static void light_sleep_ms(uint32_t ms)
 
 static bool battery_empty(void)
 {
-    return power_vbat_mv() < VBAT_EMPTY_MV && !power_charging() && !power_usb();
+    return power_vbat_mv() < BATT_EMPTY_MV && !power_charging() && !power_usb();
 }
 
 static void empty_battery_sleep(void)
@@ -121,6 +121,8 @@ static woke_t doze(bool sensor_ok)
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS, next_vbat = start;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
+        if (power_usb())
+            return WOKE_BY_USB;   /* USB-C plugged in: stay awake, so the port can be flashed */
         if (sensor_ok && bmp280_start_fast() == ESP_OK) {
             light_sleep_ms(DOZE_CONV_MS);
             float pa;
@@ -197,7 +199,7 @@ static void session(woke_t woke, bool sensor_ok)
     shaper_cfg_t sc = {
         .rest_deg = CONFIG_SQZ_SERVO_REST_DEG,
         .full_deg = CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG,
-        .slew_dps = 600, /* SG90: ~0.1 s per 60 deg */
+        .slew_dps = 600, /* MG90S: ~0.1 s per 60 deg */
         .max_hold_s = 4,
         .hold_level = 0.4f,
         .on_level = 0.03f,
@@ -231,7 +233,10 @@ static void session(woke_t woke, bool sensor_ok)
     uint32_t call_start = t0, invite_until = 0, unreached_until = 0, trace = 0;
     bool partner_awake = false, partner_low = false, calling = woke == WOKE_POWER_ON, mask = false;
     uint8_t remote_level = 0;
-    int vbat = power_vbat_mv();
+    batt_t batt;
+    batt_init(&batt, power_vbat_mv());
+    uint32_t last_push = t0 - VBAT_SETTLE_MS;
+    int yield_ticks = 0;
     bool on_usb = power_usb(); /* USB-C plugged in: never doze */
     float pa = rest_pa;
 
@@ -242,7 +247,7 @@ static void session(woke_t woke, bool sensor_ok)
         invite_until = t0 + INVITE_MS;
     }
     ESP_LOGI(TAG, "awake (%s), battery %d mV", woke == WOKE_POWER_ON ? "power on" :
-             woke == WOKE_BY_SQUEEZE ? "squeezed" : "partner called", vbat);
+             woke == WOKE_BY_SQUEEZE ? "squeezed" : woke == WOKE_BY_USB ? "USB plugged in" : "partner called", batt.mv);
 
     TickType_t wake_tick = xTaskGetTickCount();
     for (;;) {
@@ -250,11 +255,11 @@ static void session(woke_t woke, bool sensor_ok)
 
         if (now - last_vbat >= 1000) {
             last_vbat = now;
-            vbat = power_vbat_mv();
+            batt_update(&batt, power_vbat_mv(), now - last_push >= VBAT_SETTLE_MS);
             on_usb = power_usb();
         }
         bool charging = power_charging();
-        bool low = vbat < VBAT_LOW_MV;
+        bool low = batt.low;
         uint8_t flags = (charging ? SQ_FLAG_CHARGING : 0) | (low ? SQ_FLAG_LOW_BATT : 0);
 
         /* --- this holder --- */
@@ -279,8 +284,17 @@ static void session(woke_t woke, bool sensor_ok)
             ko = fminf(fmaxf(ko, 0.0f), 1500.0f);
             k_own += (ko - k_own) * (ko < k_own ? 0.1f : 0.005f);
         }
+        /* A hand much stronger than the servo would strip its gears while the cam is mid-stroke: give way.
+         * Absolute pressure, not the auto-ranged level (a child's best squeeze must not trigger it). */
+        bool hard = own && CONFIG_SQZ_YIELD_PA > 0 && pa - comp - grip.baseline > CONFIG_SQZ_YIELD_PA;
+        yield_ticks = hard ? yield_ticks + 1 : 0;
+        if (yield_ticks >= YIELD_TICKS)
+            shaper.yield = true;
+        else if (!grip.active)
+            shaper.yield = false;   /* only when the hand lets go, or the plates would push out again */
         (void)mask;
 #else
+        (void)yield_ticks;
         if (sensor_ok)
             level = grip_update(&grip, pa, DT, mask);
 #endif
@@ -465,10 +479,12 @@ static void session(woke_t woke, bool sensor_ok)
 
         /* --- plates --- */
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
-        if (vbat < VBAT_NO_SERVO_MV)
+        if (batt.no_servo)
             target = 0.0f;
         float angle = shaper_update(&shaper, target, DT);
         servo_set(angle, !shaper_busy(&shaper), now);
+        if (shaper_busy(&shaper))
+            last_push = now;
         /* Our own plates moving raise our own pressure: not the holder squeezing (when not compensating). */
         mask = o.mask || shaper_busy(&shaper);
 
@@ -503,7 +519,7 @@ static void session(woke_t woke, bool sensor_ok)
             trace = now;
             ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f | %s vbat=%d",
                      pa, grip.baseline, grip.range, level, turn.st, remote_level, playq.n, angle,
-                     partner_awake ? "partner" : "alone", vbat);
+                     partner_awake ? "partner" : "alone", batt.mv);
         }
 #else
         (void)trace;
@@ -524,7 +540,7 @@ static void session(woke_t woke, bool sensor_ok)
             }
             return;
         }
-        if (vbat < VBAT_EMPTY_MV && !charging && !on_usb)
+        if (batt.empty && !charging && !on_usb)
             empty_battery_sleep();
 
         vTaskDelayUntil(&wake_tick, pdMS_TO_TICKS(TICK_MS));
@@ -575,6 +591,11 @@ static void selftest(bool sensor_ok)
 
 void app_main(void)
 {
+#if CONFIG_SQZ_ROLE_PARENT
+    ESP_LOGI(TAG, "this is the PARENT's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
+#else
+    ESP_LOGI(TAG, "this is the CHILD's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
+#endif
     power_init();
     bool sensor_ok = bmp280_init() == ESP_OK;
     if (!sensor_ok)

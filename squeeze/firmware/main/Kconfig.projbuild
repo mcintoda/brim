@@ -107,6 +107,14 @@ menu "Squeeze pair"
             A squeeze on top is sent; the partner plays it as soon as its own squeeze ends. Off: such a
             squeeze is ignored (plain turn-taking).
 
+    config SQZ_YIELD_PA
+        int "Plates give way when the holder squeezes harder than this against them (Pa, 0 = never)"
+        range 0 5000
+        default 1500
+        help
+            Protects the servo gears from a strong adult grip. 1500 Pa is about 19 N in the model (80 Pa/N); a
+            micro servo stalls at 20-30 N per plate. Needs SQZ_DUPLEX. Retune with the measured pressures.
+
     config SQZ_SESSION_IDLE_S
         int "Go to sleep after this long with no squeezes (s)"
         default 90

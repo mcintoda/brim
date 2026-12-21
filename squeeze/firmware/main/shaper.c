@@ -36,7 +36,7 @@ float shaper_update(shaper_t *s, float target, float dt_s)
         s->hold_s = 0.0f;
         s->limited = false;
     }
-    if (s->limited || target <= c->on_level) {
+    if (s->limited || s->yield || target <= c->on_level) {
         target = 0.0f;
     } else if (s->hold_s > c->max_hold_s) {
         float k = clampf(s->hold_s - c->max_hold_s, 0.0f, 1.0f);   /* ease over 1 s */

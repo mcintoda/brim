@@ -264,6 +264,35 @@ def exp_usability(outdir, R, seeds=5):
                        "days_on_400mAh": {u: round(400 / day[u], 1) for u in "AB"}}
 
 
+def exp_robust(outdir, R):
+    """What the first bench could not show: battery sag, a servo against a strong hand, air leaks, USB while asleep."""
+    # R1 a battery with ~8 % left: the child's unit is squeezed hard for a while; it must not drop out of the game
+    sq = "".join(f"A squeeze {10 + 3.37 * k:.2f} 1.5 20\n" for k in range(20))   # out of step with the 1 Hz sampling
+    scn = "duration 90\nA start 0\nB start 0.3\nB battery 0.075\n" + sq + \
+          "".join(f"B squeeze {10.4 + 3.37 * k:.2f} 0.9 30\n" for k in range(0, 20, 2))
+    ev, _, _ = run(scn, "sag", outdir)
+    R["R1_battery_sag"] = {"A_to_B": delivery(ev, scn, "A", "B"), "dropped_out_at": kinds(ev, "B", "sleep")}
+    # R2 an adult squeezes 35 N while the plates are out: how long is the servo overloaded?
+    scn = "duration 40\nA start 0\nB start 0.3\n" + "".join(f"A squeeze {10 + 5 * k} 2.0 20\nB squeeze {10.6 + 5 * k} 1.2 35\n" for k in range(5))
+    ev, _, _ = run(scn, "overload", outdir)
+    ov = intervals(ev, "B", "overload_start", "overload_end")
+    R["R2_strong_hand"] = {"overloads": len(ov), "longest_ms": round(1000 * max([b - a for a, b in ov], default=0)),
+                           "total_ms": round(1000 * sum(b - a for a, b in ov)), "B_to_A": delivery(ev, scn, "B", "A")}
+    # R3 how leaky may the skin be? pressure decays with this time constant
+    res = {}
+    for tau in (0.2, 0.5, 1, 2, 5, 20):
+        scn = f"duration 45\nA start 0\nB start 0.3\nB leak {tau}\n" + "".join(f"B squeeze {10 + 2.5 * k} {0.3 if k % 2 else 1.0} 10\n" for k in range(12))
+        ev, _, _ = run(scn, f"leak_{tau}", outdir)
+        d = delivery(ev, scn, "B", "A"); f = fidelity(ev, scn, "B", "A")
+        res[f"{tau} s"] = f"{sum(x is not None for _, x in d)}/{len(d)} felt, length error {f['dur_err_ms']} ms"
+    R["R3_leak"] = res
+    # R4 USB plugged in while dozing: awake at once?
+    scn = "duration 150\nA start 0\nB start 0.3\nA usb_at 130\n"
+    _, log, _ = run(scn, "usb_doze", outdir)
+    t = [float(l.split()[0]) for l in log.splitlines() if " A " in l and "awake (" in l and float(l.split()[0]) > 100]
+    R["R4_usb_while_dozing"] = {"awake_after_s": [round(x - 130, 2) for x in t]}
+
+
 def show(R):
     def fmt_del(d):
         ok = [x for _, x in d if x is not None]
@@ -287,7 +316,7 @@ def show(R):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="run")
-    ap.add_argument("--only", choices=["bringup", "usability"])
+    ap.add_argument("--only", choices=["bringup", "usability", "robust"])
     ap.add_argument("--sim", default="sim", help="sim (working tree), sim_before (git HEAD) or sim_pat (pattern mode)")
     ap.add_argument("--window", type=float, default=4.0, help="s from a squeeze to its felt start (pattern mode: 8)")
     a = ap.parse_args()
@@ -300,7 +329,9 @@ def main():
         exp_bringup(outdir, R)
     if a.only in (None, "usability"):
         exp_usability(outdir, R)
-    json.dump(R, open(os.path.join(outdir, "results.json"), "w"), indent=1, default=str)
+    if a.only in (None, "robust"):
+        exp_robust(outdir, R)
+    json.dump(R, open(os.path.join(outdir, f"results{'_' + a.only if a.only else ''}.json"), "w"), indent=1, default=str)
     show(R)
 
 

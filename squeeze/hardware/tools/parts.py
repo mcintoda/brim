@@ -125,10 +125,11 @@ C("C18", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
 C("C19", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
 R("R8", "732k", "+5V", "FB", note="VOUT = 0.595 V x (1 + 732k/100k) = 4.95 V (TPS61023 datasheet eq. 4)")
 R("R9", "100k", "FB", GND)
-R("R10", "100k", "SERVO_EN", GND, note="servo supply off while the ESP32 boots or sleeps")
+R("R10", "2.2k", "SERVO_EN", GND, note="servo supply off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
+  "after reset, so EN sits at 0.15 V (TPS61023 off below 0.35 V)")
 R("R11", "100", "SERVO_PWM", "SERVO_SIG")
-P("J2", WIRE3, "Servo SG90", {"1": "+5V", "2": GND, "3": "SERVO_SIG"}, placed=False,
-  note="cut the servo plug off: red to 1, brown to 2, orange to 3")
+P("J2", WIRE3, "Servo MG90S", {"1": "+5V", "2": GND, "3": "SERVO_SIG"}, placed=False,
+  note="metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3")
 
 # ---------------------------------------------------------------- USB-C (flashing; also tells the firmware to stay awake)
 P("J3", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "TYPE-C-31-M-12",
@@ -142,10 +143,10 @@ R("R15", "100k", "VBUS_SENSE", GND)
 
 # ---------------------------------------------------------------- RGB LED (on the break-off tab, wired to J4)
 R("R16", "220", "LED_R", "LED_RK")
-R("R17", "68", "LED_G", "LED_GK")
-R("R18", "68", "LED_B", "LED_BK")
-P("J4", WIRE4, "LED wires", {"1": "+3V3", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK"}, placed=False,
-  note="4 thin wires up the chassis post to J5 on the LED tab")
+R("R17", "100", "LED_G", "LED_GK")
+R("R18", "100", "LED_B", "LED_BK")
+P("J4", WIRE4, "LED wires", {"1": "VBAT", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK"}, placed=False,
+  note="4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V")
 P("D1", "Squeeze:LED_RGB_1615_XINGLIGHT", "XL-1615RGBC-RF",
   {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B"}, lcsc="C965840", note="common anode, on the break-off tab")
 P("J5", WIRE4, "LED tab wires", {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B"}, placed=False)

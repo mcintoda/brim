@@ -41,15 +41,15 @@ blue (connected); the parent's LED shows the orange invite.*
 
 ## 1. Bring-up
 
-### 1a. On paper: `hardware/tools/erc.py` (31 checks on `parts.py`)
-**31 pass, 0 warnings, 0 fail** (round 1 had one warning, now resolved: see the last bullet). It checks:
+### 1a. On paper: `hardware/tools/erc.py` (33 checks on `parts.py`)
+**32 pass, 1 warning, 0 fail.** The warning is the 200 mA charge current (section 6). It checks:
 - **ESP32 boot:** EN reset delay 10 ms, GPIO2 and GPIO8 strapping pins held high, GPIO9 only on a test pad, USB D+/D− straight to the pins, CC pull-downs present.
 - **Pin voltages:** VBUS sense 3.04–3.37 V (above the 2.48 V logic-high threshold, below the 3.6 V maximum); battery sense 2.10 V at 4.2 V (inside the 2.5 V ADC range).
-- **Power:** boost output 4.95 V, enable defaults off; charge current 201 mA; NTC and termination resistor present.
-- **Parts:** decoupling on every rail; LED currents 5.9 mA each; I2C pull-ups; BMP280 address pin to GND (0x76); hardware standby current 7.2 µA.
+- **Power:** boost output 4.95 V, enable stays off against the ESP32's own pull-up; charge current 201 mA; NTC and termination resistor present.
+- **Parts:** decoupling on every rail; LED currents 5–12 mA over the battery range; I2C pull-ups; BMP280 address pin to GND (0x76); hardware standby current 7.2 µA.
 
 - **3.3 V rail at the cut-off:** round 1 only warned that the RT9080 has ~100 mV of headroom below 3.5 V. The check
-  is now numeric and reads the thresholds from `main.c`: at the firmware's 3.30 V cut-off, a 350 mA Wi-Fi burst
+  is now numeric and reads the thresholds from `batt.h`: at the firmware's 3.30 V cut-off, a 350 mA Wi-Fi burst
   through the RT9080's dropout (250 mV max at 600 mA, ~0.42 Ω) leaves **3.15 V**, above the ESP32-C3's 3.0 V
   minimum. The servo stops at 3.40 V, so the boost never loads the cell below that.
 
@@ -139,8 +139,8 @@ so it was not kept. For a game of copying patterns, the rhythm is what counts, a
 ```
 . ~/esp/esp-idf/export.sh            # ESP-IDF v5.3.2
 cd squeeze/firmware
-idf.py -B build-parent -D SDKCONFIG=build-parent/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.parent" set-target esp32c3 build
-idf.py -B build-child  -D SDKCONFIG=build-child/sdkconfig  -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.child"  set-target esp32c3 build
+./build.sh parent
+./build.sh child
 ```
 
 ---
@@ -177,3 +177,30 @@ Two problems found and fixed on the way:
 clean turns: the partner always gets a whole pattern, and a child who pauses to think mid-pattern (up to 1.2 s)
 doesn't split it. Each unit has its own setting, so the parent's unit could be live and the child's pattern.
 
+---
+
+## 6. Round 3: what the bench had missed
+
+An independent design review found faults the earlier rounds could not see, because the bench left them out: the battery
+never sagged, the servo never stalled, the skin never leaked, and nobody plugged in USB later. These are now in the
+model (`python3 experiments.py --only robust`), run against the previous firmware (commit `3617f04`) and this one.
+
+| Run | Before | After |
+|---|---|---|
+| **R1** child's battery at 7.5 %, 20 squeezes | One reading under servo load looked empty: deep sleep after 1.3 s, **2/20 felt** | Three settled readings needed (`batt.c`): **20/20 felt** |
+| **R2** 35 N grip while the plates are out, 5 times | Servo overloaded for up to **1.2 s**, 6.0 s in total | Plates give way: at most **0.1 s**, 0.5 s in total. The grip is still sent (5/5) |
+| **R3** leaking skin (pressure decay time) | not modelled | 12/12 felt even at 0.2 s, but lengths are then wrong by 335 ms. From 0.5 s up the error is 17–70 ms |
+| **R4** USB plugged in while dozing | Never wakes, so the port may not answer for flashing | Awake after 0.1 s |
+
+The earlier runs were repeated in both modes: every squeeze that arrived before still does, and the battery estimate is
+still 6.2 days.
+
+**Also found in the review, outside the simulator's reach:**
+- The servo's 5 V switched on during boot and flashing: the ESP32's pull-up (~45 k) beat the 100 k pull-down. Now 2.2 k.
+- The build commands in `ordering.md` gave both units the parent's firmware. `firmware/build.sh` now checks each build.
+- The blue and green LEDs had almost no voltage to spare on 3.3 V. They now run from the battery.
+- Mechanics: loose screw posts, screws too short, unsealed screw holes, no drive between horn and cam, an unlocated mold
+  core, and no room for the antenna. All redesigned; `hardware/mech/check_build.py` now checks for these.
+
+**New model figures, all assumed:** 0.25 Ω for the cell, protection board and wires; servo stall at 26 N per plate; the
+overload rule compares that with the grip plus 4 N per mm of lift.

@@ -5,7 +5,7 @@
 
 void servo_init(float rest_deg);
 /* Sets the angle; powers the boost/load switch up when the plates must move and
- * down again 500 ms after they are back at rest (an idle SG90 still draws ~5 mA). */
+ * down again 500 ms after they are back at rest (an idle MG90S still draws ~5 mA). */
 void servo_set(float deg, bool at_rest, uint32_t now_ms);
 void servo_off(void);
 

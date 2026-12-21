@@ -28,6 +28,8 @@ typedef struct {
     float angle;
     float hold_s;
     bool limited;
+    bool yield;       /* the holder squeezes hard against the plates: back to rest, where the
+                       * housing carries the hand and not the servo gears */
 } shaper_t;
 
 void shaper_init(shaper_t *s, const shaper_cfg_t *cfg);

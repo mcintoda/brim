@@ -68,32 +68,41 @@ check("battery divider standby current", True, f"{4.0 / (ohms('R4') + ohms('R5')
 
 # 4. power
 vout = 0.595 * (1 + ohms("R8") / ohms("R9"))
-check("TPS61023 output for the SG90 (4.8-6 V)", 4.8 <= vout <= 6.0, f"0.595 x (1 + {ohms('R8') / 1e3:.0f}k/{ohms('R9') / 1e3:.0f}k) = {vout:.2f} V")
-check("boost EN defaults off (pull-down)", bool(pull("SERVO_EN", "GND")), f"{pull('SERVO_EN', 'GND')}: servo unpowered while the ESP32 boots or sleeps")
+check("TPS61023 output for the MG90S (4.8-6 V)", 4.8 <= vout <= 6.0, f"0.595 x (1 + {ohms('R8') / 1e3:.0f}k/{ohms('R9') / 1e3:.0f}k) = {vout:.2f} V")
+# GPIO20 = U0RXD: "IE, WPU" after reset, R_PU 45k typ (ESP32-C3 datasheet, pin overview + DC characteristics).
+# Allow a pull-up as strong as 25k. TPS61023: EN low threshold 0.35 V min.
+r10 = ohms("R10") if pull("SERVO_EN", "GND") else 1e9
+en = 3.3 * r10 / (r10 + 25e3)
+check("boost EN stays low against GPIO20's reset pull-up", en < 0.35,
+      f"3.3 V x {r10 / 1e3:.1f}k / ({r10 / 1e3:.1f}k + 25k worst case) = {en:.2f} V < 0.35 V")
 ilim = 314 / (ohms("R1") + ohms("R2"))
 check("BQ51050B charge current ~0.5C of 400 mAh (+-5 %)", 0.1 <= ilim <= 0.21, f"314 / ({ohms('R1'):.0f} + {ohms('R2'):.0f}) = {ilim * 1000:.0f} mA")
+check("BQ51050B charge current inside its characterised range (0.5-1.5 A)", ilim >= 0.5,
+      f"{ilim * 1000:.0f} mA: 500 mA would be 1.25C for this cell. Measure it at bring-up (accept 140-260 mA)", warn=ilim < 0.5)
 check("BQ51050B termination resistor (TERM)", bool(pull("TERM", "GND")), f"{pull('TERM', 'GND')} = {ohms('R3') / 1e3:.0f}k (brim value)")
 check("BQ51050B TS input has the NTC", ("TH1", "1") in NETS["NTC"], "10k B3380 to GND")
 # The rail must stay in the ESP32-C3's range (3.0-3.6 V) down to the battery level where the firmware gives up
-# (VBAT_EMPTY_MV, read from main.c). RT9080 dropout: 250 mV max at 600 mA -> ~0.42 ohm; a Wi-Fi TX burst is
+# (BATT_EMPTY_MV, read from batt.h). RT9080 dropout: 250 mV max at 600 mA -> ~0.42 ohm; a Wi-Fi TX burst is
 # ~350 mA (ESP32-C3 datasheet, 802.11b at max power).
-_fw = open(os.path.join(os.path.dirname(__file__), "../../firmware/main/main.c")).read()
-_mv = {k: int(re.search(rf"#define {k}\s+(\d+)", _fw).group(1)) for k in ("VBAT_EMPTY_MV", "VBAT_NO_SERVO_MV")}
+_fw = open(os.path.join(os.path.dirname(__file__), "../../firmware/main/batt.h")).read()
+_mv = {k: int(re.search(rf"#define {k}\s+(\d+)", _fw).group(1)) for k in ("BATT_EMPTY_MV", "BATT_NO_SERVO_MV")}
 r_drop, i_tx = 0.250 / 0.600, 0.350
-rail = min(3.3, _mv["VBAT_EMPTY_MV"] / 1000 - r_drop * i_tx)
+rail = min(3.3, _mv["BATT_EMPTY_MV"] / 1000 - r_drop * i_tx)
 check("RT9080 rail at the firmware cut-off (Wi-Fi burst)", rail >= 3.0,
-      f"{_mv['VBAT_EMPTY_MV'] / 1000:.2f} V - {r_drop:.2f} ohm x {i_tx * 1000:.0f} mA = {rail:.2f} V >= 3.0 V (ESP32-C3 min); "
-      f"servo stops at {_mv['VBAT_NO_SERVO_MV'] / 1000:.2f} V, so the boost never loads the cell below that")
+      f"{_mv['BATT_EMPTY_MV'] / 1000:.2f} V - {r_drop:.2f} ohm x {i_tx * 1000:.0f} mA = {rail:.2f} V >= 3.0 V (ESP32-C3 min); "
+      f"servo stops at {_mv['BATT_NO_SERVO_MV'] / 1000:.2f} V, so the boost never loads the cell below that")
 
 # 5. decoupling
 for net, need in (("+3V3", 3), ("VBAT", 3), ("+5V", 3), ("RECT", 2)):
     c = caps_on(net)
     check(f"decoupling on {net}", len(c) >= need, f"{len(c)} caps: {', '.join(c)}")
 
-# 6. LED currents (common anode on 3V3, GPIO sinks)
-for ref, col, vf in (("R16", "red", 2.0), ("R17", "green", 2.9), ("R18", "blue", 2.9)):
-    i = (3.3 - vf) / ohms(ref) * 1000
-    check(f"LED {col} current", 2 <= i <= 20, f"(3.3 - {vf}) / {ohms(ref):.0f} = {i:.1f} mA (GPIO sink max ~20 mA)", warn=not (3 <= i <= 15))
+# 6. LED currents (common anode on VBAT, GPIO sinks), over the battery range
+for ref, col, vf in (("R16", "red", 2.0), ("R17", "green", 3.0), ("R18", "blue", 3.0)):
+    lo, hi = ((v - vf) / ohms(ref) * 1000 for v in (3.5, 4.2))
+    check(f"LED {col} current", lo >= 3 and hi <= 20, f"{lo:.1f}-{hi:.1f} mA for 3.5-4.2 V (GPIO sink max ~20 mA)")
+check("LED anode on VBAT; off-state pad voltage below 3.6 V", ("J4", "1") in NETS["VBAT"],
+      f"4.2 V - 1.5 V (red, almost no current) = {4.2 - 1.5:.1f} V; {4.2 - 3.3:.1f} V across an LED that is off")
 
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),

@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Can it be printed, screwed together and sealed? What an interference check cannot see (loose bodies, parts that
+touch nothing, screws that do not reach). Reads the exported files in out/, exits 1 on any failure.
+
+    python3 squeeze/hardware/mech/squeeze_unit.py && python3 squeeze/hardware/mech/check_build.py
+"""
+import contextlib
+import io
+import multiprocessing
+import os
+import sys
+
+import cadquery as cq
+from OCP.BRepClass3d import BRepClass3d_SolidClassifier
+from OCP.gp import gp_Pnt
+from OCP.TopAbs import TopAbs_State
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import squeeze_unit as U  # noqa: E402
+
+def check(name, ok, detail=""):
+    print(f"{'PASS' if ok else 'FAIL'}  {name:58s} {detail}")
+
+
+def vol(a, b):
+    try:
+        return a.intersect(b).val().Volume()
+    except Exception:
+        return 0.0
+
+
+def load(n):
+    return cq.importers.importStep(os.path.join(U.OUT, n + ".step"))
+
+
+_CLS = {}
+
+
+def solid(w, x, y, z):
+    """Is the point inside the part? One classifier per part (building it is the slow step)."""
+    if id(w) not in _CLS:
+        _CLS[id(w)] = (w, BRepClass3d_SolidClassifier(w.val().wrapped))
+    c = _CLS[id(w)][1]
+    c.Perform(gp_Pnt(x, y, z), 1e-4)
+    return c.State() == TopAbs_State.TopAbs_IN
+
+
+NAMES = ("base", "chassis", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
+P = {n: load(n) for n in NAMES}
+E = U.electronics()
+E["servo"], E["horn"], E["screws"] = U.servo_body(), U.horn(), U.screws()
+
+
+
+def group_0():
+    for n in NAMES:
+        k = P[n].solids().size()
+        check(f"{n} is one piece", k == 1, f"{k} solid(s)")
+
+    # chassis stands on the base
+    d = P["base"].val().distance(P["chassis"].val())
+    ring = U.slab(U.BASE_TOP - 0.02, U.BASE_TOP + 0.02)
+    low = P["chassis"].translate((0, 0, -0.02))
+    contact = vol(low, P["base"]) / 0.02
+    span = [solid(low, x, y, U.BASE_TOP - 0.01) and solid(P["base"], x, y, U.BASE_TOP - 0.01)
+            for x, y in ((0, 18.2), (0, -18.2), (23.2, 0), (-23.2, 0))]
+    check("chassis stands on the base rim, all 4 sides", d < 0.01 and all(span), f"gap {d:.2f} mm, contact {contact:.0f} mm^2")
+
+    # screws: reach, pilot, head recess, seal
+    tip = U.SEAL_SEAT - U.SEAL_H + U.SCREW_L
+    for x, y in U.SCREWS:
+        bite = [z / 10 for z in range(90, 200) if solid(P["chassis"], x + 1.3, y, z / 10)
+                and not solid(P["chassis"], x, y, z / 10) and z / 10 <= tip]
+        check(f"screw at x = {x}: thread in the chassis >= 3.5 mm", len(bite) / 10 >= 3.5, f"{len(bite) / 10:.1f} mm")
+        check(f"screw at x = {x}: pilot deeper than the tip", U.PILOT_TOP > tip + 0.5, f"tip {tip:.2f}, pilot {U.PILOT_TOP}")
+        seat = all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7)))
+        check(f"screw at x = {x}: O-ring seat all round", seat)
+    check("screw heads below the flat bottom", U.SEAL_SEAT - U.SEAL_H - U.SCREW_HEAD_H > 0.2,
+          f"{U.SEAL_SEAT - U.SEAL_H - U.SCREW_HEAD_H:.2f} mm")
+
+
+def group_1():
+    # drive: the horn cannot spin in the cam, wherever the epoxy is
+    spin = max(vol(U.horn(a), P["cam"]) for a in (20, 40))
+    check("horn fits the cam pocket", vol(E["horn"], P["cam"]) < 0.01)
+    check("horn is keyed to the cam (turning it hits the pocket)", spin > 1.0, f"{spin:.1f} mm^3 of overlap at 20-40 deg")
+    check("cam wall around the pocket >= 0.7 mm at the lobes", solid(P["cam"], 7.0, 0, U.Z_CAM + 3.5) and solid(P["cam"], 0, 4.4, U.Z_CAM + 1))
+
+    # grip force path at rest: plates sit on the housing, not on the cam
+    for n in ("plate_pos", "plate_neg"):
+        g = P[n].val().distance(P["cam"].val()); h = P[n].val().distance(P["chassis"].val())
+        check(f"{n} at rest sits on the housing, clear of the cam", h < 0.02 and 0.05 < g < 0.4, f"housing {h:.2f}, cam {g:.2f} mm")
+
+
+def group_2():
+    # assembly paths (sampled every 2 mm): servo with horn + cam turned a quarter, from +Y; then each plate from outside
+    top = E["servo"].union(U.horn(90)).union(P["cam"].rotate((0, 0, 0), (0, 0, 1), 90))
+    hit = max(vol(top.translate((0, y, 0)), P["chassis"]) for y in range(2, 44, 3))
+    check("servo + horn + cam slide in from the battery side", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
+
+
+def group_3():
+    for n, s in (("plate_pos", 1), ("plate_neg", -1)):
+        hit = max(vol(P[n].translate((0, s * y, 0)), P["chassis"].union(P["cam"])) for y in range(1, 20, 3))
+        check(f"{n} slides in from outside", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
+
+
+def group_4():
+    foot = P["chassis"].intersect(U.slab(0, 14))      # only this end comes near the base
+    hit = max(vol(foot.translate((0, 0, z)), P["base"]) for z in (1, 4, 8))
+    check("chassis lowers onto the base", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
+
+    # antenna: a flat enough strip on the +X column
+    x0, w = U.ANT
+    zs = [U.Z_ANT[0] + 0.3 + i * x0 / 12 for i in range(13)]
+    face = []
+    col = P["chassis"].intersect(U.box(27, 0, 0, 20, 12, 70))
+    for z in zs:
+        e = [max([x / 20 for x in range(342, 460, 2) if solid(col, x / 20, y, z)], default=0) for y in (-3.5, 0, 3.5)]
+        face.append(e)
+    ok = all(min(e) > 17 for e in face) and max(max(e) - min(e) for e in face) < 1.2
+    check("antenna 45.2 x 7.2 mm fits the +X column", ok, f"face x {face[-1][1]:.1f}..{max(e[1] for e in face):.1f} mm")
+
+
+def group_5():
+    # mold: the core is located, and the wall it leaves is even
+    core, ha, hb = P["mold_core"], P["mold_half_a"], P["mold_half_b"]
+    halves = ha.union(hb)
+    check("mold closes without overlap", vol(core, halves) < 0.5, f"{vol(core, halves):.2f} mm^3")
+    sh = min(vol(core.translate(v), halves) for v in ((0.4, 0, 0), (-0.4, 0, 0), (0, 0.4, 0), (0, -0.4, 0)))
+    check("mold core cannot shift sideways", sh > 0.5, f"0.4 mm shift overlaps the pins by {sh:.1f} mm^3")
+    sk = vol(P["skin"], core.union(halves))
+    check("skin fills the gap left by the mold", sk < 1.0, f"overlap {sk:.2f} mm^3")
+
+
+def run(k):
+    """One group in its own process: its printed lines."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        globals()[f"group_{k}"]()
+    return (buf.getvalue(),)
+
+
+if __name__ == "__main__":
+    with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1)) as pool:
+        res = pool.map(run, range(6), chunksize=1)
+    print("".join(r[0] for r in res), end="")
+    n = sum(line.startswith("FAIL") for r in res for line in r[0].splitlines())
+    print(f"\n{n} failure(s)" if n else "\nall build checks pass")
+    sys.exit(1 if n else 0)

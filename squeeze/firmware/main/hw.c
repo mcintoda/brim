@@ -71,7 +71,7 @@ void servo_set(float deg, bool at_rest, uint32_t now_ms)
 {
     if (!at_rest) {
         if (!s_servo_on) {
-            /* Pulses at rest first, then power: an SG90 jumps to whatever it is
+            /* Pulses at rest first, then power: an MG90S jumps to whatever it is
              * told the moment it gets power. */
             servo_duty(deg_to_duty(s_rest_deg));
             gpio_set_level(PIN_SERVO_EN, 1);

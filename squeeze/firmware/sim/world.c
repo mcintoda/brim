@@ -24,6 +24,8 @@ void uB_sim_unit_run(const world_api_t *w, int unit);
 #define NU 2
 #define TICK_US 5000            /* physics / people step */
 #define P0 101325.0
+#define BATT_R 0.25            /* ohm: 400 mAh cell ~0.15, protection board and wires ~0.1 */
+#define SERVO_STALL_N 26.0
 
 /* ---------------- pins (firmware/main/board.h) ---------------- */
 #define PIN_VBUS 1
@@ -58,7 +60,8 @@ typedef struct {
     int nrx;
     uint8_t ctrl_meas, bmp_cfg;
     int64_t conv_end;
-    double last_p;
+    double last_p, i_ma, v_adc, usb_at, leak_tau, leak;
+    int overload;
     /* physics */
     double angle, t_air, felt_n, sq_force;
     int felt_on;
@@ -129,7 +132,8 @@ static double current_ma(unit_t *u, double ang_speed)
     i += 6.0 * u->led[0] + 5.0 * u->led[1] + 5.0 * u->led[2];
     if (u->servo_en) {
         double p5 = 8.0;                                 /* mA at 5 V: idle with pulses */
-        if (fabs(ang_speed) > 5) p5 += 180.0;            /* moving */
+        if (u->overload) p5 += 500.0;                    /* stalled against a strong hand */
+        else if (fabs(ang_speed) > 5) p5 += 180.0;       /* moving */
         if (u->held_from <= now / 1e6 && now / 1e6 < u->held_to) p5 += 40.0 * lift_mm(u->angle);   /* pushing a hand */
         i += p5 * 5.0 / (v * 0.88);                      /* through the boost */
     }
@@ -168,12 +172,16 @@ static double squeeze_force(unit_t *u)
     return u->grip_n + u->tremor_n * u->tremor_state + f;
 }
 
+static double gauge(unit_t *u)
+{
+    return 340.0 * (u->t_air - 22.0)                     /* +1 degC -> +0.34 kPa (sealed volume) */
+         + 80.0 * u->sq_force                            /* the holder: 25 N firm adult ~2 kPa (CAD) */
+         + (held(u) ? 250.0 : 20.0) * lift_mm(u->angle); /* own plates pushing into a hand / into air */
+}
+
 static double pressure(unit_t *u)
 {
-    double p = P0 + 340.0 * (u->t_air - 22.0);           /* +1 degC -> +0.34 kPa (sealed volume) */
-    p += 80.0 * u->sq_force;                             /* the holder: 25 N firm adult ~2 kPa (CAD) */
-    p += (held(u) ? 250.0 : 20.0) * lift_mm(u->angle);   /* own plates pushing into a hand / into air */
-    return p + 2.0 * gauss();                            /* BMP280 x4 noise */
+    return P0 + gauge(u) - u->leak + 2.0 * gauss();                            /* BMP280 x4 noise */
 }
 
 static void add_squeeze(unit_t *u, double t, double dur, double force)
@@ -237,6 +245,12 @@ static void physics_step(void)
             speed = 600;
         }
         double d = target - u->angle, step = speed * dt;
+        /* an MG90S on a 3 mm cam lever stalls at ~26 N per plate; a stronger hand holds the plates still */
+        double push = held(u) ? u->sq_force + 4.0 * lift_mm(u->angle) : 0;
+        int over = u->servo_en && !u->asleep && push > SERVO_STALL_N && lift_mm(u->angle) > 0.2 && d > -1;
+        if (over != u->overload) event(k, over ? "overload_start" : "overload_end", "%.0f", push);
+        u->overload = over;
+        if (over && d > 0) d = 0;
         u->angle += fmax(-step, fmin(step, d));
         /* air temperature: warms toward the hand when held */
         double tt = held(u) ? 27.0 : 22.0, tau = held(u) ? 300.0 : 600.0;
@@ -264,6 +278,12 @@ static void physics_step(void)
             u->felt_change = now;
         }
         if (u->felt_on) u->felt_peak = fmax(u->felt_peak, u->felt_n);
+        if (u->leak_tau > 0) u->leak += (gauge(u) - u->leak) * dt / u->leak_tau;
+        if (u->usb_at > 0 && now / 1e6 >= u->usb_at) u->usb = 1;
+        u->i_ma = current_ma(u, (u->angle - prev) / dt);
+        /* cell + protection board + wires sag under load; the ADC sees it through 500k x 100 nF (50 ms) */
+        double v = soc_to_v(u->soc) - (u->usb || u->charging ? 0 : BATT_R * u->i_ma / 1000);
+        u->v_adc += (v - u->v_adc) * (u->v_adc == 0 ? 1 : dt / 0.05);
         account(u, (u->angle - prev) / dt);
         people(k);
         /* LED as seen: colour name + brightness bucket, logged on change */
@@ -411,7 +431,7 @@ static void w_pwm(int k, int gpio, double frac, double freq)
     else if (gpio == PIN_LED_B) u->led[2] = 1 - frac;
 }
 
-static int w_adc_mv(int k, int ch) { return ch == 0 ? (int)(soc_to_v(U[k].soc) * 1000 / 2) : 0; }
+static int w_adc_mv(int k, int ch) { return ch == 0 ? (int)(U[k].v_adc * 1000 / 2) : 0; }
 
 static void w_radio_on(int k, bool on, int ch) { U[k].radio_on = on; U[k].channel = ch; }
 
@@ -507,6 +527,8 @@ static void parse(const char *path)
             if (sscanf(p, " start %lf", &x) == 1) u->start_s = x;
             else if (sscanf(p, " held %lf %lf", &x, &y) == 2) { u->held_from = x; u->held_to = y; }
             else if (sscanf(p, " usb %d", &u->usb) == 1) {}
+            else if (sscanf(p, " usb_at %lf", &x) == 1) u->usb_at = x;
+            else if (sscanf(p, " leak %lf", &x) == 1) u->leak_tau = x;
             else if (sscanf(p, " charging %d", &u->charging) == 1) {}
             else if (sscanf(p, " sensor %d", &u->sensor) == 1) {}
             else if (sscanf(p, " battery %lf", &x) == 1) u->vbat_soc = x;

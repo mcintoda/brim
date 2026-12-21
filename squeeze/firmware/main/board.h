@@ -6,7 +6,7 @@
 #define PIN_VBAT_ADC    0   /* battery / 2 (1M/1M + 100 nF), ADC1_CH0 */
 #define ADC_CH_VBAT     ADC_CHANNEL_0
 #define PIN_VBUS_SENSE  1   /* USB plugged in: 5 V x 100k/156k = 3.2 V */
-#define PIN_LED_R       3   /* RGB LED cathodes via 220 / 68 / 68 ohm; common anode on 3V3: active low */
+#define PIN_LED_R       3   /* RGB LED cathodes via 220 / 100 / 100 ohm; common anode on VBAT: active low */
 #define PIN_LED_G       4
 #define PIN_LED_B       5
 #define PIN_SDA         6   /* BMP280 */

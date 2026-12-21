@@ -37,9 +37,9 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C32 | 1uF 10V X5R 0402 |  | 1: EN; 2: GND |  |
 | D1 | XL-1615RGBC-RF | C965840 | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B | common anode, on the break-off tab |
 | J1 | Battery 503030 *(hand)* |  | 1: VBAT; 2: GND | 1S LiPo ~400 mAh with protection PCM: red to 1 (VBAT), black to 2 |
-| J2 | Servo SG90 *(hand)* |  | 1: +5V; 2: GND; 3: SERVO_SIG | cut the servo plug off: red to 1, brown to 2, orange to 3 |
+| J2 | Servo MG90S *(hand)* |  | 1: +5V; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
 | J3 | TYPE-C-31-M-12 | C165948 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | data only: VBUS powers nothing, it is only sensed. Battery must be fitted to flash |
-| J4 | LED wires *(hand)* |  | 1: +3V3; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab |
+| J4 | LED wires *(hand)* |  | 1: VBAT; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V |
 | J5 | LED tab wires *(hand)* |  | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B |  |
 | L1 | TDK WR303050-12F5-ID *(hand)* | C6357742 | 1: COIL_A; 2: AC2 | Qi coil on the base floor under the board; its two leads come up through these holes (hand-soldered) |
 | L2 | 1uH 4030 shielded | C5291823 | 1: VBAT; 2: SW | CENKER CKCS4030-1uH/N, 4 x 4 x 3 mm |
@@ -52,15 +52,15 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | R7 | 4.7k 1% 0402 |  | 1: +3V3; 2: SCL |  |
 | R8 | 732k 1% 0402 |  | 1: +5V; 2: FB | VOUT = 0.595 V x (1 + 732k/100k) = 4.95 V (TPS61023 datasheet eq. 4) |
 | R9 | 100k 1% 0402 |  | 1: FB; 2: GND |  |
-| R10 | 100k 1% 0402 |  | 1: SERVO_EN; 2: GND | servo supply off while the ESP32 boots or sleeps |
+| R10 | 2.2k 1% 0402 |  | 1: SERVO_EN; 2: GND | servo supply off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up after reset, so EN sits at 0.15 V (TPS61023 off below 0.35 V) |
 | R11 | 100 1% 0402 |  | 1: SERVO_PWM; 2: SERVO_SIG |  |
 | R12 | 5.1k 1% 0402 |  | 1: CC1; 2: GND |  |
 | R13 | 5.1k 1% 0402 |  | 1: CC2; 2: GND |  |
 | R14 | 56k 1% 0402 |  | 1: VBUS; 2: VBUS_SENSE | 5 V -> 3.2 V: a clean logic high (ESP32-C3 VIH = 0.75 x 3.3 = 2.48 V), < 3.6 V at 5.25 V |
 | R15 | 100k 1% 0402 |  | 1: VBUS_SENSE; 2: GND |  |
 | R16 | 220 1% 0402 |  | 1: LED_R; 2: LED_RK |  |
-| R17 | 68 1% 0402 |  | 1: LED_G; 2: LED_GK |  |
-| R18 | 68 1% 0402 |  | 1: LED_B; 2: LED_BK |  |
+| R17 | 100 1% 0402 |  | 1: LED_G; 2: LED_GK |  |
+| R18 | 100 1% 0402 |  | 1: LED_B; 2: LED_BK |  |
 | R30 | 10k 1% 0402 |  | 1: +3V3; 2: EN | EN pull-up; with C32 a ~10 ms reset delay |
 | R31 | 10k 1% 0402 |  | 1: +3V3; 2: IO2 |  |
 | R32 | 10k 1% 0402 |  | 1: +3V3; 2: CHG_N |  |
@@ -81,7 +81,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 
 | Net | Connects |
 |---|---|
-| +3V3 | C15.1 C25.1 C30.1 C31.1 J4.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.5 U4.2 U4.6 U4.8 |
+| +3V3 | C15.1 C25.1 C30.1 C31.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.5 U4.2 U4.6 U4.8 |
 | +5V | C17.1 C18.1 C19.1 J2.1 R8.1 TP6.1 U5.6 |
 | AC1 | C1.2 C2.2 C3.2 C4.1 C5.1 C7.1 C9.1 C23.2 U2.2 |
 | AC2 | C4.2 C6.1 C8.1 C10.1 L1.2 U2.19 |
@@ -124,7 +124,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TXD | TP2.1 U1.31 |
 | USB_DN | J3.A7 J3.B7 U1.26 |
 | USB_DP | J3.A6 J3.B6 U1.27 |
-| VBAT | C13.1 C14.1 C16.1 C22.1 J1.1 L2.1 R4.1 U2.4 U3.1 U3.3 U5.3 |
+| VBAT | C13.1 C14.1 C16.1 C22.1 J1.1 J4.1 L2.1 R4.1 U2.4 U3.1 U3.3 U5.3 |
 | VBAT_SENSE | C24.1 R4.2 R5.1 U1.12 |
 | VBUS | J3.A4 J3.A9 J3.B4 J3.B9 R14.1 |
 | VBUS_SENSE | R14.2 R15.1 U1.13 |

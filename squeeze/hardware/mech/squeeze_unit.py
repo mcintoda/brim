@@ -7,10 +7,10 @@ How it works mechanically (docs/design.md section 4)
     RTV makes it airtight. The whole inside is then one sealed air volume.
   * SENSING: squeezing pushes the skin into a 1 mm air gap over the two PLATES; the
     air pressure rises a few kPa; the BMP280 on the main board reads it.
-  * ACTUATION: an SG90 servo turns an oval CAM (8 x 5 mm semi-axes) between the two plates'
-    bosses. 90 deg of cam pushes each plate out 3 mm into the palm and the fingers. A rubber band
-    across the plates keeps them on the cam. Each boss slides in a tunnel in the CAM HOUSING,
-    so the plates translate (no hinge).
+  * ACTUATION: an MG90S servo turns an oval CAM (8 x 5 mm semi-axes) between the two plates'
+    bosses. 90 deg of cam pushes each plate out 3 mm into the palm and the fingers. An O-ring band
+    pulls the plates back; at rest they sit on stops on the housing, so a hard grip bypasses the
+    servo gears. Each boss slides in a tunnel in the CAM HOUSING, so the plates translate (no hinge).
   * Qi coil (TDK WR303050, as in brim) lies on the base floor; the main board (ESP32-C3-MINI-1U,
     hardware/tools/gen_pcb.py) sits above it on a foam pad; the battery stands beside the servo.
 
@@ -51,6 +51,14 @@ SERVO = dict(w=22.8, d=12.2, h=22.7, tab_w=22.8,   # mounting tabs cut off: the 
              shaft_off=5.9, hump_r=5.9, hump_h=4.0, spline_r=2.4, spline_h=3.0)
 Z_SERVO = 16.0                               # servo body bottom
 Z_CAM = Z_SERVO + SERVO["h"] + SERVO["hump_h"] + 0.5   # cam bottom (on the horn, over the spline)
+# stock two-arm horn, arms trimmed to HORN_ARM_L overall. Horns vary by maker: the pocket is loose and is filled
+# with epoxy; try cam_gauge.stl on the real horn first
+HORN_BORE_R, HORN_ARM_L, HORN_ARM_W, HORN_ARM_T = 3.7, 10.4, 6.0, 1.8
+CAM_PLAY = 0.15                              # at rest the plates sit on the housing, not on the cam
+ROOF = 2.1                                   # housing roof over the cam
+HOUSING_Y = 12.0                             # half depth of the cam housing: the plates' stops land here
+ANT = (45.2, 7.2)                            # Linx ANT-2.4-FPC-LH100UF: outer face of the +X column
+Z_ANT = (11.5, 57.5)
 BOSS_W, BOSS_H = 10.0, 5.0                   # plate boss cross-section (x, z), cam runs in its middle
 Z_BOSS = Z_CAM - 0.2
 PLATE_Z = (18.0, 58.0)                       # above 58 the dome is too narrow for a 28 mm plate
@@ -66,6 +74,10 @@ UFL = (-9.4 - 4.5, 2.6 + 5.0, 2.6)           # U.FL plug on the module (x, y in 
 BATT = (30.0, 5.0, 30.0)                     # 503030 LiPo standing: x, y (thickness), z
 Z_FLOOR = (10.0, 11.5)                       # chassis floor
 SCREWS = [(-19.5, 0.0), (19.5, 0.0)]         # M2 from below through the base into the columns
+SCREW_L, SCREW_HEAD_D, SCREW_HEAD_H = 12.0, 4.0, 1.6   # M2 x 12 thread-forming, pan head
+SCREW_CLEAR_R, SCREW_PILOT_R, PILOT_TOP = 1.15, 0.85, 15.5
+SEAL_SEAT, SEAL_BORE_R, SEAL_H = 2.8, 2.2, 0.75        # counterbore; 2 x 1 mm O-ring under the head, squeezed to 0.75
+BOSS_TOP = 9.95                                        # 0.05 under the chassis floor: the rim takes the load
 BATT_POS = (0.0, 6.4 + BATT[1] / 2, Z_FLOOR[1])  # against the servo's +Y face (0.3 mm foam tape)
 
 
@@ -110,11 +122,17 @@ def base():
         .extrude(BASE_TOP + 1 - BASE_FLOOR).translate((0, 0, BASE_FLOOR))
     groove = pebble(SKIN).intersect(slab(*BEAD_Z)).cut(pebble(SKIN + BEAD_D))
     b = outer.cut(inner).cut(groove)
-    # 2 screw bosses: M2 from below, through the chassis floor into the two columns
+    # 2 screw posts, one piece with the floor and the side wall. The screw head sits in a counterbore on an O-ring
+    # (the hole opens into the sealed air volume). The board's notches (r 2.9) clear the posts.
     for (x, y) in SCREWS:
-        b = b.union(cq.Workplane("XY").center(x, y).circle(2.4).extrude(BASE_TOP - 0.5)
-                    .intersect(pebble(SKIN + 0.5))).cut(
-            cq.Workplane("XY").center(x, y).circle(1.0).extrude(BASE_TOP + 1))
+        sx = 1 if x > 0 else -1
+        post = cq.Workplane("XY").center(x, y).circle(2.4).extrude(BOSS_TOP)
+        foot = cq.Workplane("XY").center(x, y).circle(3.4).extrude(3.3)
+        web = box(x + sx * 2.0, y, 0, 4.0, 3.0, BASE_TOP)
+        b = b.union(post.union(foot).union(web).intersect(pebble(0).union(box(0, 0, BASE_TOP - 1, 44.4, 6, 2)))
+                    .cut(groove))
+        b = b.cut(cq.Workplane("XY").center(x, y).circle(SCREW_CLEAR_R).extrude(BASE_TOP + 2))
+        b = b.cut(cq.Workplane("XY").center(x, y).circle(SEAL_BORE_R).extrude(SEAL_SEAT))
     return b
 
 
@@ -130,19 +148,47 @@ def servo_body():
 
 
 def cam(angle_deg=0.0):
-    """angle 0 = rest: minor axis along Y (on the plates)."""
-    c = cq.Workplane("XY").ellipse(CAM_A, CAM_B).extrude(CAM_T).faces(">Z").workplane() \
-        .hole(5.0).translate((0, 0, Z_CAM))   # over the spline; glue to the stock horn
+    """angle 0 = rest: minor axis along Y (on the plates). Drops over the servo horn: hub through the bore, the two
+    trimmed arms in the slot on top (they carry the torque; epoxy fills the play)."""
+    c = cq.Workplane("XY").ellipse(CAM_A, CAM_B).extrude(CAM_T) \
+        .cut(cq.Workplane("XY").circle(HORN_BORE_R).extrude(CAM_T)) \
+        .cut(box(0, 0, CAM_T - HORN_ARM_T, HORN_ARM_L, HORN_ARM_W, HORN_ARM_T)).translate((0, 0, Z_CAM))
     return c.rotate((0, 0, 0), (0, 0, 1), angle_deg)
+
+
+def horn(angle_deg=0.0):
+    """Placeholder for the trimmed stock horn and its screw head."""
+    z = Z_CAM + CAM_T
+    h = cq.Workplane("XY").circle(3.5).extrude(z - (Z_CAM - 0.2)).translate((0, 0, Z_CAM - 0.2)) \
+        .union(box(0, 0, z - 1.6, 10.0, 5.6, 1.6)) \
+        .union(cq.Workplane("XY").circle(2.0).extrude(1.6).translate((0, 0, z))) \
+        .cut(cq.Workplane("XY").circle(SERVO["spline_r"]).extrude(Z_SERVO + SERVO["h"] + SERVO["hump_h"] + SERVO["spline_h"]))
+    return h.rotate((0, 0, 0), (0, 0, 1), angle_deg)
+
+
+def cam_gauge():
+    """2 mm slice of the cam's horn pocket at 3 widths: print first, check the real horn drops into one."""
+    g = box(0, 0, 0, 48, 14, 3)
+    for i, d in enumerate((-0.4, 0.0, 0.4)):
+        x = (i - 1) * 15
+        g = g.cut(cq.Workplane("XY").center(x, 0).circle(HORN_BORE_R + d / 2).extrude(3)) \
+            .cut(box(x, 0, 3 - HORN_ARM_T, HORN_ARM_L, HORN_ARM_W + d, HORN_ARM_T))
+        for k in range(i + 1):
+            g = g.cut(box(x - 2 + 2 * k, 6.2, 2.2, 1, 1.6, 0.8))   # 1, 2, 3 notches: -0.4, nominal, +0.4 mm
+    return g
 
 
 def plate(sign, lift=0.0):
     """sign +1: +Y plate. lift = 0 (rest) .. 3 mm (full)."""
     shell = pebble(SKIN + GAP).cut(pebble(SKIN + GAP + PLATE)).intersect(half_y(sign)) \
         .intersect(slab(*PLATE_Z)).intersect(box(0, 0, -100, 2 * PLATE_HALF_W, 200, 300))
-    y0 = sign * CAM_B
-    boss_len = (B - SKIN - GAP - PLATE / 2) - CAM_B
+    y0 = sign * (CAM_B + CAM_PLAY)
+    boss_len = (B - SKIN - GAP - PLATE / 2) - CAM_B - CAM_PLAY
     boss = box(0, y0 + sign * boss_len / 2, Z_BOSS, BOSS_W, boss_len, BOSS_H)
+    # stops: retracted, the plate rests on the cam housing, so a hard grip never loads the cam or the servo gears
+    for sx in (-1, 1):
+        st = box(sx * 8.25, sign * (HOUSING_Y + 10), Z_BOSS + 0.5, 3.5, 20, BOSS_H - 1.0)
+        shell = shell.union(st.intersect(pebble(SKIN + GAP + 0.5)))
     # return pegs: an O-ring (10 mm ID x 1.5) stretched across to the other plate's peg at each x keeps
     # both plates on the cam (above the cam housing, clear of the LED post)
     for px in (-PEG_X, PEG_X):
@@ -156,8 +202,10 @@ def plate(sign, lift=0.0):
 
 def chassis():
     fl = pebble(SKIN + BASE_WALL + 0.3, foot=False).intersect(slab(*Z_FLOOR))
-    for (x, y) in SCREWS:
-        fl = fl.cut(cq.Workplane("XY").center(x, y).circle(1.1).extrude(30))
+    # flange: the chassis stands on the base rim all the way round (z = BASE_TOP)
+    rim = pebble(SKIN + 0.35, foot=False).intersect(slab(BASE_TOP, Z_FLOOR[1])) \
+        .cut(cq.Workplane("XY").ellipse(A - SKIN - BASE_WALL - 0.3, B - SKIN - BASE_WALL - 0.3).extrude(Z_FLOOR[0]))
+    fl = fl.union(rim)
     s = SERVO
     cx = -s["shaft_off"]
     pedestal = box(cx, 0, Z_FLOOR[1], s["w"], s["d"], Z_SERVO - Z_FLOOR[1])
@@ -166,19 +214,37 @@ def chassis():
         .union(box(cx - s["w"] / 2 - 0.6, -0.6, Z_FLOOR[1], 1.2, s["d"] + 1.2, 14)) \
         .union(box(cx + s["w"] / 2 + 0.6, -0.6, Z_FLOOR[1], 1.2, s["d"] + 1.2, 14))
     # columns carrying the cam housing
-    cols = box(-19.5, 0, Z_FLOOR[1], 3.5, 8, Z_BOSS + BOSS_H + 1.5 - Z_FLOOR[1]) \
-        .union(box(19.5, 0, Z_FLOOR[1], 3.5, 8, Z_BOSS + BOSS_H + 1.5 - Z_FLOOR[1]))
+    cols = box(-19.95, 0, Z_FLOOR[1], 5.0, 8, Z_BOSS + BOSS_H + ROOF + 0.3 - Z_FLOOR[1]) \
+        .union(box(19.75, 0, Z_FLOOR[1], 5.0, 8, Z_ANT[1] - Z_FLOOR[1]))   # +X: tall, carries the antenna
     # cam housing: a plate over the cam, side walls, arms to the columns, tunnels for the bosses
-    zb, zt = Z_BOSS - 0.25, Z_BOSS + BOSS_H + 1.5   # tunnels open at the bottom (no thin sliver)
-    housing = box(0, 0, zb, 21, 24, zt - zb)
-    housing = housing.cut(cq.Workplane("XY").circle(CAM_A + 0.6).extrude(zt - zb - 1.2).translate((0, 0, zb)))
+    zb, zt = Z_BOSS - 0.25, Z_BOSS + BOSS_H + ROOF + 0.3   # tunnels open at the bottom (no thin sliver)
+    housing = box(0, 0, zb, 21, 2 * HOUSING_Y, zt - zb)
+    housing = housing.cut(cq.Workplane("XY").circle(CAM_A + 0.6).extrude(zt - zb - ROOF).translate((0, 0, zb)))
     housing = housing.cut(box(0, 0, Z_BOSS - 0.25, BOSS_W + 0.5, 30, BOSS_H + 0.5))      # tunnels
     housing = housing.cut(cq.Workplane("XY").circle(SERVO["hump_r"] + 0.6).extrude(3).translate((0, 0, zb - 1)))
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
     # LED post to the dome (the LED tab and the FPC antenna live up here)
-    post = box(0, 0, zt, 6, 6, 63.5 - zt)
+    post = box(0, 0, zt, 6, 6, 63.5 - zt).union(box(0, 0, zt, 9, 9, 3))
     c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post)
-    return c.intersect(pebble(SKIN + GAP + 0.2, foot=False))
+    # channel in the roof for the horn screw's head, open towards the battery side (the servo slides in from there)
+    c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))
+    for (x, y) in SCREWS:
+        c = c.cut(cq.Workplane("XY").center(x, y).circle(SCREW_PILOT_R).extrude(PILOT_TOP))
+    body = pebble(SKIN + GAP + 0.2, foot=False).union(pebble(SKIN + 0.35, foot=False).intersect(slab(0, Z_FLOOR[1])))
+    return c.intersect(body)
+
+
+def screws():
+    """The two base screws with their sealing rings (placeholders)."""
+    out = None
+    zh = SEAL_SEAT - SEAL_H                                # underside of the head
+    for (x, y) in SCREWS:
+        w = cq.Workplane("XY").center(x, y)
+        one = w.circle(SCREW_PILOT_R).extrude(SCREW_L).translate((0, 0, zh)) \
+            .union(cq.Workplane("XY").center(x, y).circle(SCREW_HEAD_D / 2).extrude(SCREW_HEAD_H)
+                   .translate((0, 0, zh - SCREW_HEAD_H)))
+        out = one if out is None else out.union(one)
+    return out
 
 
 def electronics():
@@ -210,7 +276,17 @@ def mold():
         a, b = a.union(k), b.cut(k)
     core = pebble(SKIN, foot=False).intersect(slab(Z_SKIN, 100)) \
         .cut(pebble(SKIN).intersect(slab(*BEAD_Z)).cut(pebble(SKIN + BEAD_D)))
-    lid = box(0, 0, Z_SKIN - 4, 2 * A + 12, 2 * B + 12, 4)
+    core = core.cut(pebble(SKIN + 4, foot=False))         # hollow, open at the lid: less resin
+    lid = box(0, 0, Z_SKIN - 4, 2 * A + 12, 2 * B + 12, 4).cut(pebble(SKIN + 4, foot=False))
+    # 4 tapered pins centre the core: they set the 2 mm wall and clamp the halves in line
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (A + 1.5), sy * (B + 1.0)
+            lid = lid.union(cq.Workplane("XY").center(x, y).circle(2.5).workplane(offset=6).circle(2.0).loft()
+                            .translate((0, 0, Z_SKIN)))
+            hole = cq.Workplane("XY").center(x, y).circle(2.6).workplane(offset=6.5).circle(2.06).loft() \
+                .translate((0, 0, Z_SKIN))
+            a, b = a.cut(hole), b.cut(hole)
     for i in range(8):
         t = 2 * math.pi * (i + 0.5) / 8
         lid = lid.cut(cq.Workplane("XY").center((A - SKIN / 2) * math.cos(t), (B - SKIN / 2) * math.sin(t))
@@ -222,6 +298,8 @@ def all_parts(lift=0.0):
     p = dict(skin=skin(), base=base(), chassis=chassis(),
              plate_pos=plate(+1, lift), plate_neg=plate(-1, lift),
              cam=cam(90.0 * (lift / (CAM_A - CAM_B)) if lift else 0.0))
+    p["horn"] = horn(90.0 * (lift / (CAM_A - CAM_B)) if lift else 0.0)
+    p["screws"] = screws()
     p.update(electronics())
     return p
 
@@ -232,6 +310,7 @@ if __name__ == "__main__":
     for name in ("skin", "base", "chassis", "plate_pos", "plate_neg", "cam"):
         cq.exporters.export(parts[name], os.path.join(OUT, f"{name}.step"))
         cq.exporters.export(parts[name], os.path.join(OUT, f"{name}.stl"), tolerance=0.05)
+    cq.exporters.export(cam_gauge(), os.path.join(OUT, "cam_gauge.stl"), tolerance=0.05)
     m1, m2, core = mold()
     for name, w in (("mold_half_a", m1), ("mold_half_b", m2), ("mold_core", core)):
         cq.exporters.export(w, os.path.join(OUT, f"{name}.stl"), tolerance=0.05)
