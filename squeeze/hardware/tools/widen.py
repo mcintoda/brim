@@ -35,6 +35,8 @@ def main():
         n = t.GetNetname()
         if t.GetClass() == "PCB_VIA" or n not in POWER:
             continue
+        if any(q.GetParent().GetReference() == "U4" and (q.HitTest(t.GetStart()) or q.HitTest(t.GetEnd())) for q in pads):
+            continue                                       # the sensor's pads are 0.3 mm: no copper wider than the pad
         lay = t.GetLayer()
         nc = t.GetNetCode()
         old = t.GetWidth()

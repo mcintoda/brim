@@ -46,6 +46,7 @@ python3 squeeze/hardware/tools/gen_pcb.py         # board from parts.py: outline
 python3 squeeze/hardware/tools/autoroute.py --jar freerouting-1.9.0.jar --passes 60   # Freerouting (Java 17+, xvfb-run)
 python3 squeeze/hardware/tools/route.py           # finish: GND islands, last connections (brim's fixroute.py, adapted)
 python3 squeeze/hardware/tools/hand_fixes_revA.py --gnd   # only if a GND pad is left on a pour island
+python3 squeeze/hardware/tools/tidy.py            # redraw the tracks neatly (6 min); check_tracks.py measures it
 python3 squeeze/hardware/tools/widen.py           # widen power tracks where the copper allows
 python3 squeeze/hardware/tools/render_pcb.py      # docs/img/pcb_layers.png
 python3 squeeze/hardware/tools/drc.py             # DRC summary

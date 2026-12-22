@@ -28,7 +28,9 @@ OX, OY = 100.0, 100.0                       # board centre on the sheet
 # outline (board frame: x right, y down, mm; same X as the CAD, Y = -CAD Y)
 EA, EB = 21.6, 16.6                         # base pocket ellipse 22.5 x 17.5 minus 0.9 clearance
 NOTCH_X, NOTCH_R = 19.5, 2.9                # screw bosses (r 2.4) + 0.5
-FLAT_Y = 13.5                               # USB-C mouth edge
+FLAT_Y = 13.5                               # bottom edge; the USB-C's front is flush with it
+USB_NOTCH = (-11.4, -1.8, 13.04)            # board cut back at the USB-C (x0, x1, y): HRO's drawing puts the board edge 5.79 mm
+                                            # from the pegs, so the mouth stands out 0.46 mm and the plug seats fully
 TAB = (-4.0, -24.0, 4.0, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
 THICK = 1.0
 
@@ -153,6 +155,10 @@ def outline_loop():
                           (NECK, y_edge(NECK))]
             continue
         outer.append((x, y))
+    nx0, nx1, ny = USB_NOTCH
+    outer = [p for p in outer if not (p[1] > FLAT_Y - 1e-6 and nx0 <= p[0] <= nx1)]
+    k = next(i for i, p in enumerate(outer) if p[1] > FLAT_Y - 1e-6 and p[0] > nx1 and outer[(i + 1) % len(outer)][0] < nx0)
+    outer[k + 1:k + 1] = [(nx1, FLAT_Y), (nx1, ny), (nx0, ny), (nx0, FLAT_Y)]
     return outer
 
 

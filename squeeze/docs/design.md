@@ -135,7 +135,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 ![board](img/pcb_layers.png)
 
 **Rev A layout:** 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few signals),
-488 track segments and 111 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
+434 track segments and 116 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
 silkscreen and embedded-footprint notices). Power tracks are widened after routing (`widen.py`) to 0.3–0.5 mm
 where the copper around them allows. 6 mm of the +5 V feed to the servo pads stays 0.2 mm along the board edge:
 on an outer layer at the servo's ~0.65 A stall (4 s max) that is a ~10 mV drop and a few degrees.
@@ -145,6 +145,9 @@ How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts and pre-pla
 `autoroute.py` runs **Freerouting 1.9.0** (In1 kept as a plane); `route.py` (brim's grid router) finishes the last
 connections; `widen.py` widens the power tracks; `drc.py` checks. `dfm_revA.py` then made the board fit JLC's process
 (sensor and inductor swap, tab neck, U3's via, labels), and `check_dfm.py` measures it against JLC's limits.
+`links_revA.py` and `tidy.py` then redrew every track: 45° steps, no acute corners, T-junctions at 90°, square or corner
+entry into every pad, vias shifted up to 1.5 mm where that saves bends. `check_tracks.py` measures it: 0 acute corners,
+0 skewed pad entries, and 10 short jogs left, each where a track passes a neighbour.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
@@ -155,7 +158,7 @@ connections; `widen.py` widens the power tracks; `drc.py` checks. `dfm_revA.py` 
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (FNR4030S1R0MT, C167865), 3 × 22 µF | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and with 2.2 k EN stays at 0.15 V (off below 0.35 V) while it boots, is flashed or sleeps |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on VBAT (blue and green need ~3 V, too close to 3.3 V). Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
-| USB-C | HRO TYPE-C-31-M-12 (C165948) | For flashing. Data only: VBUS powers nothing, it is only sensed (56 k/100 k → GPIO1), so the firmware stays awake while plugged in. **The battery must be fitted to flash** |
+| USB-C | HRO TYPE-C-31-M-12 (C165948) | For flashing. Data only: VBUS powers nothing, it is only sensed (56 k/100 k → GPIO1), so the firmware stays awake while plugged in. **The battery must be fitted to flash**. D+/D− go straight to the module (Espressif's reference has 0 Ω there), CC1 and CC2 have 5.1 k each. The board edge is cut back to HRO's drawing so the plug seats fully. No ESD protection chip: the port is closed inside the unit in use |
 
 ### Pins (`firmware/main/board.h`)
 | GPIO | Use |
