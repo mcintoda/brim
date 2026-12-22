@@ -13,7 +13,7 @@
 #define PIN_SCL         7
 #define PIN_CHG_N       8   /* BQ51050B CHG, low while charging */
 #define PIN_SERVO_PWM   10  /* 100 ohm to the servo signal wire */
-#define PIN_SERVO_EN    20  /* TPS61023 EN (100k pull-down): 5 V on, fully disconnected when low */
+#define PIN_SERVO_EN    20  /* TPS61023 EN (2.2k pull-down): 5 V on, fully disconnected when low */
 
 #define LED_ACTIVE_LOW  1
 #define BMP581_ADDR     0x46 /* SDO to GND */
