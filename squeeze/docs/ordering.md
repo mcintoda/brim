@@ -35,7 +35,7 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | PCB thickness | **1.0 mm** | Height budget inside the base |
 | Surface finish | **ENIG** | Flat pads for the QFN, the LGA sensor and the module |
 | Via covering | Tented (default) | |
-| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 69 of the 119 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
+| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 81 of the 136 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
@@ -51,8 +51,8 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."
 - Assemble **top side**, quantity 2 (or 3). Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
-- **BOM check:** every line carries its JLC part number, and all 33 were in stock on 2026-12-22. The scarcest are the ESP32
-  module (2,665) and the inductor (2,980).
+- **BOM check:** every line carries its JLC part number, and all 35 were in stock on 2026-12-22. The scarcest are the ESP32
+  module (2,637) and the current monitor (3,783).
 - **Placement preview: check pin 1 of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the known corrections from the JLC rotation database:
   U3 RT9080 (TSOT-23) +180°, J3 USB-C +180°. The rest have no database entry, so compare
@@ -131,7 +131,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 1. **Coil:** lay it ferrite side **up** on the base floor (glue dot). Put a 1.6 mm PORON pad over it. Feed its two leads
    up through the **COIL** holes of the board and solder.
-2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). The board needs the battery to run, even when flashing.
+2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). Keep the wires under about 5 cm. If they must be longer, or the unit restarts when the servo moves, solder a 100 µF / 10 V capacitor across BAT + and BAT − (its + to BAT +). The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
 4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.
