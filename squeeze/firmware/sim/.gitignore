@@ -3,6 +3,6 @@ out/
 sim
 sim_before
 sim_p3
-out_*.txt
+/out_*.txt
 sim_pat
 sim_new

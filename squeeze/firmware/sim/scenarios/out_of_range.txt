@@ -1,0 +1,7 @@
+# U6 the child takes its unit out of range (garden) and squeezes
+duration 60
+A start 0
+B start 0.3
+out_of_range 20 60
+B squeeze 30 0.5 8
+B squeeze 31 0.5 8
