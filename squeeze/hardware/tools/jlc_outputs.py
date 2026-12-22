@@ -13,7 +13,7 @@ Values and LCSC numbers come from parts.py (the source of truth); the board's fo
 are synced from it first, so a value change never needs a re-route.
 JLC rotations: KiCad and JLC sometimes disagree per package. ROT_FIX holds the corrections for the
 packages on this board that JLCKicadTools' rotation database (cpl_rotations_db.csv, the community record
-of JLC's placement previews) lists. The rest (U1, U2, U4, U5, D1) have no entry: check them in the preview
+of JLC's placement previews) lists. The rest (U1, U2, U4, U5, U6, D1) have no entry: check them in the preview
 against docs/img/pin1_check.png and add a line here if one is turned.
 """
 import csv

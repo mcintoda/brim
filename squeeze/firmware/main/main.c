@@ -28,6 +28,7 @@
 #include "grip.h"
 #include "pattern.h"
 #include "hw.h"
+#include "ina226.h"
 #include "radio.h"
 #include "sdkconfig.h"
 #include "shaper.h"
@@ -70,6 +71,8 @@ static const char *TAG = "squeeze";
 #define KEEP_GAP_TICKS   30     /* replay: pauses longer than 0.6 s are shortened to 0.6 s */
 #define MIN_GAP_TICKS    6      /* playback: a pause between two squeezes lasts at least 120 ms, so the
                                  * plates open far enough to be felt as two (fast children's patterns) */
+#define CHARGE_MIN_MA    140.0f /* 200 mA set; the charger is outside its guaranteed range there (docs/datasheets.md) */
+#define CHARGE_MAX_MA    260.0f
 #define VBAT_SETTLE_MS   400    /* after the servo rests, before a battery sample counts (batt.h) */
 #define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
 
@@ -108,6 +111,7 @@ static void empty_battery_sleep(void)
     led_rgb(0, 0);
     radio_pause();
     bmp581_sleep();
+    ina226_sleep();
     esp_sleep_enable_timer_wakeup(60ULL * 1000 * 1000);
     esp_deep_sleep_start();
 }
@@ -120,6 +124,7 @@ static woke_t doze(bool sensor_ok)
     led_rgb(0, 0);
     if (sensor_ok)
         bmp581_sleep();
+    ina226_sleep();
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS, next_vbat = start;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
@@ -181,6 +186,20 @@ static void fifo_push(fifo_t *f, uint8_t x)
 }
 static uint8_t fifo_pop(fifo_t *f) { uint8_t x = f->v[f->head]; f->head = (f->head + 1) % FIFO_N; f->n--; return x; }
 static uint8_t fifo_peek(const fifo_t *f, int i) { return f->v[(f->head + i) % FIFO_N]; }
+
+/* Once a second while awake: what the charger delivers, on the USB console. */
+static void log_charge(bool charging)
+{
+    static bool running;
+    float ma;
+    int mv;
+    if (charging && running && ina226_read(&ma, &mv) == ESP_OK)
+        ESP_LOGI(TAG, "charging: %.1f mA at %d mV", ma, mv);
+    if (charging)
+        running = ina226_start() == ESP_OK;   /* also after a doze, which switched it off */
+    else if (running)
+        running = ina226_sleep() != ESP_OK;
+}
 
 static void session(woke_t woke, bool sensor_ok)
 {
@@ -259,6 +278,7 @@ static void session(woke_t woke, bool sensor_ok)
             last_vbat = now;
             batt_update(&batt, power_vbat_mv(), now - last_push >= VBAT_SETTLE_MS);
             on_usb = power_usb();
+            log_charge(power_charging());
         }
         bool charging = power_charging();
         bool low = batt.low;
@@ -561,6 +581,27 @@ static void selftest(bool sensor_ok)
     fails += !ok;
     ESP_LOGI(T, "battery %d mV: %s", vb, ok ? "PASS" : "FAIL (expected 3.3-4.3 V: battery fitted and charged?)");
     ESP_LOGI(T, "charger CHG: %s", power_charging() ? "charging (on a Qi pad)" : "not charging");
+    float ma = 0;
+    if (ina226_start() == ESP_OK) {
+        vTaskDelay(pdMS_TO_TICKS(700));   /* two full averages */
+        ok = ina226_read(&ma, &vb) == ESP_OK;
+        ina226_sleep();
+    } else {
+        ok = false;
+    }
+    if (!ok) {
+        fails++;
+        ESP_LOGE(T, "charge current: FAIL (no INA226 at 0x40: check U6 soldering)");
+    } else if (power_charging()) {
+        /* below 140 mA is normal only when the battery is nearly full and the charger tapers off */
+        ok = ma < CHARGE_MAX_MA && (ma > CHARGE_MIN_MA || vb > 4100);
+        fails += !ok;
+        ESP_LOGI(T, "charge current: %.1f mA at %d mV: %s", ma, vb, ok ? "PASS" : "FAIL (expected 140-260 mA)");
+    } else {
+        ok = fabsf(ma) < 2.0f;
+        fails += !ok;
+        ESP_LOGI(T, "charge current: %.1f mA: %s", ma, ok ? "PASS (put it on a Qi pad to measure)" : "FAIL (expected 0 off the pad)");
+    }
     if (sensor_ok) {
         float pa = 0;
         ok = bmp581_one_shot(&pa) == ESP_OK && pa > 70000 && pa < 110000;
@@ -607,6 +648,8 @@ void app_main(void)
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
+    if (ina226_init() != ESP_OK)
+        ESP_LOGE(TAG, "current monitor missing: charging still works");
     servo_init(CONFIG_SQZ_SERVO_REST_DEG);
     led_init();
 

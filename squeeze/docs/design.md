@@ -159,6 +159,7 @@ for the screw posts (the outline bulged out there, into the case) and enlarged t
 | Qi receiver + Li-ion charger | **TI BQ51050B** (C133307) + **TDK WR303050** coil (C6357742) | brim rev C's circuit and values, except R_ILIM: 1.37 k + 196 Ω → **200 mA** (0.5C). TI specifies the current only from 500 mA up, too much for this cell, so 200 mA is outside the guaranteed range: measure it at bring-up. The coil lies ferrite side up on the base floor; its leads come up through two holes |
 | Battery | **503030 LiPo with protection PCM**, ~400 mAh (hand part) | Stands beside the servo. Wires go to the BAT pads. The board's 10 k NTC feeds the charger's temperature input |
 | 3.3 V | **RT9080-33** (C841192), 2 µA Iq | As brim |
+| Charge current monitor | **TI INA226** (C49851), I2C 0x40, 0.1 Ω (R19) | Sits between the charger and the battery, so it shows exactly what the charger delivers; the servo current does not pass it. Steps of 0.025 mA, offset at most 0.1 mA, plus the 1 % of R19. Off (0.5 µA) unless charging |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo supply | **TPS61023** boost (C919459) → 4.95 V, 1 µH (FNR4030S1R0MT, C167865), 2 × 22 µF as in TI's 5 V design (C19 stays empty: above 40 µF TI recommends an extra feedforward capacitor) | EN low disconnects the output completely (0.1 µA), so no load switch is needed. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and with 2.2 k EN stays at 0.15 V (off below 0.35 V) while it boots, is flashed or sleeps |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on VBAT (blue and green need ~3 V, too close to 3.3 V). Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
@@ -171,7 +172,7 @@ for the screw posts (the outline bulged out there, into the case) and enlarged t
 | 1 | USB VBUS sense |
 | 2 | strapping: 10 k pull-up, unused |
 | 3 / 4 / 5 | LED red / green / blue (active low) |
-| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP581 |
+| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP581 (0x46) and INA226 (0x40) |
 | 8 | BQ51050B CHG (open drain). Strapping pin, held high by a 10 k pull-up |
 | 9 | BOOT test pad (recovery only) |
 | 10 | servo PWM, through 100 Ω |
@@ -340,7 +341,7 @@ The skin is cast at home in the printed mold. Step by step: **[ordering.md](orde
 
 Bring-up was rehearsed before ordering ([virtual-experiments.md](virtual-experiments.md)):
 - **On paper:** `python3 hardware/tools/erc.py` checks the netlist for strapping pins, levels, divider and FB values,
-  LED currents, decoupling and the standby budget. Result: 33 checks, 32 pass, 1 warning (the 200 mA charge
+  LED currents, decoupling and the standby budget. Result: 38 checks, 37 pass, 1 warning (the 200 mA charge
   current is below the charger's specified range).
 - **In simulation:** `firmware/sim` runs the real firmware for both units against simulated hardware, including the
   self-test, a missing sensor, pairing, servo power-down, charging and the first doze.
@@ -351,8 +352,8 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
       A `FAIL` names the part to check (e.g. "no BMP581 at 0x46: check U4 soldering").
 - [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in the battery. +5V (TP6) must stay near 0 V.
-- [ ] On a Qi pad: faint green LED; the self-test (re-plug USB) says "charging". **Measure the charge current** with a meter
-      in the battery lead, cell half full: 140–260 mA is good. Below that it only charges slower; above 260 mA, stop and
+- [ ] On a Qi pad: faint green LED; the self-test (it runs when the battery is connected with USB in) says "charging". **Read the charge current**: USB
+      plugged in and the coil on the pad together, cell half full. The self-test and the console (once a second) show it: 140–260 mA is good. Below that it only charges slower; above 260 mA, stop and
       change R_ILIM. Check that it ends at 4.20 V ± 0.05 V, and stay with it for the first full charge.
 - [ ] Partner link: power the second unit; both show the other's colour faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).

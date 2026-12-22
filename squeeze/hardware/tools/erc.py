@@ -97,7 +97,7 @@ check("RT9080 rail at the firmware cut-off (Wi-Fi burst)", rail >= 3.0,
       f"servo stops at {_mv['BATT_NO_SERVO_MV'] / 1000:.2f} V, so the boost never loads the cell below that")
 
 # 5. decoupling
-for net, need in (("+3V3", 3), ("VBAT", 3), ("RECT", 2)):
+for net, need in (("+3V3", 3), ("VBAT", 2), ("VCHG", 2), ("RECT", 2)):
     c = caps_on(net)
     check(f"decoupling on {net}", len(c) >= need, f"{len(c)} caps: {', '.join(c)}")
 
@@ -113,12 +113,17 @@ check("LED anode on VBAT; off-state pad voltage below 3.6 V", ("J4", "1") in NET
 
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),
-      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for one device")
+      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for two devices (~50 pF)")
 check("BMP581 address pin SDO to GND (0x46, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
+check("INA226 address pins A0, A1 to GND (0x40, no clash with 0x46)", ("U6", "1") in NETS["GND"] and ("U6", "2") in NETS["GND"], "A0 = A1 = GND")
+_r = 0.1
+check("charge current sense: everything the charger delivers passes R19",
+      {r for r, _ in NETS["VCHG"]} == {"U2", "C13", "C22", "R19", "U6"} and ("U6", "10") in NETS["VBAT"] and 0.26 * _r < 0.0819,
+      f"200 mA x {_r} ohm = {200 * _r:.0f} mV, range 819 mA, offset 10 uV = 0.1 mA, drop at most {260 * _r:.0f} mV")
 
 # 8. standby current budget (doze: light sleep + 10 Hz sample + radio listen every 2 s is the firmware's share)
 budget = {"RT9080 Iq": 2.0, "battery divider": 4.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0,
-          "TPS61023 shutdown": 0.1, "BQ51050B OUT leakage (no Qi)": 3.0, "LED off": 0.0}
+          "INA226 off": 2.0, "TPS61023 shutdown": 0.1, "BQ51050B OUT leakage (no Qi)": 3.0, "LED off": 0.0}
 hw = sum(budget.values())
 check("hardware standby current (excluding the ESP32)", hw < 20, f"{hw:.1f} uA: " + ", ".join(f"{k} {v:.1f}" for k, v in budget.items()))
 

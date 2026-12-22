@@ -80,7 +80,7 @@ R("R32", "10k", "+3V3", "CHG_N")
 # ---------------------------------------------------------------- Qi receiver + charger (brim rev C block)
 P("U2", "Package_DFN_QFN:Texas_VQFN-RHL-20", "BQ51050BRHLR",
   {"1": GND, "20": GND, "21": GND, "2": "AC1", "19": "AC2", "3": "BOOT1", "17": "BOOT2",
-   "5": "CLAMP1", "16": "CLAMP2", "6": "COMM1", "15": "COMM2", "18": "RECT", "4": "VBAT",
+   "5": "CLAMP1", "16": "CLAMP2", "6": "COMM1", "15": "COMM2", "18": "RECT", "4": "VCHG",
    "7": "CHG_N", "8": None, "9": GND, "10": "TERM", "11": GND, "12": "ILIM", "14": "FOD", "13": "NTC"},
   lcsc="C133307", note="AD (9) and EN2 (11) grounded, AD-EN (8) open: as brim")
 P("L1", WIRE2, "TDK WR303050-12F5-ID", {"1": "COIL_A", "2": "AC2"}, lcsc="C6357742", placed=False,
@@ -104,8 +104,16 @@ R("R2", "196", "FOD", GND, note="R_FOD, as brim")
 R("R3", "10k", "TERM", GND, note="termination ~42 % of I_BULK, as brim")
 P("TH1", R0402, "10k NTC B3380", {"1": "NTC", "2": GND}, lcsc="C77131", rating="",
   note="Murata NCP15XH103F03RC: board temperature for the charger's TS input")
-C("C13", "1uF", "VBAT", GND, rating="10V X5R 0402")
-C("C22", "100nF", "VBAT", GND, rating="16V X7R 0402")
+C("C13", "1uF", "VCHG", GND, rating="10V X5R 0402")
+C("C22", "100nF", "VCHG", GND, rating="16V X7R 0402")
+# charge current monitor: everything the charger delivers passes R19
+P("R19", "Resistor_SMD:R_0603_1608Metric", "100m", {"1": "VCHG", "2": "VBAT"}, lcsc="C326946", rating="1% 0603",
+  note="current sense: 200 mA = 20 mV, 4 mW")
+P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AIDGSR",
+  {"1": GND, "2": GND, "3": None, "4": "SDA", "5": "SCL", "6": "+3V3", "7": GND, "8": "VCHG", "9": "VCHG", "10": "VBAT"},
+  lcsc="C49851", note="I2C address 0x40. IN+ is on the battery side, so charging reads negative: the firmware flips the sign. "
+  "0.025 mA per step, offset 0.1 mA at most; 0.5 uA when switched off")
+C("C26", "100nF", "+3V3", GND, rating="16V X7R 0402")
 P("J1", WIRE2_BIG, "Battery 503030", {"1": "VBAT", "2": GND}, placed=False,
   note="1S LiPo ~400 mAh with protection PCM: red to 1 (VBAT), black to 2")
 R("R4", "1M", "VBAT", "VBAT_SENSE")

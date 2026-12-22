@@ -66,6 +66,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | U3 RT9080 | VIN pad, bottom-left | silk triangle |
   | U4 BMP581 | right side, lower of the two pads (VDDIO) | silk triangle at the bottom-right corner |
   | U5 TPS61023 | top-left (FB) | silk triangle |
+  | U6 INA226 | bottom-right (A1) | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
   | J3 USB-C | mouth at the board edge (keyed shell) | outline |
 

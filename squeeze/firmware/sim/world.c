@@ -68,6 +68,7 @@ typedef struct {
     double felt_peak;
     /* power */
     double mah, soc;
+    double charge_ma, ina_ma, ina_v; int ina_on, no_ina; int64_t ina_t0;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
     /* people */
@@ -120,12 +121,13 @@ static double lift_mm(double deg)
 
 static double current_ma(unit_t *u, double ang_speed)
 {
+    double ina = u->ina_on ? 0.33 : 0.0005;
     if (u->asleep)
-        return 0.012;
+        return 0.012 + ina;
     if (u->lightsleep)
-        return 0.13;                                     /* ESP32-C3 light sleep, RF off */                                    /* ESP32 5 uA + LDO 2 + divider 2 + charger/BMP ~3 */
+        return 0.13 + ina;                                     /* ESP32-C3 light sleep, RF off */                                    /* ESP32 5 uA + LDO 2 + divider 2 + charger/BMP ~3 */
     double v = soc_to_v(u->soc);
-    double i = 20.0;                                     /* CPU */
+    double i = 20.0 + ina;                                     /* CPU */
     if (u->radio_on) i += 65.0;                          /* ESP-NOW receive, PS off */
     if (u->odr & 3) i += 0.26;                           /* BMP581 converting (peak current) */
     i += 6.0 * u->led[0] + 5.0 * u->led[1] + 5.0 * u->led[2];
@@ -339,7 +341,7 @@ static void w_log(int k, char level, const char *tag, const char *msg)
         event(k, "log", "%c %s: %s", level, tag, msg);
 }
 
-static bool w_i2c_present(int k, uint8_t addr) { return U[k].sensor && addr == 0x46; }
+static bool w_i2c_present(int k, uint8_t addr) { return addr == 0x40 ? !U[k].no_ina : U[k].sensor && addr == 0x46; }
 
 /* conversion time, us (datasheet table: pressure + temperature, typ) */
 static int64_t conv_us(uint8_t osr)
@@ -357,6 +359,31 @@ static void bmp_run(unit_t *u)
     if (u->osr & 0x40) u->last_p = pressure(u);
     if (mode == 2) u->odr &= ~3;                         /* forced -> standby */
     else u->conv_end += ((now - u->conv_end) / 10000 + 1) * 10000;
+}
+
+/* INA226: powers up running; results stay in the registers when it is switched off */
+static void ina_run(unit_t *u)
+{
+    if (u->ina_on && now - u->ina_t0 > 282000) {
+        u->ina_ma = u->charging ? u->charge_ma : 0;
+        u->ina_v = soc_to_v(u->soc) + (u->charging ? 0.02 : 0);
+    }
+}
+static void w_ina_write(int k, uint8_t reg, uint16_t val)
+{
+    unit_t *u = &U[k];
+    account(u, 0);
+    ina_run(u);
+    if (reg == 0) {
+        if (val & 7) u->ina_t0 = now;
+        u->ina_on = val & 7;
+    }
+}
+static uint16_t w_ina_read(int k, uint8_t reg)
+{
+    unit_t *u = &U[k];
+    ina_run(u);
+    return reg == 0xFE ? 0x5449 : reg == 1 ? (uint16_t)(int16_t)lround(-u->ina_ma * 40) : reg == 2 ? (uint16_t)lround(u->ina_v / 0.00125) : 0;
 }
 
 static void w_i2c_write(int k, uint8_t reg, uint8_t val)
@@ -463,7 +490,7 @@ static void w_light_sleep(int k, bool on)
     if (!on) u->mah += 20.0 * 0.0012 / 3600.0;          /* wake-up + I2C: ~1.2 ms at 20 mA */
 }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read,
                                  w_gpio_set, w_gpio_get, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -489,7 +516,7 @@ static void parse(const char *path)
     if (!f) { perror(path); exit(1); }
     char line[512];
     for (int k = 0; k < NU; k++) {
-        U[k].sensor = 1; U[k].vbat_soc = 0.8; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
+        U[k].sensor = 1; U[k].ina_on = 1; U[k].charge_ma = 200; U[k].vbat_soc = 0.8; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
         U[k].agent_force = 15; U[k].agent_rounds = 3; U[k].channel = 1;
     }
     while (fgets(line, sizeof line, f)) {
@@ -509,6 +536,8 @@ static void parse(const char *path)
             if (sscanf(p, " start %lf", &x) == 1) u->start_s = x;
             else if (sscanf(p, " held %lf %lf", &x, &y) == 2) { u->held_from = x; u->held_to = y; }
             else if (sscanf(p, " usb %d", &u->usb) == 1) {}
+            else if (sscanf(p, " charge_ma %lf", &u->charge_ma) == 1) {}
+            else if (sscanf(p, " no_ina %d", &u->no_ina) == 1) {}
             else if (sscanf(p, " usb_at %lf", &x) == 1) u->usb_at = x;
             else if (sscanf(p, " leak %lf", &x) == 1) u->leak_tau = x;
             else if (sscanf(p, " charging %d", &u->charging) == 1) {}

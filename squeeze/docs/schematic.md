@@ -20,7 +20,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C10 | 22nF 50V X7R 0402 | C107026 | 1: AC2; 2: COMM2 |  |
 | C11 | 10uF 25V X5R 0805 | C15850 | 1: RECT; 2: GND |  |
 | C12 | 100nF 50V X7R 0402 | C307331 | 1: RECT; 2: GND |  |
-| C13 | 1uF 10V X5R 0402 | C52923 | 1: VBAT; 2: GND |  |
+| C13 | 1uF 10V X5R 0402 | C52923 | 1: VCHG; 2: GND |  |
 | C14 | 1uF 10V X5R 0402 | C52923 | 1: VBAT; 2: GND |  |
 | C15 | 1uF 10V X5R 0402 | C52923 | 1: +3V3; 2: GND |  |
 | C16 | 10uF 10V X5R 0603 | C19702 | 1: VBAT; 2: GND |  |
@@ -28,10 +28,11 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C18 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
 | C19 | 22uF 10V X5R 0805 *(not fitted)* | C45783 | 1: +5V; 2: GND | LEAVE EMPTY. TI's 5 V design has 2 x 22 uF; above 40 uF it recommends a feedforward capacitor, which this board lacks |
 | C21 | 10uF 25V X5R 0805 | C15850 | 1: RECT; 2: GND |  |
-| C22 | 100nF 16V X7R 0402 | C1525 | 1: VBAT; 2: GND |  |
+| C22 | 100nF 16V X7R 0402 | C1525 | 1: VCHG; 2: GND |  |
 | C23 | 10nF 50V X7R 0402 | C15195 | 1: COIL_A; 2: AC1 |  |
 | C24 | 100nF 16V X7R 0402 | C1525 | 1: VBAT_SENSE; 2: GND |  |
 | C25 | 100nF 16V X7R 0402 | C1525 | 1: +3V3; 2: GND |  |
+| C26 | 100nF 16V X7R 0402 | C1525 | 1: +3V3; 2: GND |  |
 | C30 | 10uF 10V X5R 0603 | C19702 | 1: +3V3; 2: GND |  |
 | C31 | 100nF 16V X7R 0402 | C1525 | 1: +3V3; 2: GND |  |
 | C32 | 1uF 10V X5R 0402 | C52923 | 1: EN; 2: GND |  |
@@ -63,6 +64,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | R16 | 220 1% 0402 | C25091 | 1: LED_R; 2: LED_RK |  |
 | R17 | 100 1% 0402 | C25076 | 1: LED_G; 2: LED_GK |  |
 | R18 | 100 1% 0402 | C25076 | 1: LED_B; 2: LED_BK |  |
+| R19 | 100m 1% 0603 | C326946 | 1: VCHG; 2: VBAT | current sense: 200 mA = 20 mV, 4 mW |
 | R30 | 10k 1% 0402 | C25744 | 1: +3V3; 2: EN | EN pull-up; with C32 a ~10 ms reset delay |
 | R31 | 10k 1% 0402 | C25744 | 1: +3V3; 2: IO2 |  |
 | R32 | 10k 1% 0402 | C25744 | 1: +3V3; 2: CHG_N |  |
@@ -74,16 +76,17 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TP6 | +5V *(hand)* |  | 1: +5V |  |
 | TP7 | RECT *(hand)* |  | 1: RECT |  |
 | U1 | ESP32-C3-MINI-1U-N4 | C2911374 | 1,2,11,14,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53: GND; 3: +3V3; 5: IO2; 6: LED_R; 8: EN; 12: VBAT_SENSE; 13: VBUS_SENSE; 16: SERVO_PWM; 18: LE… | External antenna on the module's U.FL: adhesive 2.4 GHz FPC antenna (hand part) |
-| U2 | BQ51050BRHLR | C133307 | 1,9,11,20,21: GND; 2: AC1; 3: BOOT1; 4: VBAT; 5: CLAMP1; 6: COMM1; 7: CHG_N; 8: —; 10: TERM; 12: ILIM; 13: NTC; 14: FOD; 15: COMM2; 16: CLAMP2; 17: BOOT2; 18… | AD (9) and EN2 (11) grounded, AD-EN (8) open: as brim |
+| U2 | BQ51050BRHLR | C133307 | 1,9,11,20,21: GND; 2: AC1; 3: BOOT1; 4: VCHG; 5: CLAMP1; 6: COMM1; 7: CHG_N; 8: —; 10: TERM; 12: ILIM; 13: NTC; 14: FOD; 15: COMM2; 16: CLAMP2; 17: BOOT2; 18… | AD (9) and EN2 (11) grounded, AD-EN (8) open: as brim |
 | U3 | RT9080-33GJ5 | C841192 | 1,3: VBAT; 2: GND; 4: —; 5: +3V3 | 600 mA LDO, 2 uA Iq (as brim) |
 | U4 | BMP581 | C5362283 | 1,6,10: +3V3; 2: SCL; 3,5,7,8,9: GND; 4: SDA | I2C address 0x46 (SDO to GND), CSB high = I2C, INT unused = GND. Keep its port hole free of coating. Replaces the BMP280 (discontinued) |
 | U5 | TPS61023DRLR | C919459 | 1: FB; 2: SERVO_EN; 3: VBAT; 4: GND; 5: SW; 6: +5V | EN low: output fully disconnected (0.1 uA), so no load switch is needed |
+| U6 | INA226AIDGSR | C49851 | 1,2,7: GND; 3: —; 4: SDA; 5: SCL; 6: +3V3; 8,9: VCHG; 10: VBAT | I2C address 0x40. IN+ is on the battery side, so charging reads negative: the firmware flips the sign. 0.025 mA per step, offset 0.1 mA at most; 0.5 uA when switched off |
 
 ## Nets
 
 | Net | Connects |
 |---|---|
-| +3V3 | C15.1 C25.1 C30.1 C31.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.5 U4.1 U4.6 U4.10 |
+| +3V3 | C15.1 C25.1 C26.1 C30.1 C31.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.5 U4.1 U4.6 U4.10 U6.6 |
 | +5V | C17.1 C18.1 C19.1 J2.1 R8.1 TP6.1 U5.6 |
 | AC1 | C1.2 C2.2 C3.2 C4.1 C5.1 C7.1 C9.1 C23.2 U2.2 |
 | AC2 | C4.2 C6.1 C8.1 C10.1 L1.2 U2.19 |
@@ -101,7 +104,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | EN | C32.1 R30.2 U1.8 |
 | FB | R8.2 R9.1 U5.1 |
 | FOD | R1.2 R2.1 U2.14 |
-| GND | C11.2 C12.2 C13.2 C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C21.2 C22.2 C24.2 C25.2 C30.2 C31.2 C32.2 D2.2 D3.2 J1.2 J2.2 J3.A1 J3.A12 J3.B1 J3.B12 J3.S1 R2.2 R3.2 R5.2 R9.2 R10.2 R12.2 R13.2 R15.2 TH1.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U2.1 U2.9 U2.11 U2.20 U2.21 U3.2 U4.3 U4.5 U4.7 U4.8 U4.9 U5.4 |
+| GND | C11.2 C12.2 C13.2 C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C21.2 C22.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 J1.2 J2.2 J3.A1 J3.A12 J3.B1 J3.B12 J3.S1 R2.2 R3.2 R5.2 R9.2 R10.2 R12.2 R13.2 R15.2 TH1.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U2.1 U2.9 U2.11 U2.20 U2.21 U3.2 U4.3 U4.5 U4.7 U4.8 U4.9 U5.4 U6.1 U6.2 U6.7 |
 | ILIM | R1.1 U2.12 |
 | IO2 | R31.2 U1.5 |
 | LED_B | R18.1 U1.19 |
@@ -112,8 +115,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | LED_RK | J4.2 R16.2 |
 | NTC | TH1.1 U2.13 |
 | RECT | C11.1 C12.1 C21.1 TP7.1 U2.18 |
-| SCL | R7.2 U1.21 U4.2 |
-| SDA | R6.2 U1.20 U4.4 |
+| SCL | R7.2 U1.21 U4.2 U6.5 |
+| SDA | R6.2 U1.20 U4.4 U6.4 |
 | SERVO_EN | R10.1 U1.30 U5.2 |
 | SERVO_PWM | R11.1 U1.16 |
 | SERVO_SIG | J2.3 R11.2 |
@@ -126,7 +129,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TXD | TP2.1 U1.31 |
 | USB_DN | D3.1 J3.A7 J3.B7 U1.26 |
 | USB_DP | D2.1 J3.A6 J3.B6 U1.27 |
-| VBAT | C13.1 C14.1 C16.1 C22.1 J1.1 J4.1 L2.1 R4.1 U2.4 U3.1 U3.3 U5.3 |
+| VBAT | C14.1 C16.1 J1.1 J4.1 L2.1 R4.1 R19.2 U3.1 U3.3 U5.3 U6.10 |
 | VBAT_SENSE | C24.1 R4.2 R5.1 U1.12 |
 | VBUS | J3.A4 J3.A9 J3.B4 J3.B9 R14.1 |
 | VBUS_SENSE | R14.2 R15.1 U1.13 |
+| VCHG | C13.1 C22.1 R19.1 U2.4 U6.8 U6.9 |

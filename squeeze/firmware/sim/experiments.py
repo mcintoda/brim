@@ -149,6 +149,11 @@ def exp_bringup(outdir, R):
         "PASS: no servo in the self-test": not any(r[1] == "A" and r[2] == "servo_power" and r[3] == "1" for r in ev),
         "PASS: plugging in wakes a dozing unit within 0.2 s": any(100 <= float(l.split()[0]) < 100.2 for l in log.splitlines() if "USB plugged in)" in l),
     }
+    ev, log, _ = run(scenario("charge_monitor"), "charge_monitor", outdir)
+    R["B7_charge_monitor"] = {
+        "PASS: self-test measures the charge current": "charge current: 200.0 mA" in log and "SELF-TEST PASSED" in log,
+        "PASS: shown every second on the console": log.count("(squeeze) charging: 200.0 mA") >= 3,
+    }
     ev, log, _ = run(scenario("bringup_nosensor"), "bringup_nosensor", outdir)
     R["B2_no_sensor"] = {
         "errors": [l.strip() for l in log.splitlines() if " A E " in l][:5],

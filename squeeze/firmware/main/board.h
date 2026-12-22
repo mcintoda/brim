@@ -9,7 +9,7 @@
 #define PIN_LED_R       3   /* RGB LED cathodes via 220 / 100 / 100 ohm; common anode on VBAT: active low */
 #define PIN_LED_G       4
 #define PIN_LED_B       5
-#define PIN_SDA         6   /* BMP581 */
+#define PIN_SDA         6   /* BMP581 and INA226 */
 #define PIN_SCL         7
 #define PIN_CHG_N       8   /* BQ51050B CHG, low while charging */
 #define PIN_SERVO_PWM   10  /* 100 ohm to the servo signal wire */
@@ -17,3 +17,5 @@
 
 #define LED_ACTIVE_LOW  1
 #define BMP581_ADDR     0x46 /* SDO to GND */
+#define INA226_ADDR     0x40 /* A0, A1 to GND */
+#define R_SENSE_MOHM    100  /* R19 */

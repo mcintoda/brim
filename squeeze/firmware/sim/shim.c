@@ -158,14 +158,18 @@ BaseType_t xQueueReceive(QueueHandle_t h, void *item, TickType_t ticks)
 struct sim_i2c_bus { int x; };
 struct sim_i2c_dev { uint16_t addr; };
 static struct sim_i2c_bus the_bus;
-static struct sim_i2c_dev the_dev;
+static struct sim_i2c_dev the_dev[4];
+static int n_dev;
 
 esp_err_t i2c_new_master_bus(const i2c_master_bus_config_t *c, i2c_master_bus_handle_t *r) { (void)c; *r = &the_bus; return ESP_OK; }
 esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t b, const i2c_device_config_t *c, i2c_master_dev_handle_t *r)
 {
     (void)b;
-    the_dev.addr = c->device_address;
-    *r = &the_dev;
+    int i = 0;
+    while (i < n_dev && the_dev[i].addr != c->device_address) i++;   /* a reboot adds the same devices again */
+    if (i == n_dev) n_dev++;
+    the_dev[i].addr = c->device_address;
+    *r = &the_dev[i];
     return ESP_OK;
 }
 
@@ -174,7 +178,9 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *w, size_
     (void)to;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;   /* NACK */
-    if (n >= 2)
+    if (d->addr == 0x40) {
+        if (n == 3) W->ina_write(U, w[0], (uint16_t)(w[1] << 8 | w[2]));
+    } else if (n >= 2)
         W->i2c_write(U, w[0], w[1]);
     return ESP_OK;
 }
@@ -184,7 +190,12 @@ esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t d, const uint8_t *
     (void)to; (void)wn;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;
-    W->i2c_read(U, w[0], r, rn);
+    if (d->addr == 0x40) {
+        uint16_t v = W->ina_read(U, w[0]);
+        r[0] = (uint8_t)(v >> 8);
+        if (rn > 1) r[1] = (uint8_t)v;
+    } else
+        W->i2c_read(U, w[0], r, rn);
     return ESP_OK;
 }
 
