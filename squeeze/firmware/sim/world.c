@@ -68,6 +68,7 @@ typedef struct {
     double felt_peak;
     /* power */
     double mah, soc;
+    double uptime_s;
     double charge_ma, ina_ma, ina_v; int ina_on, no_ina; int64_t ina_t0;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
@@ -234,8 +235,60 @@ static void people(int k)
     }
 }
 
+/* "A at 12.5 sensor 0": a chip that drops off the bus, a pad or a cable that comes and goes, a battery level */
+static struct { double t, v; int k; char what[16]; } chg[256];
+static int nchg;
+static double junk_until = 1e9;
+static double junk;                    /* bad radio frames per second, heard by both units */
+static uint8_t last_frame[128];
+static int last_n;
+static double loss_until = 1e9;
+
+static void changes(void)
+{
+    for (int i = 0; i < nchg; i++) {
+        if (chg[i].t < 0 || now / 1e6 < chg[i].t) continue;
+        unit_t *u = &U[chg[i].k];
+        int v = (int)chg[i].v;
+        account(u, 0);
+        if (!strcmp(chg[i].what, "sensor")) { u->sensor = v; if (v) { u->osr = 0; u->odr = 0x70; u->last_p = 0; } }   /* back after a power glitch: reset */
+        else if (!strcmp(chg[i].what, "no_ina")) u->no_ina = v;
+        else if (!strcmp(chg[i].what, "charging")) u->charging = v;
+        else if (!strcmp(chg[i].what, "usb")) { u->usb = v; u->usb_at = 0; }
+        else if (!strcmp(chg[i].what, "battery")) u->soc = chg[i].v;
+        else if (!strcmp(chg[i].what, "grip")) u->grip_n = chg[i].v;   /* holds it tighter or looser */
+        else { fprintf(stderr, "unknown change %s\n", chg[i].what); exit(1); }
+        event(chg[i].k, "change", "%s %d", chg[i].what, v);
+        chg[i].t = -1;
+    }
+    if (now / 1e6 > loss_until) loss = 0;
+    if (junk > 0 && now / 1e6 < junk_until && rnd() < junk * TICK_US / 1e6) {
+        uint8_t b[120];
+        int n;
+        if (last_n && rnd() < 0.7) {                      /* a damaged copy of a real frame (passes as the partner's) */
+            n = last_n;
+            memcpy(b, last_frame, n);
+            for (int f = 1 + (int)(rnd() * 3); f > 0; f--) {
+                int i = 3 + (int)(rnd() * (n - 3));
+                if (i < 4 || i > 7) b[i] = (uint8_t)(rnd() * 256);
+            }
+            if (rnd() < 0.3) { b[3] = 6; n = 12 + (int)(rnd() * 76); for (int i = 12; i < n; i++) b[i] = (uint8_t)(rnd() * 256); if (n > 14 && rnd() < 0.8) { b[13] = (uint8_t)((n - 14) / 4); n = 14 + 4 * b[13]; if (n < 14) n = 14; } }
+        } else {
+            n = (int)(rnd() * 120);
+            for (int i = 0; i < n; i++) b[i] = (uint8_t)(rnd() * 256);
+        }
+        for (int k = 0; k < NU; k++) {
+            unit_t *v = &U[k];
+            if (v->asleep || !v->radio_on || v->nrx >= 64) continue;
+            v->rx[v->nrx].t = now + 1000; v->rx[v->nrx].n = n; memcpy(v->rx[v->nrx].b, b, n); v->nrx++;
+            if (v->waiting && v->radio_wait && v->wake > now + 1000) v->wake = now + 1000;
+        }
+    }
+}
+
 static void physics_step(void)
 {
+    changes();
     for (int k = 0; k < NU; k++) {
         unit_t *u = &U[k];
         double dt = TICK_US / 1e6;
@@ -449,6 +502,7 @@ static void w_radio_send(int k, const uint8_t *d, int n)
     double t = now / 1e6;
     if (t >= out_from && t < out_to) return;                       /* out of range */
     event(k, "tx", "%d", n >= 4 ? d[3] : -1);
+    if (n <= (int)sizeof last_frame) { memcpy(last_frame, d, n); last_n = n; }
     for (int j = 0; j < NU; j++) {
         unit_t *v = &U[j];
         if (j == k || v->asleep || !v->radio_on || v->channel != U[k].channel || rnd() < loss || v->nrx >= 64)
@@ -490,7 +544,9 @@ static void w_light_sleep(int k, bool on)
     if (!on) u->mah += 20.0 * 0.0012 / 3600.0;          /* wake-up + I2C: ~1.2 ms at 20 mA */
 }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read,
+static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
+
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_uptime,
                                  w_gpio_set, w_gpio_get, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -528,12 +584,19 @@ static void parse(const char *path)
         if (sscanf(line, "duration %lf", &x) == 1) T_end = x;
         else if (sscanf(line, "seed %u", &seed) == 1) {}
         else if (sscanf(line, "loss %lf", &x) == 1) loss = x;
+        else if (sscanf(line, "junk %lf", &x) == 1) junk = x;
+        else if (sscanf(line, "junk_until %lf", &x) == 1) junk_until = x;
+        else if (sscanf(line, "loss_until %lf", &x) == 1) loss_until = x;
         else if (sscanf(line, "out_of_range %lf %lf", &x, &y) == 2) { out_from = x; out_to = y; }
         else if (sscanf(line, "%31s %31s", a, b) == 2 && (!strcmp(a, "A") || !strcmp(a, "B"))) {
             k = a[0] - 'A';
             unit_t *u = &U[k];
             char *p = line + 1;
             if (sscanf(p, " start %lf", &x) == 1) u->start_s = x;
+            else if (sscanf(p, " at %lf %15s %lf", &x, b, &y) == 3 && nchg < 256) {   /* a fault or a change at a given time */
+                chg[nchg].t = x; chg[nchg].k = k; chg[nchg].v = y; strcpy(chg[nchg++].what, b);
+            }
+            else if (sscanf(p, " uptime_days %lf", &x) == 1) u->uptime_s = x * 86400;
             else if (sscanf(p, " held %lf %lf", &x, &y) == 2) { u->held_from = x; u->held_to = y; }
             else if (sscanf(p, " usb %d", &u->usb) == 1) {}
             else if (sscanf(p, " charge_ma %lf", &u->charge_ma) == 1) {}

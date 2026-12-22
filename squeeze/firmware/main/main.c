@@ -42,6 +42,8 @@ static const char *TAG = "squeeze";
 #define DOZE_CONV_MS     5      /* BMP581 ~2 ms forced x1 conversion, slept through */
 #define LISTEN_MS        30     /* asleep: how long to listen for WAKE (sent every 20 ms) each listen period */
 #define WAKE_PA_MIN      100.0f /* asleep: smallest rise that wakes (a 6-year-old's gentle squeeze is ~150+) */
+#define DOZE_NOISE_PA    15.0f  /* asleep: the noise assumed at first (rms) */
+#define SENSOR_BAD_TICKS 10     /* this many failed or frozen readings in a row (0.2 s): restart the sensor */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
 #define FIFO_N           1024   /* replay outbox / playback queue: 20 s at 50 Hz */
@@ -90,9 +92,19 @@ typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER, WOKE_BY_USB } wo
 
 static float rest_pa;     /* resting pressure, tracked while dozing */
 static bool have_rest;
-static float noise_var = 15.0f * 15.0f;   /* doze samples: variance around rest_pa (Pa^2) */
+static float noise_var = DOZE_NOISE_PA * DOZE_NOISE_PA;   /* doze samples: variance around rest_pa (Pa^2) */
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
+
+/* Is this deadline still ahead? A past one is moved along with the clock: left alone, it would look like the future
+ * again 25 days later (32-bit milliseconds). */
+static bool running(uint32_t *until, uint32_t now)
+{
+    if ((int32_t)(*until - now) > 0)
+        return true;
+    *until = now;
+    return false;
+}
 
 static void light_sleep_ms(uint32_t ms)
 {
@@ -142,9 +154,12 @@ static woke_t doze(bool sensor_ok)
                 if (!have_rest) {
                     rest_pa = pa;
                 } else if (pa - rest_pa < wake_pa / 3) {
-                    float e = pa - rest_pa;
+                    float e = pa - rest_pa, lim = -wake_pa / 3;
+                    /* a big drop is a hand letting go, not noise: follow it fast. Learned as noise, it would make
+                     * the unit ignore even firm squeezes for the next 10 s and more. */
+                    rest_pa += e * (e < lim ? 0.5f : 0.05f);
+                    e = fmaxf(e, lim);
                     noise_var += (e * e - noise_var) * 0.01f;    /* ~10 s */
-                    rest_pa += e * 0.05f;
                 }
                 have_rest = true;
             }
@@ -190,15 +205,15 @@ static uint8_t fifo_peek(const fifo_t *f, int i) { return f->v[(f->head + i) % F
 /* Once a second while awake: what the charger delivers, on the USB console. */
 static void log_charge(bool charging)
 {
-    static bool running;
+    static bool on;
     float ma;
     int mv;
-    if (charging && running && ina226_read(&ma, &mv) == ESP_OK)
+    if (charging && on && ina226_read(&ma, &mv) == ESP_OK)
         ESP_LOGI(TAG, "charging: %.1f mA at %d mV", ma, mv);
     if (charging)
-        running = ina226_start() == ESP_OK;   /* also after a doze, which switched it off */
-    else if (running)
-        running = ina226_sleep() != ESP_OK;
+        on = ina226_start() == ESP_OK;   /* also after a doze, which switched it off */
+    else if (on)
+        on = ina226_sleep() != ESP_OK;
 }
 
 static void session(woke_t woke, bool sensor_ok)
@@ -247,11 +262,11 @@ static void session(woke_t woke, bool sensor_ok)
     static uint8_t pat_id;           /* static: a fresh session never reuses the last id */
     int rx_pat_id = -1;
     int pat_frames = 0;              /* frames of a received pattern still in the playback queue */
-    uint32_t sent_until = 0;
+    uint32_t sent_until = now_ms();
 
     uint32_t t0 = now_ms();
     uint32_t last_activity = t0, last_hb = 0, last_vbat = 0, partner_seen = 0, last_frame = 0;
-    uint32_t call_start = t0, invite_until = 0, unreached_until = 0, trace = 0;
+    uint32_t call_start = t0, invite_until = t0, unreached_until = t0, trace = 0;
     bool partner_awake = false, partner_low = false, calling = woke == WOKE_POWER_ON, mask = false;
     uint8_t remote_level = 0;
     batt_t batt;
@@ -259,7 +274,8 @@ static void session(woke_t woke, bool sensor_ok)
     uint32_t last_push = t0 - VBAT_SETTLE_MS;
     int yield_ticks = 0;
     bool on_usb = power_usb(); /* USB-C plugged in: never doze */
-    float pa = rest_pa;
+    float pa = rest_pa, raw_pa = 0.0f;
+    int sensor_bad = 0;
 
     if (woke == WOKE_BY_PARTNER) {
         radio_send(SQ_AWAKE, 0, 0);
@@ -285,8 +301,19 @@ static void session(woke_t woke, bool sensor_ok)
         uint8_t flags = (charging ? SQ_FLAG_CHARGING : 0) | (low ? SQ_FLAG_LOW_BATT : 0);
 
         /* --- this holder --- */
-        if (sensor_ok)
-            bmp581_read(&pa);
+        if (sensor_ok) {
+            float p;
+            /* real readings always flicker; the same value again and again, or more than 125 kPa (its range), means
+             * the sensor stopped or restarted (a jolt, a bad joint). Let go, and start it again. */
+            if (bmp581_read(&p) == ESP_OK && p != raw_pa && p < 125000.0f) {
+                raw_pa = pa = p;
+                sensor_bad = 0;
+            } else if (++sensor_bad >= SENSOR_BAD_TICKS) {
+                pa = grip.baseline;
+                if (sensor_bad % 50 == SENSOR_BAD_TICKS && bmp581_init() == ESP_OK)   /* once a second */
+                    bmp581_start_stream();
+            }
+        }
         float level = 0.0f;
         bool was_active = grip.active;
         static int strong_ticks;
@@ -320,10 +347,8 @@ static void session(woke_t woke, bool sensor_ok)
         if (sensor_ok)
             level = grip_update(&grip, pa, DT, mask);
 #endif
-        if (grip.active) {
-            last_activity = now;
-            invite_until = 0;
-        }
+        if (grip.active)
+            invite_until = now;
         strong_ticks = (grip.active && level >= STRONG_LEVEL) ? strong_ticks + 1 : 0;   /* 40 ms that strong: not tremor */
         /* a weak rise that turned out to be a grip (picked up) is dropped; a real one is confirmed */
         if (grip.rezeroed) {
@@ -344,6 +369,8 @@ static void session(woke_t woke, bool sensor_ok)
             staged.n = 0;       /* a weak, long rise and fall: picked up and put down */
         }
         bool real = confirmed;   /* at the release tick: was the squeeze that just ended a real one? */
+        if (real)
+            last_activity = now;     /* only real squeezes: carried in a shaky hand, it still goes to sleep */
         if (!grip.active && !was_active)
             confirmed = false;
 #if PATTERN_MODE
@@ -510,20 +537,23 @@ static void session(woke_t woke, bool sensor_ok)
         /* Our own plates moving raise our own pressure: not the holder squeezing (when not compensating). */
         mask = o.mask || shaper_busy(&shaper);
 
+        bool flash_sent = running(&sent_until, now), unreached = running(&unreached_until, now);
+        bool invited = running(&invite_until, now);
+
         /* --- LED (legend: docs/design.md section 7) --- */
         if (o.play && remote_active)
             led_rgb(COLOR_PARTNER, 0.25f + 0.75f * remote_level / 255.0f);
         else if (o.send && grip.active)
             led_rgb(COLOR_SELF, 0.20f + 0.60f * level);
-        else if ((int32_t)(sent_until - now) > 0)
+        else if (flash_sent)
             led_rgb(COLOR_SELF, (((sent_until - now) / 100) & 1) ? 0.7f : 0.0f);   /* pattern sent: 2 blinks */
         else if (PATTERN_MODE && prec.recording)
             led_rgb(COLOR_SELF, 0.10f);   /* still listening to the pattern: it goes when you pause */
-        else if ((int32_t)(unreached_until - now) > 0)
+        else if (unreached)
             led_rgb(COLOR_SELF, ((now / 150) & 1) ? 0.6f : 0.0f);
         else if (calling)
             led_rgb(COLOR_SELF, 0.15f + 0.45f * breathe(now, 500));
-        else if ((int32_t)(invite_until - now) > 0)
+        else if (invited)
             led_rgb(COLOR_PARTNER, 0.15f + 0.55f * breathe(now, 2500));
         else if (low && (now % 2000) < 150)
             led_rgb(COLOR_LOW, 0.5f);
@@ -559,6 +589,8 @@ static void session(woke_t woke, bool sensor_ok)
             if (grip.init) {
                 rest_pa = grip.baseline;
                 have_rest = true;
+                /* a shaky hand must not wake it again at once: start from the tremor learned while awake */
+                noise_var = fminf(fmaxf(grip.noise_var, DOZE_NOISE_PA * DOZE_NOISE_PA), 80.0f * 80.0f);
             }
             return;
         }
@@ -665,6 +697,8 @@ void app_main(void)
     radio_start();
     for (;;) {
         session(woke, sensor_ok);
+        if (!sensor_ok)
+            sensor_ok = bmp581_init() == ESP_OK;   /* missed once at power-on: do not stay deaf until the next one */
         woke = doze(sensor_ok);
     }
 }

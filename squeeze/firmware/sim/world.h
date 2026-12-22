@@ -16,6 +16,7 @@ typedef struct world_api {
     void (*i2c_read)(int unit, uint8_t reg, uint8_t *buf, size_t n);
     void (*ina_write)(int unit, uint8_t reg, uint16_t val);
     uint16_t (*ina_read)(int unit, uint8_t reg);
+    int64_t (*uptime_us)(int unit);   /* esp_timer starts here at the first boot (long-running tests) */
     void (*gpio_set)(int unit, int pin, int level);
     int (*gpio_get)(int unit, int pin);
     void (*pwm)(int unit, int gpio, double duty_frac, double freq_hz); /* duty as driven on the pin */

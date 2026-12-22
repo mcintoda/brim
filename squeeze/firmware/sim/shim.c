@@ -49,8 +49,9 @@ void sim_log(char level, const char *tag, const char *fmt, ...)
     W->log(U, level, tag, msg);
 }
 
-int64_t esp_timer_get_time(void) { return W->now_us() - boot_us; }   /* restarts at 0 on every boot */
-TickType_t xTaskGetTickCount(void) { return (TickType_t)(esp_timer_get_time() / 1000); }
+static int64_t uptime_us;   /* 0, or the scenario's "uptime": as if switched on that long ago */
+int64_t esp_timer_get_time(void) { return W->now_us() - boot_us + uptime_us; }   /* restarts at 0 on every boot */
+TickType_t xTaskGetTickCount(void) { return (TickType_t)((W->now_us() - boot_us) / 1000); }
 void vTaskDelay(TickType_t t) { W->wait_until(U, W->now_us() + (int64_t)t * 1000); }
 
 void vTaskDelayUntil(TickType_t *prev, TickType_t inc)
@@ -87,9 +88,11 @@ void sim_unit_run(const world_api_t *w, int unit)
     W = w;
     U = unit;
     cause = ESP_SLEEP_WAKEUP_UNDEFINED;
+    uptime_us = W->uptime_us(unit);
     if (setjmp(reboot)) {
         W->wait_until(U, W->now_us() + (int64_t)sleep_timer_us);
         cause = ESP_SLEEP_WAKEUP_TIMER;
+        uptime_us = 0;
     }
     for (;;) {
         memset(timers, 0, sizeof timers);   /* peripherals reset on a (deep sleep) reboot */

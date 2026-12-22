@@ -6,3 +6,5 @@ sim_p3
 /out_*.txt
 sim_pat
 sim_new
+sim_asan
+sim_asanp

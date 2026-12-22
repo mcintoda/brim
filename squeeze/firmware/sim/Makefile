@@ -35,4 +35,9 @@ before:
 	   git show HEAD:squeeze/firmware/main/$$f.h > build/before_src/$$f.h 2>/dev/null || true; done
 	@find build/before_src -size 0 -delete
 	$(MAKE) FWDIR=build/before_src TAG=before SIM=sim_before CHILD=0xFF5A00
-.PHONY: before
+# memory errors and undefined behaviour stop the run (fuzz.py)
+asan:
+	$(MAKE) TAG=asan SIM=sim_asan CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=undefined --param asan-globals=0"
+asan_pattern:
+	$(MAKE) TAG=asanp SIM=sim_asanp MODE=PATTERN CFLAGS="$(CFLAGS) -fsanitize=address,undefined -fno-sanitize-recover=undefined --param asan-globals=0"
+.PHONY: before asan asan_pattern

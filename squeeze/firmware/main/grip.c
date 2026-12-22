@@ -47,7 +47,8 @@ float grip_update(grip_t *g, float pa, float dt_s, bool masked)
     float sigma = sqrtf(g->noise_var);
     float on = fmaxf(c->on_pa, 4.0f * sigma), off = fmaxf(c->off_pa, 2.5f * sigma);
     if (!g->active) {
-        if (!g->freeze && d < on)
+        /* a drop bigger than that is the hand letting go, not noise (learned, it would hide the next squeezes) */
+        if (!g->freeze && d < on && d > -on)
             g->noise_var += (d * d - g->noise_var) * step_frac(dt_s, 2.0f);
         if (d > on) {
             g->active = true;
