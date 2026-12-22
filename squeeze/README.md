@@ -23,7 +23,7 @@ It doesn't judge or score; it just passes squeezes back and forth.
 | [`docs/ordering.md`](docs/ordering.md) | **What to order where** (JLCPCB board + assembly, JLC3DP prints, hand parts), skin casting, assembly and first flash |
 | [`docs/schematic.md`](docs/schematic.md) | The board's netlist, part by part (generated from `hardware/tools/parts.py`) |
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
-| [`firmware/`](firmware/) | ESP-IDF 5.3 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
+| [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
 | [`hardware/mech/`](hardware/mech/) | CadQuery model, fit check, build check and renders. STEP/STL in `out/` |
 | [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: three rounds, before and after |
 | [`firmware/sim/`](firmware/sim/) | Test bench: the real firmware for both units against simulated hardware and people |
@@ -36,7 +36,7 @@ python3 squeeze/hardware/tools/erc.py              # static electrical checks
 
 # firmware: one build per unit (same code, different role/colour/strength)
 cd squeeze/firmware
-. ~/esp/esp-idf/export.sh                          # ESP-IDF v5.3.2 (verified: both build, 0 warnings)
+. ~/esp/esp-idf/export.sh                          # ESP-IDF v5.3.6 (verified: all builds, 0 warnings); older has known bugs: docs/errata.md
 ./build.sh parent flash monitor                    # checks that the build really is the parent's
 ./build.sh child flash monitor
 ./build.sh child pattern flash monitor             # pattern mode (sends the whole sequence once you pause)
@@ -64,5 +64,5 @@ python3 squeeze/hardware/mech/check_build.py      # can it be built: one-piece p
 
 Status: **rev A, not yet built.** An independent review found faults that would have stopped the first units from working; they are
 fixed (docs/virtual-experiments.md §6). Order **one mechanical set first**, then the boards: [docs/ordering.md](docs/ordering.md).
-The firmware builds with ESP-IDF v5.3.2 and runs on the PC test bench, but has not run on the chip. The first boards need the checks in
+The firmware builds with ESP-IDF v5.3.6 and runs on the PC test bench, but has not run on the chip. The first boards need the checks in
 design.md §9.

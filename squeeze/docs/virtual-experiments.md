@@ -97,7 +97,7 @@ Unless stated otherwise, both units start dozing, as at bedtime.
 ## 3. Limits of a virtual experiment
 
 - **The ESP-IDF calls are stand-ins.** They copy the real names and signatures (ESP-IDF 5.3), so the firmware's
-  logic runs, but they are not the real drivers. The same source now also **builds with the real ESP-IDF v5.3.2**
+  logic runs, but they are not the real drivers. The same source now also **builds with the real ESP-IDF v5.3.6**
   for both roles with no warnings (section 4). Still to verify on hardware:
   - the light sleep ↔ `esp_wifi_stop/start` ↔ `esp_now_deinit/init` sequence and its timing (modelled at 35 ms);
   - the light-sleep current (modelled at 130 µA);
@@ -141,7 +141,7 @@ so it was not kept. For a game of copying patterns, the rhythm is what counts, a
 
 **Building the real firmware**
 ```
-. ~/esp/esp-idf/export.sh            # ESP-IDF v5.3.2
+. ~/esp/esp-idf/export.sh            # ESP-IDF v5.3.6 (errata.md says why)
 cd squeeze/firmware
 ./build.sh parent
 ./build.sh child
