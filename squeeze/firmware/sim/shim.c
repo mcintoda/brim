@@ -22,6 +22,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
+#include "esp_system.h"
 #include "world.h"
 
 void app_main(void);
@@ -39,6 +40,15 @@ static struct { uint32_t freq, bits; } timers[4];
 static struct { int gpio, timer, invert, configured; uint32_t duty; } chans[6];
 
 /* ---------------- logging, time, sleep ---------------- */
+static esp_reset_reason_t reset_reason;
+esp_reset_reason_t esp_reset_reason(void) { return reset_reason; }
+static void wait_until(int64_t t)
+{
+    W->wait_until(U, t);
+    if (W->browned_out(U))
+        longjmp(reboot, 2);
+}
+
 void sim_log(char level, const char *tag, const char *fmt, ...)
 {
     char msg[512];
@@ -52,14 +62,14 @@ void sim_log(char level, const char *tag, const char *fmt, ...)
 static int64_t uptime_us;   /* 0, or the scenario's "uptime": as if switched on that long ago */
 int64_t esp_timer_get_time(void) { return W->now_us() - boot_us + uptime_us; }   /* restarts at 0 on every boot */
 TickType_t xTaskGetTickCount(void) { return (TickType_t)((W->now_us() - boot_us) / 1000); }
-void vTaskDelay(TickType_t t) { W->wait_until(U, W->now_us() + (int64_t)t * 1000); }
+void vTaskDelay(TickType_t t) { wait_until(W->now_us() + (int64_t)t * 1000); }
 
 void vTaskDelayUntil(TickType_t *prev, TickType_t inc)
 {
     *prev += inc;
     int64_t t = boot_us + (int64_t)*prev * 1000;
     if (t > W->now_us())
-        W->wait_until(U, t);
+        wait_until(t);
     else
         *prev = xTaskGetTickCount();   /* overran: FreeRTOS would not wait either */
 }
@@ -78,7 +88,7 @@ void esp_deep_sleep_start(void)
 esp_err_t esp_light_sleep_start(void)
 {
     W->light_sleep(U, true);
-    W->wait_until(U, W->now_us() + (int64_t)sleep_timer_us);
+    wait_until(W->now_us() + (int64_t)sleep_timer_us);
     W->light_sleep(U, false);
     return ESP_OK;
 }
@@ -89,8 +99,15 @@ void sim_unit_run(const world_api_t *w, int unit)
     U = unit;
     cause = ESP_SLEEP_WAKEUP_UNDEFINED;
     uptime_us = W->uptime_us(unit);
-    if (setjmp(reboot)) {
-        W->wait_until(U, W->now_us() + (int64_t)sleep_timer_us);
+    reset_reason = ESP_RST_POWERON;
+    int why = setjmp(reboot);
+    if (why == 2) {
+        reset_reason = ESP_RST_BROWNOUT;
+        cause = ESP_SLEEP_WAKEUP_UNDEFINED;
+        uptime_us = 0;
+    } else if (why) {
+        reset_reason = ESP_RST_DEEPSLEEP;
+        wait_until(W->now_us() + (int64_t)sleep_timer_us);
         cause = ESP_SLEEP_WAKEUP_TIMER;
         uptime_us = 0;
     }
@@ -98,12 +115,12 @@ void sim_unit_run(const world_api_t *w, int unit)
         memset(timers, 0, sizeof timers);   /* peripherals reset on a (deep sleep) reboot */
         memset(chans, 0, sizeof chans);
         boot_us = W->now_us();
-        W->wait_until(U, boot_us + 30000);   /* ROM + bootloader (skip-validate-in-deep-sleep): ~30 ms */
+        wait_until(boot_us + 30000);   /* ROM + bootloader (skip-validate-in-deep-sleep): ~30 ms */
         boot_us = W->now_us() - 0;           /* esp_timer starts near 0 at app start */
         app_main();
         /* app_main never returns on the chip; if it did, idle */
         for (;;)
-            W->wait_until(U, W->now_us() + 1000000);
+            wait_until(W->now_us() + 1000000);
     }
 }
 
@@ -273,7 +290,7 @@ esp_err_t esp_wifi_set_mode(wifi_mode_t m) { (void)m; return ESP_OK; }
 esp_err_t esp_wifi_set_protocol(wifi_interface_t i, uint8_t b) { (void)i; (void)b; return ESP_OK; }
 esp_err_t esp_wifi_start(void)
 {
-    W->wait_until(U, W->now_us() + 35000);   /* RF init with stored calibration: ~35 ms */
+    wait_until(W->now_us() + 35000);   /* RF init with stored calibration: ~35 ms */
     wifi_started = true;
     W->radio_on(U, true, wifi_channel);
     return ESP_OK;

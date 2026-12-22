@@ -69,6 +69,8 @@ typedef struct {
     /* power */
     double mah, soc;
     double uptime_s;
+    double cell_ohm;        /* 0: the supply never collapses */
+    int brownout; int64_t tx_at;
     double charge_ma, ina_ma, ina_v; int ina_on, no_ina; int64_t ina_t0;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
@@ -286,6 +288,21 @@ static void changes(void)
     }
 }
 
+/* Servo peak current (as hardware/tools/power_sim.py): 0.9 A at 5 V when told to go 12 deg or more further, less for less. */
+static void supply(int k, double err)
+{
+    unit_t *u = &U[k];
+    if (u->cell_ohm <= 0 || u->asleep || u->lightsleep) return;
+    double i33 = now - u->tx_at < TICK_US && u->tx_at ? 0.35 : 0.09, voc = soc_to_v(u->soc), v = voc;
+    double p = u->servo_en ? 5 * 0.9 * fmin(1, fabs(err) / 12) / 0.88 : 0;
+    for (int i = 0; i < 100; i++)
+        v += 0.2 * (fmax(voc - u->cell_ohm * (fmin(p / fmax(v, 0.5), 3.8) + i33), 0.3) - v);
+    if (v - 0.52 * i33 < 2.51) {
+        event(k, "brownout", "%.2f", v);
+        u->brownout = 1; u->servo_en = 0; u->pulse_us = 0; u->led[0] = u->led[1] = u->led[2] = 0;
+    }
+}
+
 static void physics_step(void)
 {
     changes();
@@ -334,6 +351,7 @@ static void physics_step(void)
         if (u->felt_on) u->felt_peak = fmax(u->felt_peak, u->felt_n);
         if (u->leak_tau > 0) u->leak += (gauge(u) - u->leak) * dt / u->leak_tau;
         if (u->usb_at > 0 && now / 1e6 >= u->usb_at) u->usb = 1;
+        supply(k, target - prev);
         u->i_ma = current_ma(u, (u->angle - prev) / dt);
         /* cell + protection board + wires sag under load; the ADC sees it through 500k x 100 nF (50 ms) */
         double v = soc_to_v(u->soc) - (u->charging ? 0 : BATT_R * u->i_ma / 1000);
@@ -501,6 +519,7 @@ static void w_radio_send(int k, const uint8_t *d, int n)
 {
     double t = now / 1e6;
     if (t >= out_from && t < out_to) return;                       /* out of range */
+    U[k].tx_at = now;
     event(k, "tx", "%d", n >= 4 ? d[3] : -1);
     if (n <= (int)sizeof last_frame) { memcpy(last_frame, d, n); last_n = n; }
     for (int j = 0; j < NU; j++) {
@@ -544,9 +563,10 @@ static void w_light_sleep(int k, bool on)
     if (!on) u->mah += 20.0 * 0.0012 / 3600.0;          /* wake-up + I2C: ~1.2 ms at 20 mA */
 }
 
+static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_uptime,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_uptime,
                                  w_gpio_set, w_gpio_get, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -596,6 +616,7 @@ static void parse(const char *path)
             else if (sscanf(p, " at %lf %15s %lf", &x, b, &y) == 3 && nchg < 256) {   /* a fault or a change at a given time */
                 chg[nchg].t = x; chg[nchg].k = k; chg[nchg].v = y; strcpy(chg[nchg++].what, b);
             }
+            else if (sscanf(p, " cell_ohm %lf", &x) == 1) u->cell_ohm = x;
             else if (sscanf(p, " uptime_days %lf", &x) == 1) u->uptime_s = x * 86400;
             else if (sscanf(p, " held %lf %lf", &x, &y) == 2) { u->held_from = x; u->held_to = y; }
             else if (sscanf(p, " usb %d", &u->usb) == 1) {}

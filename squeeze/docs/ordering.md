@@ -104,7 +104,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | Qty | Part | Where | Notes |
 |---|---|---|---|
 | 2 | **TDK WR303050-12F5-ID** Qi receiver coil | **DigiKey** (445-174581-ND) or Mouser. LCSC (C6357742) had none on 2026-12-21; check stock before ordering the boards | Same coil as brim. Lies ferrite side up under the board |
-| 2 | **503030 LiPo, 3.7 V ~400 mAh, with protection PCM**, wire leads | Amazon / AliExpress | 5 × 30 × 30 mm (31 mm wide still fits) |
+| 2 | **503030 LiPo, 3.7 V ~400 mAh, with protection PCM**, wire leads | Amazon / AliExpress | 5 × 30 × 30 mm (31 mm wide still fits). The servo pulls 1.5–2.5 A from it for a moment: choose one that allows **2 A peaks** (protection trips at 3 A or more). A weak one makes the unit restart; the firmware then squeezes more gently |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |

@@ -114,7 +114,8 @@ Unless stated otherwise, both units start dozing, as at bedtime.
   (U12, U13), but they still never drop, shake or throw it. A real 6-year-old will. The thresholds now learn each
   holder's tremor, but the 80 Pa/N figure still needs measuring (bring-up step 5).
 - **Deep sleep** (now used only at a flat battery) keeps RAM in the simulator. On the chip only `RTC_DATA_ATTR`
-  survives it. The firmware no longer relies on anything else across a deep sleep.
+  survives it. The firmware no longer relies on anything else across a deep sleep. The count of battery-sag restarts
+  (section 7) uses `RTC_NOINIT_ATTR`, which the simulator also keeps.
 
 ---
 
@@ -209,3 +210,38 @@ still 6.2 days.
 
 **New model figures, all assumed:** 0.25 Ω for the cell, protection board and wires; servo stall at 26 N per plate; the
 overload rule compares that with the grip plus 4 N per mm of lift.
+
+## 7. Round 4: weeks of use, random abuse, weak batteries
+
+```
+make asan asan_pattern && python3 fuzz.py --runs 60          # random abuse; --sim sim_asanp --window 9 for pattern mode
+python3 experiments.py --only robust                         # R5-R8
+python3 ../../hardware/tools/power_sim.py                    # battery sag, 20 000 random units per battery level
+```
+
+| Run | Before | After |
+|---|---|---|
+| **R5** old or cold cell (0.6–1 Ω): the servo's start pulls the supply down | The chip restarts at **every** squeeze: 14 restarts, 0/14 felt | 1–2 restarts, then gentler squeezes: **13/14 felt** |
+| **R6** the hand loosens, then squeezes again | The drop was learned as noise: 11 of 20 squeezes missed awake, 9 of 24 dozing, even firm ones, for 10 s and more | **24/24 and 24/24 felt** (one miss left: a light 5 N squeeze within 0.5 s of letting go of a hard 8 N grip) |
+| **R7** switched on for weeks | From day 24.9 the light blinked "nobody answered" all the time (32-bit milliseconds) | Normal on day 25, 30 and across day 49.7, 12/12 felt |
+| **R8** the pressure sensor drops out for 0.5 s | Restarts with its "no data" value, which read as a hard squeeze; deaf from then on | Started again within a second, 1/1 felt |
+
+- **A shaky hand** (0.6 N tremor and up) woke a unit within seconds of dozing off. It now takes the learned tremor along.
+- **Random abuse** (`fuzz.py`): squeezes, damaged and fake radio frames (up to 200 a second), lost frames, chips dropping off
+  the bus, USB and charger coming and going, weak cells, any uptime. After a quiet spell each unit squeezes once, and it
+  must be felt. 110 runs of the final firmware across both modes with memory-error checks: no memory errors, nothing stuck. One unit woke once
+  too often, when its sensor was missing at the moment of a battery restart.
+- **Battery sag** (`power_sim.py`, share of random units that would restart as the servo starts):
+
+  | Battery at rest | 20 °C | 20 °C, radio sending at that moment | 5 °C |
+  |---|---|---|---|
+  | 3.4 V | 5 % | 33 % | 69 % |
+  | 3.6 V | 0 % | 7 % | 44 % |
+  | 3.8 V | 0 % | 0.1 % | 24 % |
+
+  So the once-a-second heartbeat now waits while the plates move, and the unit reacts to a sag restart: the servo moves at
+  half, then a third of its speed, and after three restarts in a row it uses only the light (red blink) until it is charged. The
+  servo's peak current (0.6–1.1 A) and the cell's resistance (0.18–0.40 Ω, up to double when cold) are **assumptions**. The console says
+  `restarted: the battery sagged` when it happens.
+- **Charging heat**, estimated by hand: 0.25–0.5 W lost in the unit over ~120 cm² of surface, so the battery ends up
+  roughly 10 °C above the room. Feel it at bring-up.

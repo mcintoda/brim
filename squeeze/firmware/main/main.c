@@ -76,6 +76,8 @@ static const char *TAG = "squeeze";
 #define CHARGE_MIN_MA    140.0f /* 200 mA set; the charger is outside its guaranteed range there (docs/datasheets.md) */
 #define CHARGE_MAX_MA    260.0f
 #define VBAT_SETTLE_MS   400    /* after the servo rests, before a battery sample counts (batt.h) */
+#define SAGS_NO_SERVO    3      /* after this many battery-sag restarts: plates off, light only, until charged */
+#define HB_HOLD_MS       2000   /* a heartbeat waits at most this long for the plates to stop moving */
 #define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
 
 #if CONFIG_SQZ_ROLE_PARENT
@@ -93,6 +95,13 @@ typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER, WOKE_BY_USB } wo
 static float rest_pa;     /* resting pressure, tracked while dozing */
 static bool have_rest;
 static float noise_var = DOZE_NOISE_PA * DOZE_NOISE_PA;   /* doze samples: variance around rest_pa (Pa^2) */
+
+/* Restarts because the battery sagged (old, cold or nearly flat cell; servo and radio peaks together). Kept through the
+ * restart, so the unit gets gentler instead of restarting at every squeeze. Power-on or charging clears it. */
+RTC_NOINIT_ATTR static uint32_t sag_store;
+#define SAG_MAGIC 0x5A610000u
+static int sags(void) { return (sag_store & 0xFFFF0000u) == SAG_MAGIC ? (int)(sag_store & 0xFFFFu) : 0; }
+static void sags_set(int n) { sag_store = SAG_MAGIC | (uint32_t)n; }
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -235,7 +244,7 @@ static void session(woke_t woke, bool sensor_ok)
     shaper_cfg_t sc = {
         .rest_deg = CONFIG_SQZ_SERVO_REST_DEG,
         .full_deg = CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG,
-        .slew_dps = 600, /* MG90S: ~0.1 s per 60 deg */
+        .slew_dps = 600.0f / (1 + sags()), /* MG90S: ~0.1 s per 60 deg; gentler if its start pulled the battery down */
         .max_hold_s = 4,
         .hold_level = 0.4f,
         .on_level = 0.03f,
@@ -273,6 +282,7 @@ static void session(woke_t woke, bool sensor_ok)
     batt_init(&batt, power_vbat_mv());
     uint32_t last_push = t0 - VBAT_SETTLE_MS;
     int yield_ticks = 0;
+    bool plates_moving = false;
     bool on_usb = power_usb(); /* USB-C plugged in: never doze */
     float pa = rest_pa, raw_pa = 0.0f;
     int sensor_bad = 0;
@@ -297,7 +307,11 @@ static void session(woke_t woke, bool sensor_ok)
             log_charge(power_charging());
         }
         bool charging = power_charging();
-        bool low = batt.low;
+        if (charging && sags()) {
+            sags_set(0);
+            shaper.cfg.slew_dps = 600;
+        }
+        bool low = batt.low || sags() >= SAGS_NO_SERVO;
         uint8_t flags = (charging ? SQ_FLAG_CHARGING : 0) | (low ? SQ_FLAG_LOW_BATT : 0);
 
         /* --- this holder --- */
@@ -521,16 +535,18 @@ static void session(woke_t woke, bool sensor_ok)
                 }
             }
         }
-        if (now - last_hb >= 1000) {
+        /* not while the plates move: the radio's and the servo's peak currents together can restart a weak unit */
+        if (now - last_hb >= (plates_moving ? HB_HOLD_MS : 1000)) {
             last_hb = now;
             radio_send(SQ_HEARTBEAT, 0, flags);
         }
 
         /* --- plates --- */
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
-        if (batt.no_servo)
+        if (batt.no_servo || sags() >= SAGS_NO_SERVO)
             target = 0.0f;
-        float angle = shaper_update(&shaper, target, DT);
+        float was = shaper.angle, angle = shaper_update(&shaper, target, DT);
+        plates_moving = angle != was;
         servo_set(angle, !shaper_busy(&shaper), now);
         if (shaper_busy(&shaper))
             last_push = now;
@@ -676,6 +692,14 @@ void app_main(void)
 #else
     ESP_LOGI(TAG, "this is the CHILD's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
 #endif
+    esp_reset_reason_t why = esp_reset_reason();
+    if (why == ESP_RST_BROWNOUT) {
+        sags_set(sags() < SAGS_NO_SERVO ? sags() + 1 : SAGS_NO_SERVO);
+        ESP_LOGE(TAG, "restarted: the battery sagged (%d in a row): %s", sags(),
+                 sags() < SAGS_NO_SERVO ? "gentler squeezes" : "no squeezes until charged");
+    } else if (why == ESP_RST_POWERON) {
+        sags_set(0);
+    }
     power_init();
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
@@ -691,7 +715,7 @@ void app_main(void)
         if (power_vbat_mv() < BATT_NO_SERVO_MV && !power_charging())
             empty_battery_sleep();
         woke = doze(sensor_ok);
-    } else if (power_usb() && esp_reset_reason() != ESP_RST_BROWNOUT) {   /* a weak battery: do not load it again */
+    } else if (power_usb() && why != ESP_RST_BROWNOUT) {   /* a weak battery: do not load it again */
         selftest(sensor_ok);
     }
     radio_start();

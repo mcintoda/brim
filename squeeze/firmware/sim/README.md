@@ -11,6 +11,7 @@ make before             # ./sim_before  (the firmware in git HEAD, for before/af
 make SIM=sim_pat TAG=pat MODE=PATTERN   # ./sim_pat (pattern mode); experiments.py --sim sim_pat --window 8
 ./sim scenarios/game_from_sleep.txt out/game      # -> out/game.events.csv, out/game.log
 python3 experiments.py --tag after                # all bring-up and usability runs, summary on stdout
+make asan && python3 fuzz.py --runs 60            # random abuse with memory-error checks
 python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.png
 ```
 
@@ -57,6 +58,9 @@ loss 0.02               # radio frame loss
 out_of_range 20 60      # s
 A start 0               # power on (A = parent's build, B = child's)
 A usb 1 | A usb_at 130 | A leak 0.5 | A charging 1 | A sensor 0 | A battery 0.05 | A held 155 1e9
+A uptime_days 30 | A cell_ohm 0.6     # switched on 30 days ago | a weak cell: the servo's start can restart the chip
+A at 20 sensor 0        # a change at a given time: sensor, no_ina, charging, usb, battery, grip
+junk 40                 # damaged and fake radio frames per second (until: junk_until 60, loss_until 60)
 A grip 4 | A tremor 0.5   # while held: a steady grip and a tremor, N
 B squeeze 130.0 0.3 8   # t, duration s, force N
 A parent 130 20 3       # start t, force N, rounds

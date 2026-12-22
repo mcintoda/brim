@@ -303,6 +303,40 @@ def exp_robust(outdir, R):
     _, log, _ = run(scn, "usb_doze", outdir)
     t = [float(l.split()[0]) for l in log.splitlines() if " A " in l and "awake (" in l and float(l.split()[0]) > 100]
     R["R4_usb_while_dozing"] = {"awake_after_s": [round(x - 130, 2) for x in t]}
+    # R5 an old, cold cell: the servo's start collapses the 3.3 V rail
+    res = {}
+    for ohm in (0.45, 0.6, 0.8, 1.0):
+        scn = scenario("weak_cell") + f"B cell_ohm {ohm}\n"
+        ev, _, _ = run(scn, f"weak_{ohm}", outdir)
+        d = delivery(ev, scn, "A", "B")
+        res[f"{ohm} ohm"] = f"{len(kinds(ev, 'B', 'brownout'))} restarts, {sum(x is not None for _, x in d)}/{len(d)} felt"
+    R["R5_weak_cell"] = res
+    # R6 the hand loosens, then squeezes: awake (30 s) and dozing (120 s)
+    res = {}
+    for t0, what in ((30, "awake"), (120, "dozing")):
+        ok = n = 0
+        for g in (2, 4, 8):
+            for dt in (1, 2, 5, 10):
+                for force in (5, 12):
+                    scn = f"duration {t0 + dt + 6}\nA start 0\nB start 0.3\nA grip {g}\nA at {t0} grip 0\nA squeeze {t0 + dt} 0.6 {force}\n"
+                    ev, _, _ = run(scn, "loosen", outdir)
+                    n += 1
+                    ok += delivery(ev, scn, "A", "B")[0][1] is not None
+        res[what] = f"{ok}/{n} felt"
+    R["R6_loosened_grip"] = res
+    # R7 switched on for weeks: 24.86 and 49.71 days are where 32-bit milliseconds change sign and wrap
+    res = {}
+    for days in (0, 24.8549, 30, 49.7099):
+        scn = f"duration 60\nA start 0\nB start 0.3\nA uptime_days {days}\nB uptime_days {days}\n" + \
+              "".join(f"{'AB'[k % 2]} squeeze {10 + 4 * k} 0.5 12\n" for k in range(12))
+        ev, _, _ = run(scn, f"days_{days}", outdir)
+        d = delivery(ev, scn, "A", "B") + delivery(ev, scn, "B", "A")
+        res[f"day {days}"] = f"{sum(x is not None for _, x in d)}/{len(d)} felt, light while waiting: {led_summary(ev, 'A', 5, 9.9)}"
+    R["R7_uptime"] = res
+    # R8 the pressure sensor drops off the bus for 0.5 s and comes back reset
+    scn = "duration 40\nA start 0\nB start 0.3\nA at 20 sensor 0\nA at 20.5 sensor 1\nA squeeze 30 0.6 12\n"
+    ev, _, _ = run(scn, "sensor_reset", outdir)
+    R["R8_sensor_restart"] = {"A_to_B": delivery(ev, scn, "A", "B")}
 
 
 def show(R):

@@ -1,0 +1,19 @@
+# An old, cold cell: the servo's start pulls the 3.3 V rail down. The unit must not restart at every squeeze.
+duration 100
+A start 0
+B start 0.3
+B battery 0.35
+A squeeze 10 0.6 15
+A squeeze 16 0.6 15
+A squeeze 22 0.6 15
+A squeeze 28 0.6 15
+A squeeze 34 0.6 15
+A squeeze 40 0.6 15
+A squeeze 46 0.6 15
+A squeeze 52 0.6 15
+A squeeze 58 0.6 15
+A squeeze 64 0.6 15
+A squeeze 70 0.6 15
+A squeeze 76 0.6 15
+A squeeze 82 0.6 15
+A squeeze 88 0.6 15

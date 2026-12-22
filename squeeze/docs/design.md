@@ -271,6 +271,8 @@ the battery is low, and does not run again after a brownout.
 Below 3.4 V: plates off, LED only. Below 3.3 V: deep sleep 60 s at a time without the radio, until it is on a charger.
 Each step needs three low readings in a row, taken 0.4 s or more after the servo stops, so the dip from a servo push
 does not count (`batt.c`).
+If the servo's start pulls a weak or cold battery down so far that the chip restarts, the unit remembers it: gentler plates
+at first, and after three restarts in a row light only (red blink) until it is charged or its battery is reconnected.
 
 ### LED legend
 Brightness uses a perceptual curve on the whole colour with a visible floor. An earlier version squared each
