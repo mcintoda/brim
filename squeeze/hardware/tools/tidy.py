@@ -3,7 +3,7 @@
 corner entry into pads. Parts and connections stay; a via may shift up to 1.5 mm and a
 small resistor or capacitor up to 0.4 mm per pass, if that saves bends. Then widen.py and drc.py; check_tracks.py measures the result.
 
-    python3 squeeze/hardware/tools/tidy.py [passes]
+    python3 squeeze/hardware/tools/tidy.py [passes]      TIDY_ONLY=NET,NET redraws only those nets
 """
 import os
 import subprocess

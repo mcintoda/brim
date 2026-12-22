@@ -54,10 +54,10 @@ print("wrote", os.path.relpath(OUT), len(pads), "pads")
 
 
 WIRES = [  # (name, pins, pitch, drill, pad)
-    ("Wire_1x02_P3.6mm_D0.5mm", 2, 3.6, 0.5, 1.1),    # Qi coil leads
-    ("Wire_1x02_P2.5mm_D0.8mm", 2, 2.5, 0.8, 1.6),    # battery
-    ("Wire_1x03_P2.0mm_D0.7mm", 3, 2.0, 0.7, 1.4),    # servo
-    ("Wire_1x04_P1.6mm_D0.5mm", 4, 1.6, 0.5, 1.1),    # LED tab
+    ("Wire_1x02_P3.6mm_D0.8mm", 2, 3.6, 0.8, 1.6),    # Qi coil leads
+    ("Wire_1x02_P3.0mm_D1.2mm", 2, 3.0, 1.2, 2.4),    # battery (0.6 / 1.6 was too small on brim)
+    ("Wire_1x03_P2.2mm_D0.9mm", 3, 2.2, 0.9, 1.5),    # servo
+    ("Wire_1x04_P1.6mm_D0.6mm", 4, 1.6, 0.6, 1.2),    # LED tab
 ]
 for name, n, pitch, drill, pad in WIRES:
     x0 = -(n - 1) * pitch / 2

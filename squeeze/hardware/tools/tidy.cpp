@@ -316,6 +316,9 @@ int main(int argc, char **argv) {
         for (auto &x : g) C.push_back(x.second);
     }
     vector<vector<Trk>> cur; for (auto &c : C) cur.push_back(c.old); vector<int> state(C.size(), 0);
+    if (const char *only = getenv("TIDY_ONLY")) {                    // redraw these nets; 3 = leave as it is
+        string o = string(",") + only + ","; for (size_t c = 0; c < C.size(); c++) if (o.find("," + netname[C[c].net] + ",") == string::npos) state[c] = 3;
+    }
     vector<int> ord(C.size()); for (size_t i = 0; i < ord.size(); i++) ord[i] = i;
     auto L = [](const vector<Trk> &v) { double s = 0; for (auto &k : v) s += len(k.b - k.a); return s; };
     sort(ord.begin(), ord.end(), [&](int a, int b) { return L(C[a].old) < L(C[b].old); });
@@ -350,6 +353,7 @@ int main(int argc, char **argv) {
         int ok = 0, bad = 0, moved = 0;
         auto t0 = chrono::steady_clock::now(); auto lap = [&](const char *w) { cerr << "  " << w << " " << chrono::duration<double>(chrono::steady_clock::now() - t0).count() << " s\n"; };
         for (int ci : ord) {
+            if (state[ci] == 3) continue;
             if (C[ci].terms.size() < 2) { state[ci] = 2; continue; }
             Res r = draw(ci, cur, false);
             if (r.ok) { cur[ci] = r.v; cost[ci] = r.c; state[ci] = 1; ok++; } else bad++;
@@ -362,6 +366,7 @@ int main(int argc, char **argv) {
                 bool h = false; for (auto &a : now[i]) for (auto &b : r.v) if (dss(a.a, a.b, b.a, b.b) < CLR + a.w / 2 + b.w / 2 - 1e-4) h = true;
                 if (h) hit.push_back(i);
             }
+            if (any_of(hit.begin(), hit.end(), [&](int h) { return state[h] == 3; })) continue;
             if (hit.empty() && ns[ci] == state[ci]) continue;
             for (int h : hit) now[h].clear();
             double before = cost[ci], after = 0;
@@ -380,7 +385,7 @@ int main(int argc, char **argv) {
             vector<int> cs; double before = 0, wire = 0;
             for (size_t c = 0; c < C.size(); c++) if (state[c] != 2 && find(C[c].terms.begin(), C[c].terms.end(), v) != C[c].terms.end()) cs.push_back(c), before += cost[c], wire += L(cur[c]);
             if (cs.empty() || before - wire < 0.55) continue;
-            if (any_of(cs.begin(), cs.end(), [&](int c) { return C[c].terms.size() > 9 || !state[c]; })) continue;
+            if (any_of(cs.begin(), cs.end(), [&](int c) { return C[c].terms.size() > 9 || !state[c] || state[c] == 3; })) continue;
             const P home = T[v].c; P bestp = home; bool inpad = false; vector<vector<Trk>> bv; vector<double> bcst;
             for (auto &t : T) if (!t.via && t.net == T[v].net && dist(t.s, home, home) < 0) inpad = true;
             if (inpad) continue;
@@ -420,7 +425,7 @@ int main(int argc, char **argv) {
                     if (!on || state[c] == 2) continue;
                     if (netname[C[c].net] == "GND" && C[c].terms.size() == 2 && via >= 0) stubs.push_back(c), mv.push_back(via); else cs.push_back(c), before += cost[c];
                 }
-                if (any_of(cs.begin(), cs.end(), [&](int c) { return !state[c] || C[c].terms.size() > 11; })) continue;
+                if (any_of(cs.begin(), cs.end(), [&](int c) { return !state[c] || state[c] == 3 || C[c].terms.size() > 11; })) continue;
                 auto shift = [&](P d) { for (int q : mv) { T[q].c = T[q].c + d; for (P &p : T[q].s.v) p = p + d; } };
                 P bestd{0, 0}; vector<vector<Trk>> bcur; vector<double> bcost;
                 for (double k : {0.15, 0.3}) for (int dir = 0; dir < 8; dir++) {

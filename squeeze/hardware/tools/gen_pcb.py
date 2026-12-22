@@ -68,29 +68,29 @@ PLACE = {
     "R1": (12.4, -1.6, 0), "R2": (14.2, -1.6, 90), "R3": (7.6, -0.4, 0), "TH1": (10.0, -0.4, 0),
     "C13": (5.0, -2.2, 0), "C22": (5.0, -1.2, 0),
     # battery pads on the right, between the screw notch and the boost
-    "J1": (17.6, 4.2, 90),
+    "J1": (17.1, 5.4, 90),
     # 5 V boost for the servo, bottom right
     "U5": (10.8, 7.4, 0), "L2": (6.6, 8.6, 0), "C16": (6.6, 5.4, 0),
     "C17": (13.65, 5.8, 90), "C18": (14.22, 9.4, 90), "C19": (11.3, 10.75, 0),
-    "R8": (10.55, 5.55, 0), "R9": (12.2, 4.4, 90), "R10": (8.8, 5.4, 90), "TP6": (16.2, 8.2, 0),
+    "R8": (10.55, 5.55, 0), "R9": (12.2, 4.4, 90), "R10": (8.8, 5.4, 90), "TP6": (16.25, 9.575, 0),
     "R11": (2.4, 9.4, 90), "J2": (2.4, 12.0, 0),
     # USB-C, bottom left; mouth on the flat
     "J3": (-6.6, FLAT_Y - 3.65, 0), "R12": (-12.8, 6.45, 90), "R13": (-0.25, 6.45, 90),
     "R14": (-14.0, 6.6, 90), "R15": (-15.2, 6.6, 90), "TP3": (-17.2, 5.4, 0),
     "D2": (-12.53, 4.66, 270), "D3": (-13.96, 4.47, 180),
     # test pads, left
-    "TP1": (-17.4, -8.0, 0), "TP2": (-17.8, -3.4, 0), "TP5": (-17.8, -5.6, 0),
+    "TP1": (-17.4, -8.0, 0), "TP2": (-17.4, -3.8, 0), "TP5": (-17.6, -5.8, 0),
     # LED tab
     "D1": (0.0, -22.4, 0), "J5": (0.0, -19.6, 0),
 }
 SILK = [  # (text, x, y, size). Wire labels sit beside the pad they name (pad 1 is the square one).
-    # J1: pad 1 (square, y 5.45) = VBAT = battery red; pad 2 (y 2.95) = GND = black
-    ("+", 19.0, 5.45, 1.0), ("-", 19.0, 2.95, 1.0), ("BAT", 18.4, 1.35, 0.8),
-    # J2 pads at x 0.4 / 2.4 / 4.4: 1 +5V (servo red), 2 GND (brown), 3 signal (orange)
-    ("5V", 0.0, 10.75, 0.8), ("GND", 2.75, 10.75, 0.8), ("SIG", 6.2, 12.0, 0.8), ("SERVO", 10.0, 12.6, 0.8),
+    # J1: pad 1 (square, y 6.9) = VBAT = battery red; pad 2 (y 3.9) = GND = black
+    ("+", 19.0, 6.9, 1.0), ("-", 19.0, 3.9, 1.0), ("BAT", 15.3, 1.8, 0.8),
+    # J2 pads at x 0.2 / 2.4 / 4.6: 1 +5V (servo red), 2 GND (brown), 3 signal (orange)
+    ("5V", 0.0, 10.75, 0.8), ("GND", 2.75, 10.75, 0.8), ("SIG", 6.7, 12.0, 0.8), ("SERVO", 10.0, 12.6, 0.8),
     ("COIL", 6.4, -14.1, 0.8),
     # J4 (board) pads at x -1.8 / -0.2 / 1.4 / 3.0 and J5 (LED tab) pads at x -2.4 / -0.8 / 0.8 / 2.4: A R G B
-    ("A", -1.8, -15.7, 0.8), ("R", -0.2, -13.5, 0.8), ("G", 1.4, -13.5, 0.8), ("B", 3.0, -13.5, 0.8),
+    ("A", -1.8, -15.7, 0.8), ("R", -0.2, -13.4, 0.8), ("G", 1.4, -13.4, 0.8), ("B", 3.0, -13.4, 0.8),
     ("A", -2.4, -20.7, 0.8), ("R", -0.8, -20.7, 0.8), ("G", 0.8, -20.7, 0.8), ("B", 2.4, -20.7, 0.8),
     ("rev A", -9.4, 4.4, 0.8),
 ]
@@ -154,17 +154,17 @@ NECK = 2.95                                 # half width of the tab neck
 
 
 def ellipse_points(n=720):
-    pts = []
+    """The ellipse with a flat for the USB-C and a round-ended slot cut in at each screw boss."""
+    xe = EA * math.sqrt(1 - (NOTCH_R / EB) ** 2)                          # where the slot's sides meet the ellipse
+    slot = [(xe, -NOTCH_R)] + [(NOTCH_X - NOTCH_R * math.sin(math.pi * k / 48), -NOTCH_R * math.cos(math.pi * k / 48))
+                               for k in range(49)] + [(xe, NOTCH_R)]
+    pts = list(slot)
     for k in range(n):
-        t = 2 * math.pi * k / n
-        x, y = EA * math.cos(t), EB * math.sin(t)
-        y = min(y, FLAT_Y)
-        for sx in (-1, 1):                               # screw notches
-            dx, dy = x - sx * NOTCH_X, y
-            if math.hypot(dx, dy) < NOTCH_R:
-                ang = math.atan2(dy, dx)
-                x, y = sx * NOTCH_X + NOTCH_R * math.cos(ang), NOTCH_R * math.sin(ang)
-        pts.append((x, y))
+        x, y = EA * math.cos(2 * math.pi * k / n), min(EB * math.sin(2 * math.pi * k / n), FLAT_Y)
+        if abs(y) > NOTCH_R:
+            pts.append((x, y))
+        elif x < 0 and slot:
+            pts += [(-a, -c) for a, c in slot]; slot = []
     return pts
 
 

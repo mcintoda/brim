@@ -115,6 +115,10 @@ webs = [x1[0] - x0[0] - x0[1] for x0, x1 in zip(mb, mb[1:])]
 check("LED tab neck >= 5 mm, holes 0.5-0.8 mm with 0.2-0.3 mm between", len(xs) == 2 and xs[1] - xs[0] >= 5
       and all(0.19 < x < 0.31 for x in webs) and all(0.5 <= d <= 0.8 for _, d in mb), f"neck {xs[-1] - xs[0]:.1f} mm, {len(mb)} holes, webs {min(webs):.2f}-{max(webs):.2f}")
 
+wire = {"J1": (1.2, 2.4), "L1": (0.8, 1.6), "J2": (0.9, 1.5), "J4": (0.6, 1.2), "J5": (0.6, 1.2)}
+small = [r for r, p in pads if r in wire and (p.GetDrillSize().x / MM < wire[r][0] - 1e-6 or p.GetSize().x / MM < wire[r][1] - 1e-6)]
+check("wire holes: battery 1.2, servo 0.9, coil 0.8, LED 0.6 mm", not small, " ".join(small) or "pads 2.4 / 1.5 / 1.6 / 1.2 mm")
+
 # ---- soldering
 s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd if (r, p.GetNumber()) != ("U2", "21"))   # 21: thermal pad and its fingers
 check("SMD pads >= 0.25 mm", s[0] >= 0.25, f"{s[0]:.2f} mm at {s[1]}")

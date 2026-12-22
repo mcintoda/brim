@@ -135,7 +135,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 ![board](img/pcb_layers.png)
 
 **Rev A layout:** 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few signals),
-419 track segments and 119 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
+421 track segments and 119 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only cosmetic
 silkscreen and embedded-footprint notices). Power tracks are widened after routing (`widen.py`) to 0.3–0.5 mm
 where the copper around them allows.
 Ground pads have thermal reliefs (0.3 mm spokes, 0.25 mm gap), so small parts heat evenly and wires can be soldered. Solid on
@@ -149,7 +149,9 @@ connections; `widen.py` widens the power tracks; `drc.py` checks. `dfm_revA.py` 
 `links_revA.py` and `tidy.py` then redrew every track: 45° steps, no acute corners, T-junctions at 90°, square or corner
 entry into every pad, vias shifted up to 1.5 mm where that saves bends. `check_tracks.py` measures it: 0 acute corners,
 0 skewed pad entries, 0 jogs. `protect_revA.py` added the USB protectors and the thermal reliefs before the last redraw, and
-`jogs_revA.py` straightened the last five jogs by moving C14, R4, R8 and a via by up to 0.25 mm.
+`jogs_revA.py` straightened the last five jogs by moving C14, R4, R8 and a via by up to 0.25 mm. `wires_revA.py` cut the notches
+for the screw posts (the outline bulged out there, into the case) and enlarged the wire holes: battery 1.2 mm in 2.4 mm pads
+(brim's 0.6 / 1.6 was too small to solder well), servo 0.9 / 1.5, coil 0.8 / 1.6, LED 0.6 / 1.2.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
@@ -306,7 +308,7 @@ egg) and an adult's.
 
 ![screws, seals, cam and stops](img/unit_joints.png)
 
-`check_print.py` checks the STL files against JLC3DP's SLA limits. `check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
+`check_print.py` checks the STL files against JLC3DP's SLA limits. `check_board_fit.py` puts the real board outline and parts into the case. `check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
 on the stops, everything can be slid into place, and the mold core is located by four pins.
 
 ![mold](img/unit_mold.png)

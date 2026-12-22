@@ -47,7 +47,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 
 **PCB Assembly** (switch it on in the same order):
 - Choose **Standard PCBA**, not Economic: Economic does not offer this board's 1.0 mm thickness with ENIG.
-- The board is 45 × 38 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
+- The board is 43 × 38 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
   JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."
 - Assemble **top side**, quantity 2 (or 3). Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
@@ -130,7 +130,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 1. **Coil:** lay it ferrite side **up** on the base floor (glue dot). Put a 1.6 mm PORON pad over it. Feed its two leads
    up through the **COIL** holes of the board and solder.
-2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −**. The board needs the battery to run, even when flashing.
+2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
 4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.
