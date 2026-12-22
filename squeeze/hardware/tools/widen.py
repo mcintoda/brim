@@ -24,6 +24,17 @@ def mm(v):
     return int(round(v * 1e6))
 
 
+def shell_legs(b):
+    """A GND track along one relief spoke of the two long USB shell legs: the pour does reach them, but KiCad does not see it."""
+    gnd = b.FindNet("GND")
+    for p in b.FindFootprintByReference("J3").Pads():
+        if p.GetNumber() == "S1" and p.GetSize().y > mm(2):
+            c, e = p.GetPosition(), pcbnew.VECTOR2I(p.GetPosition().x, p.GetPosition().y + mm(1.6))
+            if not any(t.GetStart() == c and t.GetEnd() == e for t in b.GetTracks()):
+                t = pcbnew.PCB_TRACK(b)
+                t.SetStart(c); t.SetEnd(e); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu); t.SetNet(gnd); b.Add(t)
+
+
 def main():
     b = pcbnew.LoadBoard(PCB)
     edge = pcbnew.SHAPE_POLY_SET()
@@ -66,6 +77,7 @@ def main():
                 t.SetWidth(mm(w))
                 stats.setdefault(n, []).append(w)
                 break
+    shell_legs(b)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(PCB)
     for n, ws in sorted(stats.items()):

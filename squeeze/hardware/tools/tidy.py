@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Redraw the tracks neatly (tidy.cpp does the work): 45 degree steps, no acute corners, no needless jogs, square or
-corner entry into pads. Parts and connections stay; a via may shift up to 1.5 mm if that saves bends. Then widen.py and drc.py; check_tracks.py measures the result.
+corner entry into pads. Parts and connections stay; a via may shift up to 1.5 mm and a
+small resistor or capacitor up to 0.4 mm per pass, if that saves bends. Then widen.py and drc.py; check_tracks.py measures the result.
 
     python3 squeeze/hardware/tools/tidy.py [passes]
 """
@@ -84,6 +85,12 @@ def main():
             b.Delete(t)
     for line in r.stdout.splitlines():
         n, l, *v = line.split()
+        if n == "PART":
+            f = b.FindFootprintByReference(l)
+            f.SetPosition(f.GetPosition() + pcbnew.VECTOR2I(round(float(v[0]) * MM), round(float(v[1]) * MM)))
+            q = f.GetPosition()
+            print(f"moved {l} to ({q.x / MM - 100:.3f}, {q.y / MM - 100:.3f})")
+            continue
         if n in was:
             was[n].SetPosition(pcbnew.VECTOR2I(round(float(l) * MM), round(float(v[0]) * MM)))
             continue

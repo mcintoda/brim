@@ -54,6 +54,8 @@ check("GPIO9 (BOOT) only on a test pad (internal pull-up -> SPI boot)", {r for r
       "BOOT net: " + ", ".join(f"{r}.{p}" for r, p in NETS["BOOT"]))
 check("USB D+/D- straight to GPIO19/18", ("U1", "27") in NETS["USB_DP"] and ("U1", "26") in NETS["USB_DN"],
       "USB-Serial/JTAG: flashing needs no buttons")
+check("USB D+/D- each have a static protector to GND", all({r for r, _ in NETS[n]} & {"D2", "D3"} for n in ("USB_DP", "USB_DN"))
+      and all((r, "2") in NETS["GND"] for r in ("D2", "D3")), "TPD1E10B06: 12 pF, 5.5 V working voltage")
 check("USB-C CC1/CC2 5.1k to GND (C-to-C cables give VBUS)", bool(pull("CC1", "GND")) and bool(pull("CC2", "GND")),
       f"{pull('CC1', 'GND')} {pull('CC2', 'GND')}")
 

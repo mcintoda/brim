@@ -155,6 +155,10 @@ R("R13", "5.1k", "CC2", GND)
 R("R14", "56k", "VBUS", "VBUS_SENSE", note="5 V -> 3.2 V: a clean logic high (ESP32-C3 VIH = 0.75 x 3.3 = 2.48 V), < 3.6 V at 5.25 V")
 R("R15", "100k", "VBUS_SENSE", GND)
 
+for _ref, _net in (("D2", "USB_DP"), ("D3", "USB_DN")):
+    P(_ref, "Diode_SMD:D_SOD-882", "TPD1E10B06DPYR (UMW)", {"1": _net, "2": GND}, lcsc="C2987697",
+      note="static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock)")
+
 # ---------------------------------------------------------------- RGB LED (on the break-off tab, wired to J4)
 R("R16", "220", "LED_R", "LED_RK")
 R("R17", "100", "LED_G", "LED_GK")

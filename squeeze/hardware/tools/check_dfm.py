@@ -142,6 +142,49 @@ check("all placed parts on the top side", all(not f.IsFlipped() for f in fps), f
 txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
 check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")
 
+# Thermal relief: how much of the ring 0.12 mm outside each GND pad is copper (pour, tracks, vias), on every pour layer
+import gen_pcb as G  # noqa: E402
+gnd = {l: pcbnew.SHAPE_POLY_SET() for l in LAYERS}
+for z in b.Zones():
+    if not z.GetIsRuleArea() and z.GetNetname() == "GND":
+        gnd[z.GetLayer()].BooleanAdd(z.GetFilledPolysList(z.GetLayer()), pcbnew.SHAPE_POLY_SET.PM_FAST)
+gt = [t for t in b.GetTracks() if t.GetNetname() == "GND"]
+
+
+def ring(p, l):
+    """(share of the ring that is copper, number of separate bridges, their width together in mm)"""
+    q = pcbnew.SHAPE_POLY_SET(); p.TransformShapeToPolygon(q, l, int(0.12 * MM), 5000)
+    o, on = q.Outline(0), []
+    ts = [t for t in gt if t.IsOnLayer(l) and close(t, p, 0.2)]
+    copper = lambda v: gnd[l].Contains(v) or any(t.HitTest(v) for t in ts)  # noqa: E731
+    for i in range(o.PointCount()):
+        a, c = o.CPoint(i), o.CPoint((i + 1) % o.PointCount())
+        n = max(1, round(math.hypot(c.x - a.x, c.y - a.y) / 20000))
+        on += [copper(pcbnew.VECTOR2I(int(a.x + (c.x - a.x) * k / n), int(a.y + (c.y - a.y) * k / n))) for k in range(n)]
+    n = sum(x and not y for x, y in zip(on, on[1:] + on[:1])) or (1 if all(on) else 0)
+    return sum(on) / len(on), n, o.Length() / MM * sum(on) / len(on)
+
+
+full, loose, n, seen, least = [], [], 0, set(), 9
+for r, p in pads:
+    if p.GetNetname() != "GND" or (r, p.GetNumber()) in G.SOLID_PADS or p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+        continue
+    key = (r, p.GetPosition().x, p.GetPosition().y)
+    if key in seen:
+        continue
+    seen.add(key); n += 1
+    ls = [l for l in (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.B_Cu) if p.IsOnLayer(l)]
+    got = [ring(p, l) for l in ls]
+    if max(g[0] for g in got) > 0.7:
+        full.append(f"{r}.{p.GetNumber()} {max(g[0] for g in got):.0%}")
+    least = min(least, sum(g[2] for g in got))
+    if sum(g[2] for g in got) < 0.19:
+        loose.append(f"{r}.{p.GetNumber()}")
+    if "-v" in sys.argv:
+        print("     ", r, p.GetNumber(), [f"{g[0]:.0%} {g[1]}" for g in got])
+check("thermal relief on every GND pad (heat and 2 A pads excepted)", not full, " ".join(full) or f"{n} pads")
+check("relieved pads keep 0.2 mm or more of copper to ground", not loose, " ".join(loose) or f"least {least:.2f} mm")
+
 # ---- the order files
 z = zipfile.ZipFile(os.path.join(HW, "fab", "squeeze-gerbers.zip")); names = z.namelist()
 want = ("F_Cu", "In1_Cu", "In2_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Silkscreen", "F_Paste", "Edge_Cuts", "-PTH.drl", "NPTH.drl")

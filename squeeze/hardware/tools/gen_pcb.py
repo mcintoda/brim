@@ -53,30 +53,31 @@ PLACE = {
     # top left: BMP581 over SDA/SCL (module pins at x -11.0 / -11.8), CHG pull-up, LDO
     "U4": (-11.0, -11.6, 270), "C25": (-13.6, -10.4, 90), "R6": (-8.4, -10.2, 0), "R7": (-8.4, -11.2, 0),
     "R32": (-15.0, -10.4, 90),
-    "U3": (-4.4, -12.6, 90), "C14": (-6.8, -12.6, 90), "C15": (-2.0, -11.8, 90),
+    "U3": (-4.4, -12.6, 90), "C14": (-6.58, -13.08, 90), "C15": (-2.0, -11.8, 90),
     # LED resistors and the LED wire pads under the tab
     "R16": (0.8, -10.2, 0), "R17": (0.8, -11.2, 0), "R18": (0.8, -12.2, 0), "J4": (0.6, -14.6, 0),
     # battery divider near GPIO0 (module pin at -4.6, -8.6)
-    "R4": (-1.2, -7.2, 0), "R5": (-1.2, -8.2, 0), "C24": (-3.4, -10.0, 0),
+    "R4": (-1.45, -7.2, 0), "R5": (-1.2, -8.2, 0), "C24": (-3.4, -10.0, 0),
     # Qi charger
     "L1": (6.4, -12.6, 0),
     "C1": (3.4, -9.6, 90), "C2": (5.0, -9.6, 90), "C3": (6.6, -9.6, 90), "C23": (2.2, -8.0, 90),
     "U2": (8.6, -4.2, 0),
-    "C4": (9.0, -7.8, 0), "C5": (5.0, -5.8, 0), "C9": (5.0, -3.4, 0), "C7": (4.6, -4.6, 0),
+    "C4": (9.0, -7.8, 0), "C5": (4.85, -5.95, 0), "C9": (5.0, -3.4, 0), "C7": (4.6, -4.6, 0),
     "C6": (12.4, -5.6, 180), "C10": (12.4, -2.6, 180), "C8": (12.7, -4.4, 180),
-    "C11": (15.2, -5.2, 90), "C21": (17.3, -5.2, 90), "C12": (14.2, -7.4, 0), "TP7": (14.6, -10.6, 0),
+    "C11": (15.35, -5.2, 90), "C21": (17.32, -5.2, 90), "C12": (14.2, -7.4, 0), "TP7": (14.6, -10.6, 0),
     "R1": (12.4, -1.6, 0), "R2": (14.2, -1.6, 90), "R3": (7.6, -0.4, 0), "TH1": (10.0, -0.4, 0),
     "C13": (5.0, -2.2, 0), "C22": (5.0, -1.2, 0),
     # battery pads on the right, between the screw notch and the boost
     "J1": (17.6, 4.2, 90),
     # 5 V boost for the servo, bottom right
     "U5": (10.8, 7.4, 0), "L2": (6.6, 8.6, 0), "C16": (6.6, 5.4, 0),
-    "C17": (13.8, 5.8, 90), "C18": (13.8, 9.4, 90), "C19": (11.0, 10.6, 0),
-    "R8": (10.6, 5.4, 0), "R9": (12.2, 4.4, 90), "R10": (8.8, 5.4, 90), "TP6": (16.2, 8.2, 0),
+    "C17": (13.65, 5.8, 90), "C18": (14.22, 9.4, 90), "C19": (11.3, 10.75, 0),
+    "R8": (10.55, 5.55, 0), "R9": (12.2, 4.4, 90), "R10": (8.8, 5.4, 90), "TP6": (16.2, 8.2, 0),
     "R11": (2.4, 9.4, 90), "J2": (2.4, 12.0, 0),
     # USB-C, bottom left; mouth on the flat
-    "J3": (-6.6, FLAT_Y - 3.65, 0), "R12": (-12.8, 6.6, 90), "R13": (-0.4, 6.6, 90),
+    "J3": (-6.6, FLAT_Y - 3.65, 0), "R12": (-12.8, 6.45, 90), "R13": (-0.25, 6.45, 90),
     "R14": (-14.0, 6.6, 90), "R15": (-15.2, 6.6, 90), "TP3": (-17.2, 5.4, 0),
+    "D2": (-12.53, 4.66, 270), "D3": (-13.96, 4.47, 180),
     # test pads, left
     "TP1": (-17.4, -8.0, 0), "TP2": (-17.8, -3.4, 0), "TP5": (-17.8, -5.6, 0),
     # LED tab
@@ -103,6 +104,30 @@ def load(fpid):
         raise SystemExit(f"footprint not found: {fpid}")
     fp.SetFPID(pcbnew.LIB_ID(lib, name))
     return fp
+
+
+def no_outline(fp):
+    """D2, D3: no silkscreen. They have no direction, and there is no room for it."""
+    for g in list(fp.GraphicalItems()):
+        if g.GetLayer() == pcbnew.F_SilkS and g.GetClass() == "MGRAPHIC":
+            fp.Delete(g)
+
+
+# Pads that stay solid to the GND pour: they carry the chips' heat or the 2 A switching current
+SOLID_PADS = {("U1", "49"), ("U2", "1"), ("U2", "20"), ("U2", "21"), ("U3", "2"), ("U5", "4")}
+
+
+def set_reliefs(board):
+    """Thermal relief on every GND pad but SOLID_PADS, so small parts heat evenly and wires can be soldered."""
+    for z in board.Zones():
+        if not z.GetIsRuleArea():
+            z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+    for f in board.GetFootprints():
+        for p in f.Pads():
+            solid = (f.GetReference(), p.GetNumber()) in SOLID_PADS
+            p.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL if solid else pcbnew.ZONE_CONNECTION_INHERITED)
+            if f.GetReference() == "J3" and p.GetNumber() in ("A12", "B1"):
+                p.SetZoneConnection(pcbnew.ZONE_CONNECTION_NONE)                 # joined by its own track and via
 
 
 def widen_pads(fp, least=0.25):
@@ -211,10 +236,8 @@ def place(board):
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.5), mm(0.5)))
         fp.Reference().SetTextThickness(mm(0.08))
         fp.Reference().SetVisible(False)                 # too dense for designators; see docs/pcb.png
-        if p["ref"] == "J3":                             # USB-C shell legs: solid to the GND pour (no starved reliefs)
-            for pad in fp.Pads():
-                if pad.GetName() == "S1":
-                    pad.SetZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+        if p["ref"] in ("D2", "D3"):
+            no_outline(fp)
         if not p["placed"]:
             fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     return nets
@@ -232,7 +255,7 @@ def zone(board, net, layer, pts, prio=0, clearance=0.2):
     z.SetLocalClearance(mm(clearance))
     z.SetMinThickness(mm(0.2))
     z.SetAssignedPriority(prio)
-    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THT_THERMAL)    # SMD pads solid, wire pads with reliefs
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)        # reliefs, except SOLID_PADS
     z.SetThermalReliefGap(mm(0.25))
     z.SetThermalReliefSpokeWidth(mm(0.3))
     board.Add(z)
@@ -373,6 +396,7 @@ def main():
     setup(board)
     pts = add_outline(board)
     nets = place(board)
+    set_reliefs(board)
     add_mouse_bites(board)
     for t, x, y, s in SILK:
         tx = pcbnew.PCB_TEXT(board)

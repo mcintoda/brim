@@ -35,7 +35,7 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | PCB thickness | **1.0 mm** | Height budget inside the base |
 | Surface finish | **ENIG** | Flat pads for the QFN, the LGA sensor and the module |
 | Via covering | Tented (default) | |
-| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 65 of the 116 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
+| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 69 of the 119 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
@@ -51,8 +51,8 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."
 - Assemble **top side**, quantity 2 (or 3). Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
-- **BOM check:** every line carries its JLC part number, and all 32 were in stock on 2026-12-21. The scarcest are the ESP32
-  module (2,673) and the inductor (2,994).
+- **BOM check:** every line carries its JLC part number, and all 33 were in stock on 2026-12-22. The scarcest are the ESP32
+  module (2,665) and the inductor (2,980).
 - **Placement preview: check pin 1 of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the known corrections from the JLC rotation database:
   U3 RT9080 (TSOT-23) +180°, J3 USB-C +180°. The rest have no database entry, so compare
@@ -69,6 +69,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | J3 USB-C | mouth at the board edge (keyed shell) | outline |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
+  D2 and D3 (next to the USB-C) work either way round. If C2987697 is out of stock, C48260 is the same part from TI.
   **D1:** the footprint was checked against the XL-1615RGBC-RF datasheet (outline, page 8): pin 1 R top-left,
   pin 2 common anode bottom-left, pin 3 G top-right, pin 4 B bottom-right, pads as the recommended pattern.
   In the preview, JLC's pin-1 dot should sit on the top-left pad, next to the silk dot.

@@ -49,7 +49,7 @@ double dist(const Shape &s, P a, P b) {
     else for (size_t i = 0; i < (s.closed ? n : n - 1); i++) m = min(m, dss(a, b, s.v[i], s.v[(i + 1) % n]));
     return m - s.r;
 }
-struct Term { string name; int net, mask; bool rect, via; P c; double w, h; Shape s; };
+struct Term { bool loose = false; string name; int net, mask; bool rect, via; P c; double w, h; Shape s; };
 struct Trk { int net, lay; P a, b; double w; };
 struct Fix { int net, mask; double clr; Shape s; bool stubs = false; };        // everything that never moves
 vector<Term> T; vector<Trk> K; vector<Fix> F; vector<string> netname;
@@ -78,7 +78,7 @@ Fixed &fixedMap(int lay, double w, double margin) {
         }
     };
     for (auto &f : F) if (f.mask >> lay & 1) put(f.s, f.clr, f.net);
-    for (auto &t : T) if (!t.via && t.mask >> lay & 1) put(t.s, CLR, t.net);
+    for (auto &t : T) if (!t.via && !t.loose && t.mask >> lay & 1) put(t.s, CLR, t.net);
     return m;
 }
 
@@ -100,7 +100,7 @@ struct Router {
             base[j * W + i] = (a && a != net ? 1 : 0) | (b && b != net ? 2 : 0);
         }
         for (int q = 0; q < (int)T.size(); q++) if (T[q].mask >> lay & 1) {
-            if (T[q].net != net) { if (T[q].via) ras(base, T[q].s, CLR); }
+            if (T[q].net != net) { if (T[q].via || T[q].loose) ras(base, T[q].s, CLR); }
             else if (find(t.begin(), t.end(), q) == t.end()) ras(base, T[q].s, own, false);
         }
         for (auto &k : o) if (k.lay == lay) ras(base, cap(k), k.net == net ? own : CLR, k.net != net, k.net != net && push);
@@ -285,7 +285,7 @@ int main(int argc, char **argv) {
     while (getline(cin, line)) {
         stringstream s(line); string k, n; s >> k;
         if (k == "PAD") {                                  // name net mask kind cx cy w h r
-            Term t; string kind; double r; s >> t.name >> n >> t.mask >> kind >> t.c.x >> t.c.y >> t.w >> t.h >> r; t.net = nid(n); t.via = false; t.rect = kind != "round";
+            Term t; string kind; double r; s >> t.name >> n >> t.mask >> kind >> t.c.x >> t.c.y >> t.w >> t.h >> r; t.net = nid(n); t.via = false; t.loose = (t.name[0] == 'R' || t.name[0] == 'C') && isdigit(t.name[1]); t.rect = kind != "round";
             if (kind == "round") t.s.v = {t.c}, t.s.r = t.w / 2;
             else { double a = t.w / 2 - r, b = t.h / 2 - r; t.s.r = r; if (a < 1e-6 && b < 1e-6) t.s.v = {t.c}; else { t.s.v = {t.c + P{-a, -b}, t.c + P{a, -b}, t.c + P{a, b}, t.c + P{-a, b}}; t.s.closed = true; } }
             T.push_back(t);
@@ -319,7 +319,7 @@ int main(int argc, char **argv) {
     vector<int> ord(C.size()); for (size_t i = 0; i < ord.size(); i++) ord[i] = i;
     auto L = [](const vector<Trk> &v) { double s = 0; for (auto &k : v) s += len(k.b - k.a); return s; };
     sort(ord.begin(), ord.end(), [&](int a, int b) { return L(C[a].old) < L(C[b].old); });
-    vector<double> cost(C.size(), 1e6);
+    vector<double> cost(C.size(), 1e6); map<string, P> moves;
     struct Res { bool ok = false; vector<Trk> v; double c = 1e9; };
     auto jogs = [&](const vector<Trk> &v) {
         int n = 0;
@@ -334,14 +334,14 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < C.size(); i++) if ((int)i != ci) for (auto &k : now[i]) others.push_back(k);
         for (double w : {0.5, 0.4, 0.3, 0.25, 0.2}) {
             if (w > c.wmax + EPS || (w < c.wmin - EPS && w > 0.2 + EPS)) continue;
-            for (int att = 0; att < 4; att++) for (double corner : {0.12, 0.9}) {      // a jog often goes away with other pad exits
-                if (corner > 0.5 && (!best.ok || !jogs(best.v))) { if (att && (best.ok || limit < 1e8)) return best; continue; }
-                Router r0(c.net, c.lay, w, others, c.terms, att < 2 ? 0.013 : 0, att < 1 ? 16 : att < 3 ? 6 : 2, 2 + 0.5 * att, att < 3 ? OWN : 0.02, push);
+            for (int att = -1; att < 4; att++) for (double corner : {0.12, 0.9}) {      // a jog often goes away with other pad exits
+                if (corner > 0.5 && (!best.ok || !jogs(best.v))) { if (att > 0 && (best.ok || limit < 1e8)) return best; continue; }
+                Router r0(c.net, c.lay, w, others, c.terms, att < 2 ? 0.013 : 0, att < 0 ? 26 : att < 1 ? 16 : att < 3 ? 6 : 2, 2 + 0.5 * max(0, att), att < 3 ? OWN : 0.02, push);
                 int nt = c.terms.size(), tries = nt > 4 ? 3 : nt; vector<Res> t(tries);
                 #pragma omp parallel for schedule(dynamic)
-                for (int s = 0; s < tries; s++) { Router r = r0; r.limit = limit; r.corner = corner; if (r.route(s * nt / tries, 0.6)) { t[s].ok = true; t[s].v = r.tree; t[s].c = r.total + jogs(r.tree) + max(0, att - 1) + (c.wmax - w) * 5; } }
+                for (int s = 0; s < tries; s++) { Router r = r0; r.limit = limit; r.corner = corner; if (r.route(s * nt / tries, 0.6)) { t[s].ok = true; t[s].v = r.tree; t[s].c = r.total + 2 * jogs(r.tree) + max(0, att - 1) + (c.wmax - w) * 5; } }
                 for (auto &x : t) if (x.c < best.c - 1e-6) best = x;
-                if (corner > 0.5 && att) return best;
+                if (corner > 0.5 && att > 0) return best;
             }
         }
         return best;
@@ -408,8 +408,47 @@ int main(int argc, char **argv) {
             T[v].c = bestp; T[v].s.v = {bestp};
             if (bv.size()) { shifted++; for (size_t i = 0; i < cs.size(); i++) cur[cs[i]] = bv[i], cost[cs[i]] = bcst[i], state[cs[i]] = 1; }
         }
-        lap("vias"); cerr << "vias shifted " << shifted << "; pass " << pass + 1 << ": redrawn " << ok << ", stuck " << bad << ", neighbours moved aside for " << moved << "\n";
+        lap("vias"); int nudged = 0; auto began = chrono::steady_clock::now();
+        if (pass + 1 < passes) for (int ci : ord) if (state[ci] == 1 && jogs(cur[ci])) {       // a small part may move up to 0.4 mm
+            set<string> parts; for (int q : C[ci].terms) if (T[q].loose) parts.insert(T[q].name.substr(0, T[q].name.find('.')));
+            for (auto &part : parts) {
+                if (!jogs(cur[ci]) || chrono::steady_clock::now() - began > chrono::seconds(150)) break;
+                vector<int> mv, cs, stubs; double before = 0;
+                for (int q = 0; q < (int)T.size(); q++) if (!T[q].via && T[q].name.substr(0, T[q].name.find('.')) == part) mv.push_back(q);
+                for (size_t c = 0; c < C.size(); c++) {
+                    bool on = false; int via = -1; for (int q : C[c].terms) { if (find(mv.begin(), mv.end(), q) != mv.end()) on = true; if (T[q].via) via = q; }
+                    if (!on || state[c] == 2) continue;
+                    if (netname[C[c].net] == "GND" && C[c].terms.size() == 2 && via >= 0) stubs.push_back(c), mv.push_back(via); else cs.push_back(c), before += cost[c];
+                }
+                if (any_of(cs.begin(), cs.end(), [&](int c) { return !state[c] || C[c].terms.size() > 11; })) continue;
+                auto shift = [&](P d) { for (int q : mv) { T[q].c = T[q].c + d; for (P &p : T[q].s.v) p = p + d; } };
+                P bestd{0, 0}; vector<vector<Trk>> bcur; vector<double> bcost;
+                for (double k : {0.15, 0.3}) for (int dir = 0; dir < 8; dir++) {
+                    P d{DX[dir] * k, DY[dir] * k}; if (len(d) > 0.45) continue;
+                    shift(d); bool ok = true; auto now = cur;
+                    for (int c : stubs) for (auto &t : now[c]) t.a = t.a + d, t.b = t.b + d;
+                    auto d2 = [&](const Shape &x, const Shape &y) {       // gap between two outlines
+                        double g = 1e9; size_t n = x.v.size(); for (size_t i = 0; i < max<size_t>(1, x.closed ? n : n - 1); i++) g = min(g, dist(y, x.v[i], x.v[(i + 1) % n])); return g - x.r; };
+                    for (int q : mv) {
+                        for (auto &f : F) if (ok && f.mask & T[q].mask && f.net != T[q].net && d2(T[q].s, f.s) < f.clr + 0.01) ok = false;
+                        for (int o = 0; ok && o < (int)T.size(); o++) if (find(mv.begin(), mv.end(), o) == mv.end() && T[o].mask & T[q].mask) {
+                            double g = d2(T[q].s, T[o].s); bool vv = T[o].via || T[q].via;
+                            if (g < (T[o].via && T[q].via ? 0.2 : vv ? (T[o].net == T[q].net ? 0.05 : CLR + 0.01) : 0.3)) ok = false;
+                        }
+                        for (size_t c = 0; ok && c < C.size(); c++) if (find(cs.begin(), cs.end(), (int)c) == cs.end())
+                            for (auto &t : now[c]) if (t.net != T[q].net && T[q].mask >> t.lay & 1 && dist(T[q].s, t.a, t.b) < CLR + 0.005 + t.w / 2) { ok = false; break; }
+                    }
+                    double sum = 0; vector<double> cc;
+                    if (ok) for (int c : cs) { Res x = draw(c, now, false, before - 0.3 - sum); if (!x.ok) { sum = 1e9; break; } now[c] = x.v; cc.push_back(x.c); sum += x.c; }
+                    if (ok && sum < before - 0.3) { before = sum; bestd = d; bcur = now; bcost = cc; }
+                    shift(d * -1);
+                }
+                if (bcur.size()) { shift(bestd); cur = bcur; for (size_t i = 0; i < cs.size(); i++) cost[cs[i]] = bcost[i]; moves[part] = moves.count(part) ? moves[part] + bestd : bestd; nudged++; }
+            }
+        }
+        lap("parts"); cerr << "parts nudged " << nudged << ", vias shifted " << shifted << "; pass " << pass + 1 << ": redrawn " << ok << ", stuck " << bad << ", neighbours moved aside for " << moved << "\n";
     }
+    for (auto &m : moves) printf("PART %s %.6f %.6f\n", m.first.c_str(), m.second.x, m.second.y);
     for (auto &t : T) if (t.via) printf("%s %.6f %.6f\n", t.name.c_str(), t.c.x, t.c.y);
     for (size_t i = 0; i < C.size(); i++) {
         if (state[i] == 0) { cerr << "KEPT " << netname[C[i].net] << " layer " << C[i].lay << ":"; for (int q : C[i].terms) cerr << " " << T[q].name; cerr << "\n"; }
