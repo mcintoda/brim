@@ -21,6 +21,7 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
+#include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -60,6 +61,7 @@ static const char *TAG = "squeeze";
 #define SENT_FLASH_MS    400    /* pattern mode: own colour blinks twice when a pattern is sent */
 #define MIN_SENT_LEVEL   0.25f  /* a squeeze is sent at least this strong */
 #define GENTLE_MIN_S     0.12f  /* ...and if it lasted this long (shorter: a tremor blip) */
+#define USB_EMPTY_MS     60000  /* battery empty with USB plugged in: stay awake this long */
 #define PARTNER_LOST_MS  3000   /* no heartbeat for this long = partner asleep / out of range */
 #define REMOTE_STALE_MS  250    /* no LEVEL frame for this long = partner let go (link loss safety) */
 #define INVITE_MS        60000  /* woken by the partner: glow its colour for up to a minute */
@@ -97,7 +99,7 @@ static void light_sleep_ms(uint32_t ms)
 
 static bool battery_empty(void)
 {
-    return power_vbat_mv() < BATT_EMPTY_MV && !power_charging() && !power_usb();
+    return power_vbat_mv() < BATT_EMPTY_MV && !power_charging();   /* USB neither powers nor charges the unit */
 }
 
 static void empty_battery_sleep(void)
@@ -540,7 +542,8 @@ static void session(woke_t woke, bool sensor_ok)
             }
             return;
         }
-        if (batt.empty && !charging && !on_usb)
+        /* A USB cable left in must not run the battery flat; one minute is enough to start a flash. */
+        if (batt.empty && !charging && (!on_usb || now - t0 > USB_EMPTY_MS))
             empty_battery_sleep();
 
         vTaskDelayUntil(&wake_tick, pdMS_TO_TICKS(TICK_MS));
@@ -575,6 +578,10 @@ static void selftest(bool sensor_ok)
         vTaskDelay(pdMS_TO_TICKS(400));
     }
     led_rgb(0, 0);
+    if (vb < BATT_NO_SERVO_MV) {
+        ESP_LOGE(T, "SELF-TEST FAILED: battery too low for the servo test. USB does not charge it: use a Qi pad");
+        return;
+    }
     ESP_LOGI(T, "servo: rest -> full swell -> rest (watch the plates move 3 mm and back; no buzzing at the ends)");
     for (int i = 0; i <= 40; i++) {
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
@@ -605,10 +612,11 @@ void app_main(void)
 
     woke_t woke = WOKE_POWER_ON;
     if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {   /* only after a flat-battery deep sleep */
-        if (battery_empty())
+        /* without load a flat cell reads higher: stay off until it is really charged, or on a Qi pad */
+        if (power_vbat_mv() < BATT_NO_SERVO_MV && !power_charging())
             empty_battery_sleep();
         woke = doze(sensor_ok);
-    } else if (power_usb()) {
+    } else if (power_usb() && esp_reset_reason() != ESP_RST_BROWNOUT) {   /* a weak battery: do not load it again */
         selftest(sensor_ok);
     }
     radio_start();

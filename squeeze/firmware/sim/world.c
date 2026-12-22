@@ -145,7 +145,7 @@ static void account(unit_t *u, double ang_speed)
     if (dt_h > 0) {
         double i = current_ma(u, ang_speed);
         u->mah += i * dt_h;
-        if (!u->charging && !u->usb)
+        if (!u->charging)      /* USB powers nothing on this board: the battery drains */
             u->soc -= i * dt_h / 400.0;
         if (u->soc < 0) u->soc = 0;
     }
@@ -281,7 +281,7 @@ static void physics_step(void)
         if (u->usb_at > 0 && now / 1e6 >= u->usb_at) u->usb = 1;
         u->i_ma = current_ma(u, (u->angle - prev) / dt);
         /* cell + protection board + wires sag under load; the ADC sees it through 500k x 100 nF (50 ms) */
-        double v = soc_to_v(u->soc) - (u->usb || u->charging ? 0 : BATT_R * u->i_ma / 1000);
+        double v = soc_to_v(u->soc) - (u->charging ? 0 : BATT_R * u->i_ma / 1000);
         u->v_adc += (v - u->v_adc) * (u->v_adc == 0 ? 1 : dt / 0.05);
         account(u, (u->angle - prev) / dt);
         people(k);

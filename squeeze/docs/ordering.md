@@ -136,7 +136,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.
 5. **Antenna:** click the U.FL onto the module.
-6. **Flash** (USB-C, battery fitted):
+6. **Flash** (USB-C). Connect the battery first, then USB. USB does not charge it: if the battery is low, use a Qi pad first:
    ```
    cd squeeze/firmware
    . ~/esp/esp-idf/export.sh

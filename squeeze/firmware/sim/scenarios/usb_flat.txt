@@ -1,0 +1,9 @@
+# B6 USB cable left in a unit with an almost flat battery (USB does not power or charge it); B: normal battery, same cable
+duration 150
+A start 0
+A usb 1
+A battery 0.012
+A held 1e9 1e9
+B start 0.3
+B usb_at 100
+B held 1e9 1e9

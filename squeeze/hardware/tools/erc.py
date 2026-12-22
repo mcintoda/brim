@@ -60,10 +60,12 @@ check("USB-C CC1/CC2 5.1k to GND (C-to-C cables give VBUS)", bool(pull("CC1", "G
       f"{pull('CC1', 'GND')} {pull('CC2', 'GND')}")
 
 # 3. levels at GPIO / ADC pins
-vb = 5.25 * ohms("R15") / (ohms("R14") + ohms("R15"))
-vb_lo = 4.75 * ohms("R15") / (ohms("R14") + ohms("R15"))
+vb = 5.5 * ohms("R15") / (ohms("R14") + ohms("R15"))
+vb_lo = 4.4 * ohms("R15") / (ohms("R14") + ohms("R15"))
 check("VBUS sense below 3.6 V abs max and above VIH (2.48 V)", vb < 3.6 and vb_lo > 2.48,
-      f"{vb_lo:.2f}-{vb:.2f} V for VBUS 4.75-5.25 V")
+      f"{vb_lo:.2f}-{vb:.2f} V for VBUS 4.4-5.5 V (every USB port and cable)")
+check("USB hot plug: VBUS reaches only a resistor (no inrush, nothing to overshoot)", {r for r, _ in NETS["VBUS"]} == {"J3", "R14"},
+      f"plug current {5.5 / (ohms('R14') + ohms('R15')) * 1e6:.0f} uA; into an unpowered board at most {5.5 / ohms('R14') * 1e6:.0f} uA")
 vbat_adc = 4.2 * ohms("R5") / (ohms("R4") + ohms("R5"))
 check("battery sense inside the 12 dB ADC range (<= 2.5 V)", vbat_adc <= 2.5, f"4.2 V -> {vbat_adc:.2f} V")
 check("battery divider standby current", True, f"{4.0 / (ohms('R4') + ohms('R5')) * 1e6:.1f} uA")

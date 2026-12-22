@@ -194,6 +194,7 @@ model (`python3 experiments.py --only robust`), run against the previous firmwar
 | **R1** child's battery at 7.5 %, 20 squeezes | One reading under servo load looked empty: deep sleep after 1.3 s, **2/20 felt** | Three settled readings needed (`batt.c`): **20/20 felt** |
 | **R2** 35 N grip while the plates are out, 5 times | Servo overloaded for up to **1.2 s**, 6.0 s in total | Plates give way: at most **0.1 s**, 0.5 s in total. The grip is still sent (5/5) |
 | **R3** leaking skin (pressure decay time) | not modelled | 12/12 felt even at 0.2 s, but lengths are then wrong by 335 ms. From 0.5 s up the error is 17–70 ms |
+| **B6** USB cable left in with a flat battery | Stayed on until the battery was drained (the simulator had wrongly assumed that USB powers the unit) | Off after about a minute, stays off until charged; no servo in the self-test |
 | **R4** USB plugged in while dozing | Never wakes, so the port may not answer for flashing | Awake after 0.1 s |
 
 The earlier runs were repeated in both modes: every squeeze that arrived before still does, and the battery estimate is

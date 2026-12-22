@@ -261,6 +261,11 @@ charger state, reads the pressure (70–110 kPa expected), shows the LED red, gr
 from rest to full and back (section 9). While USB is attached the unit never dozes, and plugging
 USB in wakes a dozing unit, so it can be flashed.
 
+**USB hot plug.** The cable can go in or out at any time: USB voltage reaches only a 56 k resistor (35 uA, no capacitor, so no
+inrush), and the data lines have static protectors. USB neither powers nor charges the unit. With an empty battery it
+switches off after one minute even if USB is plugged in, and stays off until it is charged on a Qi pad. The self-test skips the servo when
+the battery is low, and does not run again after a brownout.
+
 **Battery.** Below 3.5 V: a red blink, and the flag goes to the partner, which blinks red briefly every 4 s.
 Below 3.4 V: plates off, LED only. Below 3.3 V: deep sleep 60 s at a time without the radio, until it is on a charger.
 Each step needs three low readings in a row, taken 0.4 s or more after the servo stops, so the dip from a servo push

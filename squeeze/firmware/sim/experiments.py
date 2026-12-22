@@ -142,6 +142,13 @@ def exp_bringup(outdir, R):
         "servo_powered": len(kinds(ev, "A", "servo_power")),
         "led": led_summary(ev, "A", 0, 20),
     }
+    ev, log, _ = run(scenario("usb_flat"), "usb_flat", outdir)
+    naps = [float(r[0]) if isinstance(r, (list, tuple)) else float(r) for r in kinds(ev, "A", "sleep")]
+    R["B6_usb_flat_battery"] = {
+        "PASS: off within 90 s although USB is in, and stays off": bool(naps) and naps[0] < 90 and log.count(" A I (squeeze) awake") == 1,
+        "PASS: no servo in the self-test": not any(r[1] == "A" and r[2] == "servo_power" and r[3] == "1" for r in ev),
+        "PASS: plugging in wakes a dozing unit within 0.2 s": any(100 <= float(l.split()[0]) < 100.2 for l in log.splitlines() if "USB plugged in)" in l),
+    }
     ev, log, _ = run(scenario("bringup_nosensor"), "bringup_nosensor", outdir)
     R["B2_no_sensor"] = {
         "errors": [l.strip() for l in log.splitlines() if " A E " in l][:5],
