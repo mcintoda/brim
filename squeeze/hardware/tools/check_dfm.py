@@ -199,11 +199,12 @@ got = {k: next(v for n, v in hits.items() if n.endswith(f"-{k}.drl")) for k in e
 check("drill files are up to date (hole count matches the board)", got == exp, f"plated {got['PTH']}/{exp['PTH']}, unplated {got['NPTH']}/{exp['NPTH']}")
 bom = list(csv.DictReader(open(os.path.join(HW, "fab", "bom_jlc.csv"))))
 cpl = list(csv.DictReader(open(os.path.join(HW, "fab", "cpl_jlc.csv"))))
+empty = [f.GetReference() for f in fps if f.GetAttributes() & pcbnew.FP_EXCLUDE_FROM_BOM and not f.GetReference().startswith("TP")]
 br = sorted(r for x in bom for r in x["Designator"].split(","))
 pos = {f.GetReference(): f.GetPosition() for f in b.GetFootprints()}
 off = [c["Designator"] for c in cpl if abs(float(c["Mid X"][:-2]) - pos[c["Designator"]].x / MM) > 0.01 or abs(-float(c["Mid Y"][:-2]) - pos[c["Designator"]].y / MM) > 0.01]
-check("BOM, placement file and board list the same parts", br == sorted(c["Designator"] for c in cpl) == sorted(f.GetReference() for f in fps if not f.GetReference().startswith("TP")) and not off,
-      f"{len(br)} parts {' '.join(off)}")
+check("BOM, placement file and board list the same parts", br == sorted(c["Designator"] for c in cpl) == sorted(f.GetReference() for f in fps if not f.GetReference().startswith("TP") and f.GetReference() not in empty) and not off,
+      f"{len(br)} parts, left empty: {' '.join(empty) or 'none'} {' '.join(off)}")
 nol = [x["Designator"] for x in bom if not x["LCSC Part #"]]
 check("every BOM line has a JLC part number", not nol, " ".join(nol) or f"{len(bom)} lines")
 

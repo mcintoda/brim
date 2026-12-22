@@ -33,7 +33,7 @@ for p in sorted(PT.PARTS, key=lambda p: key(p["ref"])):
     if len(pin_txt) > 160:
         pin_txt = pin_txt[:157] + "…"
     part = f'{p["value"]} {p["rating"]}'.strip()
-    hand = "" if p["placed"] else " *(hand)*"
+    hand = "" if p["placed"] else (" *(not fitted)*" if "LEAVE EMPTY" in p["note"] else " *(hand)*")
     lines.append(f'| {p["ref"]} | {part}{hand} | {p["lcsc"]} | {pin_txt} | {p["note"]} |')
 lines += ["", "## Nets", "", "| Net | Connects |", "|---|---|"]
 for n, members in sorted(PT.nets().items()):

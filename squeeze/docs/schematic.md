@@ -26,7 +26,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C16 | 10uF 10V X5R 0603 | C19702 | 1: VBAT; 2: GND |  |
 | C17 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
 | C18 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
-| C19 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
+| C19 | 22uF 10V X5R 0805 *(not fitted)* | C45783 | 1: +5V; 2: GND | LEAVE EMPTY. TI's 5 V design has 2 x 22 uF; above 40 uF it recommends a feedforward capacitor, which this board lacks |
 | C21 | 10uF 25V X5R 0805 | C15850 | 1: RECT; 2: GND |  |
 | C22 | 100nF 16V X7R 0402 | C1525 | 1: VBAT; 2: GND |  |
 | C23 | 10nF 50V X7R 0402 | C15195 | 1: COIL_A; 2: AC1 |  |

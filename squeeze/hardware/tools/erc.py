@@ -95,9 +95,12 @@ check("RT9080 rail at the firmware cut-off (Wi-Fi burst)", rail >= 3.0,
       f"servo stops at {_mv['BATT_NO_SERVO_MV'] / 1000:.2f} V, so the boost never loads the cell below that")
 
 # 5. decoupling
-for net, need in (("+3V3", 3), ("VBAT", 3), ("+5V", 3), ("RECT", 2)):
+for net, need in (("+3V3", 3), ("VBAT", 3), ("RECT", 2)):
     c = caps_on(net)
     check(f"decoupling on {net}", len(c) >= need, f"{len(c)} caps: {', '.join(c)}")
+
+fitted = [p["ref"] for p in PT.PARTS if p["placed"] and "+5V" in p["nets"].values() and p["ref"][0] == "C"]
+check("TPS61023 output capacitors as in TI's 5 V design", len(fitted) == 2, f"{' + '.join(fitted)}: 2 x 22 uF (3 would need a feedforward capacitor)")
 
 # 6. LED currents (common anode on VBAT, GPIO sinks), over the battery range
 for ref, col, vf in (("R16", "red", 2.0), ("R17", "green", 3.0), ("R18", "blue", 3.0)):
