@@ -46,7 +46,6 @@ routes it as one board.
 files): all pass. Run it with `--stock` just before ordering: it asks JLC for the live stock of every line in the BOM.
 
 **PCB Assembly** (switch it on in the same order):
-- C19 stays empty on purpose: it is not in the BOM.
 - Choose **Standard PCBA**, not Economic: Economic does not offer this board's 1.0 mm thickness with ENIG.
 - The board is 43 × 38 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
   JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."

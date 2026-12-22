@@ -1,5 +1,4 @@
 Designator,What,Notes
-C19,22uF,"LEAVE EMPTY. TI's 5 V design has 2 x 22 uF; above 40 uF it recommends a feedforward capacitor, which this board lacks"
 J1,Battery 503030,"1S LiPo ~400 mAh with protection PCM: red to 1 (VBAT), black to 2"
 J2,Servo MG90S,"metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3"
 J4,LED wires,4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V

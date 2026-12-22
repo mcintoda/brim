@@ -26,7 +26,6 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C16 | 10uF 10V X5R 0603 | C19702 | 1: VBAT; 2: GND |  |
 | C17 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
 | C18 | 22uF 10V X5R 0805 | C45783 | 1: +5V; 2: GND |  |
-| C19 | 22uF 10V X5R 0805 *(not fitted)* | C45783 | 1: +5V; 2: GND | LEAVE EMPTY. TI's 5 V design has 2 x 22 uF; above 40 uF it recommends a feedforward capacitor, which this board lacks |
 | C21 | 10uF 25V X5R 0805 | C15850 | 1: RECT; 2: GND |  |
 | C22 | 100nF 16V X7R 0402 | C1525 | 1: VCHG; 2: GND |  |
 | C23 | 10nF 50V X7R 0402 | C15195 | 1: COIL_A; 2: AC1 |  |
@@ -87,7 +86,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | Net | Connects |
 |---|---|
 | +3V3 | C15.1 C25.1 C26.1 C30.1 C31.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.5 U4.1 U4.6 U4.10 U6.6 |
-| +5V | C17.1 C18.1 C19.1 J2.1 R8.1 TP6.1 U5.6 |
+| +5V | C17.1 C18.1 J2.1 R8.1 TP6.1 U5.6 |
 | AC1 | C1.2 C2.2 C3.2 C4.1 C5.1 C7.1 C9.1 C23.2 U2.2 |
 | AC2 | C4.2 C6.1 C8.1 C10.1 L1.2 U2.19 |
 | BOOT | TP1.1 U1.23 |
@@ -104,7 +103,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | EN | C32.1 R30.2 U1.8 |
 | FB | R8.2 R9.1 U5.1 |
 | FOD | R1.2 R2.1 U2.14 |
-| GND | C11.2 C12.2 C13.2 C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C21.2 C22.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 J1.2 J2.2 J3.A1 J3.A12 J3.B1 J3.B12 J3.S1 R2.2 R3.2 R5.2 R9.2 R10.2 R12.2 R13.2 R15.2 TH1.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U2.1 U2.9 U2.11 U2.20 U2.21 U3.2 U4.3 U4.5 U4.7 U4.8 U4.9 U5.4 U6.1 U6.2 U6.7 |
+| GND | C11.2 C12.2 C13.2 C14.2 C15.2 C16.2 C17.2 C18.2 C21.2 C22.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 J1.2 J2.2 J3.A1 J3.A12 J3.B1 J3.B12 J3.S1 R2.2 R3.2 R5.2 R9.2 R10.2 R12.2 R13.2 R15.2 TH1.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U2.1 U2.9 U2.11 U2.20 U2.21 U3.2 U4.3 U4.5 U4.7 U4.8 U4.9 U5.4 U6.1 U6.2 U6.7 |
 | ILIM | R1.1 U2.12 |
 | IO2 | R31.2 U1.5 |
 | LED_B | R18.1 U1.19 |

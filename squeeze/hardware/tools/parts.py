@@ -144,8 +144,6 @@ P("L2", "Inductor_SMD:L_Changjiang_FNR4030S", "1uH", {"1": "VBAT", "2": "SW"}, l
 C("C16", "10uF", "VBAT", GND, fp=C0603, rating="10V X5R 0603")
 C("C17", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
 C("C18", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
-P("C19", C0805, "22uF", {"1": "+5V", "2": GND}, rating="10V X5R 0805", placed=False,
-  note="LEAVE EMPTY. TI's 5 V design has 2 x 22 uF; above 40 uF it recommends a feedforward capacitor, which this board lacks")
 R("R8", "732k", "+5V", "FB", note="VOUT = 0.595 V x (1 + 732k/100k) = 4.95 V (TPS61023 datasheet eq. 4)")
 R("R9", "100k", "FB", GND)
 R("R10", "2.2k", "SERVO_EN", GND, note="servo supply off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
