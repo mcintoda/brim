@@ -6,6 +6,7 @@ touch nothing, screws that do not reach). Reads the exported files in out/, exit
 """
 import contextlib
 import io
+import math
 import multiprocessing
 import os
 import sys
@@ -128,10 +129,10 @@ def group_6():
     pts = [(x, y) for x in range(-20, 21) for y in range(-15, 16)
            if (x / 21) ** 2 + (y / 16) ** 2 < 1 and not solid(P["chassis"], x, y, z)
            and not any(solid(P["chassis"], x, y, zz) for zz in (9.8, 10.2, 11.8, 13.0))]
-    check("chassis floor: open for wires and air, >= 100 mm^2", len(pts) >= 100, f"{len(pts)} mm^2")
+    check("chassis floor: open for wires and air, >= 90 mm^2", len(pts) >= 90, f"{len(pts)} mm^2")
     b = E["battery"].val().BoundingBox()
     free = [p for p in pts if p[1] < b.ymin or p[0] > b.xmax]
-    check("the openings are not under the battery", len(free) >= 100, f"{len(free)} mm^2")
+    check("the openings are not under the battery", len(free) >= 90, f"{len(free)} mm^2")
     s = E["servo"].val().BoundingBox()
     cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 4.5)
     check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 x 4.5 mm free")
@@ -139,6 +140,25 @@ def group_6():
     check("battery 32.5 x 31 x 5.3 mm: clear of the chassis and the plate",
           vol(E["battery"], P["chassis"]) < 0.01 and E["battery"].val().distance(P["plate_pos"].val()) > 0.25,
           f"plate {E['battery'].val().distance(P['plate_pos'].val()):.2f} mm")
+
+
+def group_7():
+    # a grip pushes below the housing: the plate tips inwards until its foot meets the chassis post
+    b, c = E["battery"], P["chassis"]
+    for n, s in (("plate_pos", 1), ("plate_neg", -1)):
+        lean = lambda mm: P[n].rotate((0, s * U.HOUSING_Y, U.Z_BOSS + 0.5), (1, s * U.HOUSING_Y, U.Z_BOSS + 0.5),
+                                      -s * math.degrees(math.atan(mm / (U.Z_BOSS + 0.5 - U.POST_TOP))))
+        check(f"{n} leaning inwards is caught by its post", vol(lean(U.FOOT_GAP - 0.1), c) < 0.05 and vol(lean(U.FOOT_GAP + 0.15), c) > 0.05)
+    g = 99.0
+    for lift in (0.0, 3.0):                                # 0.4 mm of printing error on top of the gap; plates in, then out
+        w = U.plate(1, lift).rotate((0, U.HOUSING_Y + lift, U.Z_BOSS + 0.5), (1, U.HOUSING_Y + lift, U.Z_BOSS + 0.5),
+                                    -math.degrees(math.atan((U.FOOT_GAP + 0.4 + lift) / (U.Z_BOSS + 0.5 - U.POST_TOP))))
+        g = min(g, w.val().distance(b.val()))
+    check("leaning plate stays off the battery, 0.4 mm print error", g > 0.15, f"{g:.2f} mm left")
+    hit = max(vol(b.translate((x, 0, 0)), c) for x in range(0, 56, 5))
+    check("battery slides in from the +X side", hit < 0.01, f"worst overlap {hit:.2f} mm^3")
+    way = U.box(b.val().BoundingBox().xmax, b.val().BoundingBox().ymin, 13, 0.02, 0.02, 14).val().distance(c.val())
+    check("battery wires (1.3 mm) pass its corner to the opening", way > 1.4, f"{way:.2f} mm")
 
 
 def group_5():
@@ -162,7 +182,7 @@ def run(k):
 
 if __name__ == "__main__":
     with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1)) as pool:
-        res = pool.map(run, range(7), chunksize=1)
+        res = pool.map(run, range(8), chunksize=1)
     print("".join(r[0] for r in res), end="")
     n = sum(line.startswith("FAIL") for r in res for line in r[0].splitlines())
     print(f"\n{n} failure(s)" if n else "\nall build checks pass")

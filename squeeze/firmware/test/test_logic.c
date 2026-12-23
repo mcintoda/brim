@@ -113,22 +113,22 @@ static void test_grip(void)
 static shaper_cfg_t shaper_cfg(void)
 {
     return (shaper_cfg_t){ .rest_deg = 45, .full_deg = 135, .slew_dps = 600, .max_hold_s = 4, .hold_level = 0.4f,
-                           .on_level = 0.03f, .cam_a_mm = 8, .cam_b_mm = 5 };
+                           .on_level = 0.03f, .cam_a_mm = 9, .cam_b_mm = 6 };
 }
 
 static void test_shaper(void)
 {
     /* Cam inverse: endpoints, monotonic, and the forward lift matches. */
-    NEAR(shaper_cam_inverse(0, 8, 5), 0, 1e-6f);
-    NEAR(shaper_cam_inverse(1, 8, 5), 1, 1e-5f);
+    NEAR(shaper_cam_inverse(0, 9, 6), 0, 1e-6f);
+    NEAR(shaper_cam_inverse(1, 9, 6), 1, 1e-5f);
     float prev = -1;
     for (int i = 0; i <= 100; i++) {
-        float x = i / 100.0f, f = shaper_cam_inverse(x, 8, 5);
+        float x = i / 100.0f, f = shaper_cam_inverse(x, 9, 6);
         CHECK(f > prev);
         prev = f;
         float t = f * (float)M_PI_2;
-        float h = sqrtf(25 * cosf(t) * cosf(t) + 64 * sinf(t) * sinf(t));
-        NEAR((h - 5) / 3, x, 1e-4f);
+        float h = sqrtf(36 * cosf(t) * cosf(t) + 81 * sinf(t) * sinf(t));
+        NEAR((h - 6) / 3, x, 1e-4f);
     }
     NEAR(shaper_cam_inverse(0.3f, 0, 0), 0.3f, 1e-6f); /* off */
 
@@ -173,7 +173,7 @@ static void test_shaper(void)
     for (int i = 0; i < 30; i++)
         a = shaper_update(&s, 1.0f, DT);
     NEAR(a, -20, 0.01f);
-    NEAR(shaper_lift_mm(&s), sqrtf(25 * cosf(1.1345f) * cosf(1.1345f) + 64 * sinf(1.1345f) * sinf(1.1345f)) - 5, 0.02f);
+    NEAR(shaper_lift_mm(&s), sqrtf(36 * cosf(1.1345f) * cosf(1.1345f) + 81 * sinf(1.1345f) * sinf(1.1345f)) - 6, 0.02f);
 }
 
 static void test_turn(void)

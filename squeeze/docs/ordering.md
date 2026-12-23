@@ -86,7 +86,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `chassis.stl` | 2 | SLA resin (standard) | |
 | `plate_pos.stl` | 2 | SLA resin (standard) | Smooth surface: the bosses slide in the chassis tunnels |
 | `plate_neg.stl` | 2 | SLA resin (standard) | |
-| `cam.stl` | 2 | SLA resin (standard, or a tough resin if offered) | Has the pocket for the servo horn |
+| `cam.stl` | 2 | **Tough resin** if offered, else standard | The most loaded part. Has the pocket for the servo horn |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
 
@@ -132,7 +132,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 1. **Coil:** lay it ferrite side **up** on the base floor (glue dot). Put a 1.6 mm PORON pad over it. Feed its two leads
    up through the **COIL** holes of the board and solder.
 2. **First thread every wire through the chassis floor**, before soldering: battery, servo (plug cut off), LED and the antenna
-   cable go from above down through the large opening beside the tall column. They cannot be passed through later.
+   cable go from above down through the large opening beside the tall column (LED wires: the small opening at the front). They cannot be passed through later.
    **Battery** ([test it first](battery.md)): solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). Keep the wires under about 5 cm. If they must be longer, or the unit restarts when the servo moves, solder a 100 µF / 10 V capacitor across BAT + and BAT − (its + to BAT +). The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
 4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
@@ -157,10 +157,14 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Turn the cam a quarter by hand, slowly, so its long axis points front and back.
 8. **Mechanics:**
    - Slide the servo, with its cam, into the cradle from the battery side, its cable in the slot of the cradle wall. Fix it with a dot of hot glue.
+   - **Battery, before the plates:** slide it in from the side of the tall column, on its edge, between the servo and the low post,
+     with its wires towards that column. Fix it to the servo with **thin** double-sided tape (0.2 mm; foam is too thick): leave the
+     tape's liner on until the battery is in place, then pull it out. Never force or bend it.
    - Reconnect the battery: the servo returns to rest. Slide the plates' bosses into the tunnels and stretch the two
      10 mm O-rings across the pegs. The plates must sit on the housing, with the cam just free between them.
-   - Fix the battery to the servo's side with **thin** double-sided tape (0.2 mm; foam is too thick), lying on its side with
-     its wires towards the tall column. Stick the antenna to the outer face of the tall side column and
+   - Press the bottom of each plate inwards: its foot must touch the post on the floor, and **the plate must not touch the
+     battery** (about 1 mm of light between them). If it does, stop: don't use the unit.
+   - Stick the antenna to the outer face of the tall side column and
      the LED tab to the post (LED facing up).
 9. **Close:** put a 2 mm O-ring on each M2 × 12 screw. Lower the chassis until it stands on the base rim, and drive the two
    screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the base groove.

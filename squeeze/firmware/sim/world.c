@@ -119,7 +119,7 @@ static double soc_to_v(double s)
 static double lift_mm(double deg)
 {
     double t = fmin(fmax(deg - 45.0, 0), 90) * M_PI / 180;
-    return sqrt(25 * cos(t) * cos(t) + 64 * sin(t) * sin(t)) - 5;
+    return sqrt(36 * cos(t) * cos(t) + 81 * sin(t) * sin(t)) - 6;
 }
 
 static double current_ma(unit_t *u, double ang_speed)

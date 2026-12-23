@@ -248,8 +248,8 @@ static void session(woke_t woke, bool sensor_ok)
         .max_hold_s = 4,
         .hold_level = 0.4f,
         .on_level = 0.03f,
-        .cam_a_mm = 8, /* hardware/mech/squeeze_unit.py CAM_A / CAM_B */
-        .cam_b_mm = 5,
+        .cam_a_mm = 9, /* hardware/mech/squeeze_unit.py CAM_A / CAM_B */
+        .cam_b_mm = 6,
     };
     shaper_t shaper;
     shaper_init(&shaper, &sc);

@@ -37,7 +37,7 @@ R_FOOT = 3.0               # fillet where the side meets the flat base
 
 SKIN = 2.0                 # silicone wall
 GAP = 1.0                  # air gap between skin and plates at rest (the squeeze-sensing stroke)
-PLATE = 2.0                # plate shell
+PLATE = 2.4                # plate shell
 Z_SKIN = 5.0               # skin covers everything above this; the base is exposed below
 BASE_WALL = 1.8            # 1.0 left behind the bead groove (SLA minimum 0.8)
 BASE_TOP = 9.0
@@ -46,7 +46,7 @@ BEAD_Z = (6.5, 8.0)        # skin bead / base groove
 BEAD_D = 0.8               # bead depth
 
 # ---------------- mechanism ----------------
-CAM_A, CAM_B, CAM_T = 8.0, 5.0, 4.0        # cam semi-axes (lift 5 -> 8 = 3 mm per plate), thickness
+CAM_A, CAM_B, CAM_T = 9.0, 6.0, 4.0        # cam semi-axes (lift 6 -> 9 = 3 mm per plate), thickness
 SERVO = dict(w=22.8, d=12.2, h=22.7, tab_w=22.8,   # mounting tabs cut off: the cradle holds the body
              tab_t=2.5, tab_z=15.9,
              shaft_off=5.9, hump_r=5.9, hump_h=4.0, spline_r=2.4, spline_h=3.0)
@@ -62,15 +62,23 @@ ANT = (45.2, 7.2)                            # Linx ANT-2.4-FPC-LH100UF: outer f
 Z_ANT = (11.5, 57.5)
 SLIDE = 0.4                                  # play per side of the bosses in their tunnels (prints are +-0.2)
 SERVO_PLAY = 0.25                            # per end, servo in its cradle
-BOSS_W, BOSS_H = 9.7, 5.0                   # plate boss cross-section (x, z), cam runs in its middle
+BOSS_W, BOSS_H = 11.7, 5.0                  # plate boss cross-section (x, z), cam runs in its middle
 Z_BOSS = Z_CAM - 0.2
 PLATE_Z = (18.0, 58.0)                       # above 58 the dome is too narrow for a 28 mm plate
-PLATE_HALF_W = 14.0
+PLATE_HALF_W = 12.5
+PLATE_IN = 12.6                              # flat solid back below the housing (stiff), 1 mm clear of the battery
+HOUSING_W = 26.0                             # cam housing: 3.4 mm of wall beside the cam's bore
+STOP_X, STOP_W = 9.25, 4.5                   # plate stops: centre, width
+# lower stops: a grip pushes below the housing, so each plate would tip inwards at the bottom (the back one onto the
+# battery). A foot on the plate meets a post on the chassis floor. The posts stay below the servo, which slides in over
+# the back one; the battery slides in from the side
+POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.85, 14.4), 11.5, 15.7, 1.7
+FOOT_GAP, FOOT_HW, FOOT_Z0 = 0.15, 8.5, 13.4
 PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
 # openings in the chassis floor: x, y, width, depth. Everything above the floor (battery, servo, LED, antenna) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
-FLOOR_HOLES = [(12.1, -1.6, 8.2, 14.8), (-2.5, -11.4, 11.0, 4.2)]
+FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3), (-2.5, -9.7, 11.0, 3.4)]
 SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
 
 # ---------------- electronics (placeholders for fit) ----------------
@@ -80,12 +88,12 @@ Z_PCB = 3.5                                  # on a 1.4 mm foam pad over the coi
 PARTS_H = 3.3                                # tallest parts: USB-C 3.26, 1 uH inductor 3.0, module 2.4
 UFL = (-9.4 - 4.5, 2.6 + 5.0, 2.6)           # U.FL plug on the module (x, y in CAD frame, height above module)
 BATT = (32.5, 5.3, 31.0)                     # largest 503030 pack with its protection board, on its side (wires towards +X)
-Z_FLOOR = (10.0, 11.5)                       # chassis floor
+Z_FLOOR = (9.0, 11.5)                        # chassis floor
 SCREWS = [(-19.5, 0.0), (19.5, 0.0)]         # M2 from below through the base into the columns
 SCREW_L, SCREW_HEAD_D, SCREW_HEAD_H = 12.0, 4.0, 1.6   # M2 x 12 thread-forming, pan head
 SCREW_CLEAR_R, SCREW_PILOT_R, PILOT_TOP = 1.15, 0.85, 15.5
 SEAL_SEAT, SEAL_BORE_R, SEAL_H = 2.8, 2.2, 0.75        # counterbore; 2 x 1 mm O-ring under the head, squeezed to 0.75
-BOSS_TOP = 9.95                                        # 0.05 under the chassis floor: the rim takes the load
+BOSS_TOP = 9.95                                        # 0.05 under the chassis (pockets to z = 10): the rim takes the load
 BATT_POS = (0.0, 6.3 + BATT[1] / 2, Z_FLOOR[1])  # against the servo's +Y face (0.2 mm double-sided tape)
 
 
@@ -198,8 +206,19 @@ def plate(sign, lift=0.0):
     boss = box(0, y0 + sign * boss_len / 2, Z_BOSS, BOSS_W, boss_len, BOSS_H - 0.1)
     # stops: retracted, the plate rests on the cam housing, so a hard grip never loads the cam or the servo gears
     for sx in (-1, 1):
-        st = box(sx * 8.25, sign * (HOUSING_Y + 10), Z_BOSS + 0.5, 3.5, 20, BOSS_H - 1.0)
+        st = box(sx * STOP_X, sign * (HOUSING_Y + 10), Z_BOSS + 0.5, STOP_W, 20, BOSS_H - 1.0)
         shell = shell.union(st.intersect(pebble(SKIN + GAP + 0.5)))
+    shell = shell.cut(box(0, sign * (PLATE_IN - 10), 0, 60, 20, 42.0))
+    # flat back, up to the stops: stiffens the shell. It ends in a foot, which meets the chassis post when a grip tips the
+    # plate (its front is 1 mm further in than the shell: the skin is anchored just below)
+    y1 = POST_Y[1] + FOOT_GAP
+    foot = cq.Workplane("YZ").polyline([(y1, FOOT_Z0), (y1, POST_TOP + 0.4), (PLATE_IN, POST_TOP + 1.8), (PLATE_IN, 42.0), (B, 47.0),
+                                        (B, FOOT_Z0)]).close() \
+        .extrude(PLATE_HALF_W, both=True).intersect(pebble(SKIN + GAP + 1.0))
+    shell = shell.union(foot if sign > 0 else foot.mirror("XZ"))
+    for sx in (-1, 1):                                     # lower corners sloped: the foot's load spreads into the shell
+        shell = shell.cut(cq.Workplane("XZ").polyline([(sx * FOOT_HW, 0), (sx * FOOT_HW, 14.6), (sx * 30, 14.6 + 2.2 * (30 - FOOT_HW)),
+                                                       (sx * 30, 0)]).close().extrude(40, both=True))
     # return pegs: an O-ring (10 mm ID x 1.5) stretched across to the other plate's peg at each x keeps
     # both plates on the cam (above the cam housing, clear of the LED post)
     for px in (-PEG_X, PEG_X):
@@ -225,26 +244,51 @@ def chassis():
     cradle = box(cx, -s["d"] / 2 - 0.7, Z_FLOOR[1], 2 * e + 1.2, 1.2, 14) \
         .union(box(cx - e, -0.65, Z_FLOOR[1], 1.2, s["d"] + 1.2, 14)) \
         .union(box(cx + e, -0.65, Z_FLOOR[1], 1.2, s["d"] + 1.2, 14))
+    # fillet at the root of the +X end wall, next to the opening in the floor
+    cradle = cradle.union(cq.Workplane("XZ").polyline([(cx + e, Z_FLOOR[1] - 1), (cx + e, Z_FLOOR[1] + 3), (cx + e + 0.6, Z_FLOOR[1] + 3),
+                                                       (cx + e + 2.6, Z_FLOOR[1]), (cx + e + 2.6, Z_FLOOR[1] - 1)])
+                          .close().extrude(6.05 + 7.4).translate((0, 6.05, 0)))
     # columns carrying the cam housing
-    cols = box(-20.0, 0, Z_FLOOR[1], 4.9, 8, Z_BOSS + BOSS_H + ROOF + 0.3 - Z_FLOOR[1]) \
-        .union(box(19.75, 0, Z_FLOOR[1], 5.0, 8, Z_ANT[1] - Z_FLOOR[1]))   # +X: tall, carries the antenna
+    # wide at the root: a sideways push on the housing bends them there. The battery passes at y > 6.3, and its
+    # wires between its end and the +X column
+    def column(x, w, top):
+        return cq.Workplane("YZ").polyline([(-10.5, Z_FLOOR[1]), (5.0, Z_FLOOR[1]), (4.2, 24.0), (4.2, top), (-4.2, top),
+                                            (-4.2, 40.0)]).close().extrude(w / 2, both=True).translate((x, 0, 0))
+    cols = column(-20.0, 4.9, Z_BOSS + BOSS_H + ROOF + 0.3).union(column(19.75, 5.0, Z_ANT[1]))   # +X: carries the antenna
+    cols = cols.union(box(17.5, -3.0, Z_FLOOR[1], 2.6, 12, 8.5).edges(">Z and <X").chamfer(2.0))    # thicker around its screw
+    cols = cols.cut(cq.Workplane("XY").polyline([(16.0, 1.5), (17.25, 1.8), (20.5, 5.2), (20.5, 9.0), (16.0, 9.0)]).close()
+                    .extrude(28))                                             # blunt towards the battery: room for its wires
+    # lower stops for the plates, with a small fillet under the foot
+    ym = sum(POST_Y) / 2
+    posts = box(0, ym, Z_FLOOR[1], 2 * POST_HW, POST_Y[1] - POST_Y[0], POST_TOP - Z_FLOOR[1]) \
+        .edges("|Z and >Y").fillet(1.2) \
+        .union(box(0, POST_Y[0] + 2.5, Z_FLOOR[1] - 2, 2 * POST_HW + 8, 5.0, 2))
+    posts = posts.edges(cq.selectors.BoxSelector((-50, POST_Y[0] + 0.1, Z_FLOOR[1] - 0.1), (50, POST_Y[1] + 0.1, Z_FLOOR[1] + 0.1))) \
+        .fillet(POST_ROOT)
+    posts = posts.union(posts.mirror("XZ"))
+    blunt = cq.Workplane("XY").polyline([(-17.4, 3.4), (-20.5, 6.4), (-20.5, 9.0), (-17.4, 9.0)]).close().extrude(16.0)
+    cradle, cols = cradle.cut(blunt), cols.cut(blunt)                          # no sharp corner on the floor at the other end
     # cam housing: a plate over the cam, side walls, arms to the columns, tunnels for the bosses
     zb, zt = Z_BOSS - 0.25, Z_BOSS + BOSS_H + ROOF + 0.3   # tunnels open at the bottom (no thin sliver)
-    housing = box(0, 0, zb, 21, 2 * HOUSING_Y, zt - zb)
+    housing = box(0, 0, zb, HOUSING_W, 2 * HOUSING_Y, zt - zb)
     housing = housing.cut(cq.Workplane("XY").circle(CAM_A + 0.6).extrude(zt - zb - ROOF).translate((0, 0, zb)))
     housing = housing.cut(box(0, 0, Z_BOSS - 0.25, BOSS_W + 2 * SLIDE, 30, BOSS_H + 0.55))      # tunnels
     housing = housing.cut(cq.Workplane("XY").circle(SERVO["hump_r"] + 0.6).extrude(3).translate((0, 0, zb - 1)))
+    housing = housing.intersect(pebble(SKIN + GAP + PLATE + 0.5, foot=False))       # its corners clear the plates
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
     # LED post to the dome (the LED tab and the FPC antenna live up here)
     post = box(0, 0, zt, 6, 6, 63.5 - zt).union(box(0, 0, zt, 9, 9, 3))
+    fl = fl.cut(cq.Workplane("XY").center(UFL[0], UFL[1]).circle(2.9).extrude(10.0))                 # room for the antenna plug and its cable
     for (x, y, w, d) in FLOOR_HOLES:
         fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
     cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
-    c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post)
+    c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post).union(posts)
     # channel in the roof for the horn screw's head, open towards the battery side (the servo slides in from there)
     c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))
     for (x, y) in SCREWS:
-        c = c.cut(cq.Workplane("XY").center(x, y).circle(SCREW_PILOT_R).extrude(PILOT_TOP))
+        c = c.cut(cq.Workplane("XY").center(x, y).circle(SCREW_PILOT_R).extrude(PILOT_TOP)
+                  .faces(">Z").workplane().circle(SCREW_PILOT_R).workplane(offset=0.6).circle(0.2).loft()) \
+            .cut(cq.Workplane("XY").center(x, y).circle(2.8).extrude(10.0))        # room for the base's screw post
     body = pebble(SKIN + GAP + 0.2, foot=False).union(pebble(SKIN + 0.35, foot=False).intersect(slab(0, Z_FLOOR[1])))
     return c.intersect(body)
 

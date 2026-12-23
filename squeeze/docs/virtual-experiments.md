@@ -244,6 +244,9 @@ python3 ../../hardware/tools/power_sim.py                    # battery sag, 20 0
   servo's peak current (0.6–1.1 A) and the cell's resistance (0.18–0.40 Ω, up to double when cold) are **assumptions**. The console says
   `restarted: the battery sagged` when it happens.
 - **Chassis floor:** it was printed solid, so no wire could reach the board and no squeezed air the pressure sensor. The fit check only
-  looked for overlaps. It now has two openings (177 mm²), and `check_build.py` checks for them.
+  looked for overlaps. It now has two openings (126 mm²), and `check_build.py` checks for them.
+- **Plates and battery:** a grip pushes below the plates' stops, so the back plate could tip onto the battery (0.33 mm away,
+  about 16 N by hand calculation). Each plate now has a foot that meets a post on the chassis floor. The plates, cam, housing, floor and
+  columns are stronger too: see "Strength" in design.md.
 - **Charging heat**, estimated by hand: 0.25–0.5 W lost in the unit over ~120 cm² of surface, so the battery ends up
   roughly 10 °C above the room. Feel it at bring-up.

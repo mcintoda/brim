@@ -8,7 +8,7 @@ candidate figures below come from search results (2026-12-23), so check them on 
 | | Requirement | Why |
 |---|---|---|
 | Type | Single-cell lithium polymer, 3.7 V nominal, **4.20 V** full (not 4.35 / 4.4 V "LiHV") | The charger stops at 4.20 V |
-| Size | Code **503030**. With its protection board at most **5.3 × 31 × 32.5 mm** | Measured in the case model: it lies on its side, wires towards the tall column, 0.33 mm from the plate |
+| Size | Code **503030**. With its protection board at most **5.3 × 31 × 32.5 mm** | Measured in the case model: it lies on its side, wires towards the tall column, 1 mm from the plate, about 0.5 mm when a grip tips the plate |
 | Capacity | 400–500 mAh (430 or more preferred) | About 6 days at 3 sessions a day with 400 mAh (simulated) |
 | Protection board (PCM) | **Required:** overcharge (~4.25–4.30 V), over-discharge (2.4–3.0 V), overcurrent, short circuit | A child holds it |
 | Overcurrent trip | **3 A or more**; never below 2.5 A | Servo start: 1.2–2.5 A for some tens of ms. If the PCM trips, the whole unit switches off and restarts |

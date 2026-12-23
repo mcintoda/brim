@@ -53,15 +53,15 @@ Both units run the same firmware. One build option (`SQZ_ROLE`) picks its colour
 ## 3. Sensing: sealed air under a soft skin
 
 The silicone skin is cast as a one-piece hood. Its bottom lip snaps into a groove on the rigid base and
-is sealed with a bead of RTV; an O-ring under each screw head seals the two screw holes. Everything inside is one air volume: **50 cm³** of air, according to the CAD
+is sealed with a bead of RTV; an O-ring under each screw head seals the two screw holes. Everything inside is one air volume: **43 cm³** of air, according to the CAD
 (`fit_and_render.py`). Over the two plates there is a **1 mm air gap** under the skin. A squeeze pushes the
 skin into that gap and the pressure rises:
 
 | Squeeze (CAD estimate) | Volume change | Pressure rise |
 |---|---|---|
-| skin pressed 0.3 mm over half the plates (light, child) | 0.29 cm³ | **+0.6 kPa** |
-| 0.6 mm over half | 0.57 cm³ | +1.2 kPa |
-| 0.9 mm over 60 % (firm, adult) | 1.03 cm³ | **+2.1 kPa** |
+| skin pressed 0.3 mm over half the plates (light, child) | 0.26 cm³ | **+0.6 kPa** |
+| 0.6 mm over half | 0.51 cm³ | +1.2 kPa |
+| 0.9 mm over 60 % (firm, adult) | 0.92 cm³ | **+2.2 kPa** |
 
 The BMP581 at x4 oversampling has 0.4 Pa of noise, and air moving in the hand adds a few Pa, so even a light squeeze is about 100 times the noise.
 The firmware (`grip.c`) handles:
@@ -92,15 +92,20 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
 - **Servo:** **MG90S** (metal gears), standing in the chassis cradle (cut off its mounting tabs), shaft up. The same-size
   SG90 has plastic gears, which a strong hand can strip.
-- **Cam:** an oval, 16 × 10 mm (semi-axes 8 and 5), 4 mm thick. The servo's stock two-arm horn, trimmed to 10 mm,
+- **Cam:** an oval, 18 × 12 mm (semi-axes 9 and 6), 4 mm thick. The servo's stock two-arm horn, trimmed to 10 mm,
   sits in a matching pocket in the cam and is epoxied there, so the arms carry the torque. At rest the cam's short axis faces the plates. Turning it 90° pushes each plate out **3 mm**.
-- **Plates:** two curved 2 mm shells (28 × 44 mm) that follow the inside of the skin, one under the palm and
+- **Plates:** two curved plates (25 × 44 mm, 2.4 mm at the edges, with a solid flat back) that follow the inside of the skin, one under the palm and
   one under the fingers. Each has a boss that slides in a tunnel in the cam housing, so the plates
   translate straight out (no hinge).
 - **Return:** two pegs on each plate's inner face, high up at z = 55 mm. A 10 × 1.5 mm silicone O-ring is stretched
   across to the opposite plate's peg on each side, so the plates always come back.
 - **Stops:** at rest the plates sit on the cam housing, 0.15 mm clear of the cam. A hard grip on a resting unit goes into
-  the housing, not into the servo's gears.
+  the housing, not into the servo's gears. A hand pushes lower than the housing, so each plate would tip inwards at the
+  bottom, the back one onto the battery. A foot on each plate meets a post on the chassis floor before that (0.15 mm gap).
+- **Strength** (estimated by finite elements in standard rigid resin, target factor 2, nothing built): 300 N hand grip, plate
+  2.4 and chassis 2.0; 200 N low on a plate 2.0; 60 N sideways on the housing 2.4; servo stalled, cam 2.5. **Not met:** 300 N on
+  the plates while they are out, all of it on the cam: 0.9 to 1.4. Use a tough resin for the cam. Drops, wear, screws and glue
+  are not covered.
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
   plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
   squeeze ends that squeeze early.
