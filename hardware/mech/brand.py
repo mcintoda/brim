@@ -30,6 +30,8 @@ PALETTE = {
     "sea glass": "#9CC3B9",   # accent: ripple center, LED glow
 }
 DEBOSS = 0.35                 # mm
+RING_Y, RATING_Y = 70.0, 106.0  # PCB y of the back's Qi ring and rating line. v1 as ordered: the ring sits 2 mm below the
+                                # coil center (68) and the rating line falls off the plug; hardware/v2 corrects both
 
 
 # ---------------- the mark (rev C3): a rectangular bathtub in true isometric view ----------------
@@ -213,12 +215,12 @@ def back_features(E):
     feats.append(back(text_solid(NAME, 6.0, DEBOSS), 0, y_word, z))
     feats.append(back(text_solid(TAGLINE, 2.6, DEBOSS, FONT_SMALL), 0, y_tag, z))
     # Qi coil outline: one continuous ring at the coil's 30 mm outside diameter
-    _, yc = E.pcb_to_dev(19.0, 70.0)
+    _, yc = E.pcb_to_dev(19.0, RING_Y)
     ring = cq.Workplane("XY").circle(15.0 + 0.25).circle(15.0 - 0.25).extrude(DEBOSS)
     feats.append(back(ring, 0, yc, z))
     feats.append(back(text_solid("Qi", 3.2, DEBOSS), 0, yc + 1.2, z))
     feats.append(back(text_solid("charge this side", 2.4, DEBOSS, FONT_SMALL), 0, yc - 3.2, z))
-    _, y_rate = E.pcb_to_dev(19.0, 106.0)
+    _, y_rate = E.pcb_to_dev(19.0, RATING_Y)
     feats.append(back(text_solid("Li-ion 3.7 V 320 mAh   IP68   rev C", 2.2, DEBOSS, FONT_SMALL), 0, y_rate, z))
     return feats
 

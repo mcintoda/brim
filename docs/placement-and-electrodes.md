@@ -59,7 +59,7 @@ the **back** (single-sided SMT at JLC). Height bands, from the top (dry) to the 
 - **Pogo test pads**: 3V3, GND, EN, IO0, USB D+/D−, VBAT, RECT, used for programming before the battery is fitted.
 - **Battery** (320 mAh, 25.5 × 36 × 4.3 mm, spanning PCB y 50–86) sits behind the electrode band, with TH1 under its top edge. **Qi coil** (Ø30 mm) sits behind the battery against the back wall. Its ferrite faces the battery and shields it.
 
-**Stack in the electrode band** (front to back): wall 1.2 | PCB 1.0 | battery 4.3 | coil + ferrite 1.2 | foam 1.25 (swelling buffer) | back wall 1.5, giving **10.45 mm**. Because the electronics band has no battery behind it, the module (2.4 mm) fits within the same envelope. The enclosure ([enclosure.md](enclosure.md)) is **43.8 × 119.8 × 10.45 mm**, with a 7.75 mm cavity: PCB 1.0 + battery 4.3 + coil 1.2 + foam 1.25.
+**Stack in the electrode band** (front to back): wall 1.2 | PCB 1.0 | battery 4.3 | coil + ferrite 0.94 + shim 0.25 | foam 1.25 (swelling buffer) | back wall 1.5, giving **10.45 mm**. Because the electronics band has no battery behind it, the module (2.4 mm) fits within the same envelope. The enclosure ([enclosure.md](enclosure.md)) is **43.8 × 107.6 × 10.45 mm**, with a 7.75 mm cavity: PCB 1.0 + battery 4.3 + coil and shim 1.2 + foam 1.25.
 
 **Checks run on the placement**: no courtyard overlaps, every part inside the outline, KiCad DRC shows
 no clearance / keep-out / footprint errors. Only unrouted nets, silkscreen cosmetics,

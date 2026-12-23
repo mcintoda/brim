@@ -144,7 +144,7 @@ same situations with real water, sensors and sloshing. Use the bath log CSV (set
 |---|---|---|
 | Measure bore and plug skirt / groove | Radial gap 1.05–1.25 mm with the O-ring fitted | `PLUG_CLR`, `GLAND_DEPTH` in `hardware/mech/enclosure.py` |
 | Plug insertion force with grease | Pushes in by hand, does not back out unscrewed | Same |
-| Vacuum bubble test (closed device in water under light vacuum) | No bubble stream | Groove finish, O-ring size (90 × 1.5 → 89 × 1.5) |
+| Vacuum bubble test (closed device in water under light vacuum) | No bubble stream | Groove finish, O-ring size (82 × 1.5 → 80 × 1.5) |
 | 1 h at 0.5 m in 45 °C water, then 20 cycles 15 ↔ 45 °C | Humidity dot stays dry | |
 | Bracket on the tub with the two suction cups, device in, 24 h with water | Stays put | `KEY_*` keyhole sizes for the cups you bought |
 

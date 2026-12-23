@@ -42,7 +42,9 @@ T_FRONT, T_SIDE, T_BACK = 1.2, 2.2, 1.5           # wall thicknesses
 BATT_W, BATT_L, BATT_T = 25.5, 36.0, 4.3         # protected LiPo 320 mAh (25.5 x 36 x 4.3)
 BATT_SWELL = 0.10                                 # allow normal pouch swelling: +10 % thickness over life
 FOAM_FREE, FOAM_NOM = 1.6, 1.25                   # PORON: 1.6 free, 1.25 installed (22 % compression)
-STACK = PCB_T + BATT_T + 1.2 + FOAM_NOM           # PCB + battery + coil gap + foam = 7.75
+COIL_GAP, COIL_T = 1.2, 0.94                      # room left for the coil, and the coil itself (TDK WR303050)
+SHIM_T = 0.25                                     # plastic disc behind the coil that takes up the difference (v1 plug)
+STACK = PCB_T + BATT_T + COIL_GAP + FOAM_NOM      # PCB + battery + coil gap + foam = 7.75
 DEPTH = T_FRONT + STACK + T_BACK                  # overall thickness 10.45
 # a swollen cell (+0.43 mm) is taken up by the foam (1.25 -> 0.82 mm, 49 %), never by the walls
 FOAM_SWOLLEN = FOAM_NOM - BATT_T * BATT_SWELL
@@ -64,6 +66,7 @@ BORE_CHAMFER = 0.6                                # lead-in at the cup opening (
 # retention screws: M2 self-tapping, axis at Z = 9.6 (outboard of the groove)
 SCREW_Z, SCREW_Y = DEPTH - 2.1, (-30.0, 30.0)     # screw axis outboard of the groove
 SCREW_CLEAR, SCREW_PILOT = 2.3, 1.6
+COIL_PAD_T, COIL_PAD_D = 0.0, 31.0                # raised pad on the plug behind the coil (0 = none: v1 as ordered; v2 sets it)
 
 
 # device frame: cavity centered on X=0, Y=0
@@ -137,6 +140,10 @@ def make_plug():
         post = (cq.Workplane("XY").workplane(offset=T_FRONT + PCB_T + 2.4 + 0.2)
                 .center(mx, my).circle(1.5).extrude(DEPTH - T_BACK - (T_FRONT + PCB_T + 2.4 + 0.2)))
         plug = plug.union(post)
+    if COIL_PAD_T:
+        cx, cy = pcb_to_dev(19.0, 68.0)
+        plug = plug.union(cq.Workplane("XY").workplane(offset=DEPTH - T_BACK - COIL_PAD_T)
+                          .center(cx, cy).circle(COIL_PAD_D / 2).extrude(COIL_PAD_T + 0.1))
     # pry notch at the top edge for opening (outside the seal)
     notch = (cq.Workplane("XY").workplane(offset=DEPTH - 0.8).center(0, pl / 2 - 0.5)
              .rect(8.0, 2.0).extrude(1.0))
@@ -151,7 +158,10 @@ def make_plug():
 BR_L, BR_T, BR_WALL, BR_LIP, BR_GAP = 72.0, 5.0, 2.0, 2.5, 0.3
 # BR_L 72: the bracket top stops ~3 mm below the side waterline grooves, so they show when docked.
 # BR_LIP 2.5: the lips only overlap the front edge round, leaving ~1.2 mm clear of the alarm arrows.
-# Keyhole for a 40 mm mushroom-head suction cup (e.g. Bambu Lab HA011). Vendors don't publish the
+BR_CORNER = 3.0                                   # back plate corner radius
+KEY_Y = (18.0, 54.0)                              # keyhole entries above the bracket bottom: 36 mm apart, so v1 takes 30 mm cups
+DRAIN_Y = (38.0, 48.0)                            # drain windows above the bracket bottom
+# Keyhole for a mushroom-head suction cup (v1 as ordered: 30 mm cups, 40 mm ones overlap). Vendors don't publish the
 # head/neck sizes, so the keyhole takes heads up to 12 mm and necks up to 5.8 mm: measure yours and
 # adjust.  The head sits in a pocket on the device side of the plate; the neck runs in a slot through
 # a 1.5 mm web on the tub side.  Hang the bracket: cups slide to the TOP of each slot.
@@ -164,7 +174,7 @@ def make_bracket():
     z_back = DEPTH + BR_GAP                       # bracket back plate sits behind the device
     y0 = -OUT_L / 2 - 2.0                         # bottom of the bracket (bottom stops)
     plate = (cq.Workplane("XY").workplane(offset=z_back).center(0, y0 + BR_L / 2)
-             .rect(ow, BR_L).extrude(BR_T).edges("|Z").fillet(3.0))
+             .rect(ow, BR_L).extrude(BR_T).edges("|Z").fillet(BR_CORNER))
     walls = cq.Workplane("XY")
     for side in (-1, 1):
         wall = (cq.Workplane("XY").workplane(offset=-1.2).center(side * (iw / 2 + BR_WALL / 2), y0 + BR_L / 2)
@@ -177,8 +187,8 @@ def make_bracket():
         stop = (cq.Workplane("XY").workplane(offset=-1.2).center(side * (iw / 2 - 4.0), y0 + 1.0)
                 .rect(8.0, 2.0).extrude(z_back + 1.2))
         plate = plate.union(stop)
-    # keyholes for 2 x 40 mm mushroom-head suction cups
-    for ky in (y0 + 18.0, y0 + BR_L - 18.0):
+    # keyholes for 2 mushroom-head suction cups
+    for ky in (y0 + k for k in KEY_Y):
         entry = cq.Workplane("XY").workplane(offset=z_back - 1).center(0, ky).circle(KEY_HEAD_D / 2).extrude(BR_T + 2)
         slot = (cq.Workplane("XY").workplane(offset=z_back - 1).center(0, ky + KEY_SLIDE / 2)
                 .slot2D(KEY_SLIDE + KEY_NECK_W, KEY_NECK_W, 90).extrude(BR_T + 2))
@@ -186,7 +196,7 @@ def make_bracket():
                   .slot2D(KEY_SLIDE + KEY_HEAD_D + 1.0, KEY_HEAD_D + 1.0, 90).extrude(1 + KEY_POCKET))
         plate = plate.cut(entry).cut(slot).cut(pocket)
     # drain / flow windows in the back plate
-    for wy in (y0 + 38.0, y0 + 48.0):
+    for wy in (y0 + d for d in DRAIN_Y):
         plate = plate.cut(cq.Workplane("XY").workplane(offset=z_back - 1).center(0, wy).slot2D(30.0, 5.0).extrude(BR_T + 2))
     return plate
 

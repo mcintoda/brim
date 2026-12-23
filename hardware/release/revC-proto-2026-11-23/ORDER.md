@@ -45,6 +45,9 @@ Cup and plug: **SLA resin, a translucent/clear grade** so the status light shows
 Resin units are test units only (not rated for long skin contact): see docs/enclosure.md §2.3.
 
 ## 3. Hand parts (`bom_hand_parts.csv`, docs/bom-hand-parts.md)
+**Changed 2026-12-23:** buy from [docs/bom-hand-parts.md](../../../docs/bom-hand-parts.md), not the CSV in this folder.
+The foam (now soft, plus a 0.25 mm shim) and the suction cups (now 30 mm, not 40) were re-picked to fit the ordered case.
+
 Amazon (battery, O-ring, suction cups, Qi pads), Digi-Key (coil, piezo, thermal pad, grease, humidity cards),
 McMaster (screws, foam). Pick the exact Amazon listings: O-ring must be **82 mm ID × 1.5 mm cross-section** (the case got 12 mm shorter with the 100 mm board). Skip the thermal gap pad: there is no thermal window any more.
 Items 12–13 are spare capacitors and resistors for tuning the Qi receiver (C4, C23) and FOD (R2) on the bench.

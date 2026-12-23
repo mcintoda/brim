@@ -59,7 +59,7 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
   (above the bracket), only in the front half of the wall so they read differently from the full-depth
   waterline groove and stay clear of the screw heads. None on the front (sensing wall: grooves would hold
   water and change the wall over the electrodes) or the back (flat Qi face).
-- **Internal clamping:** PCB 1.0, battery 4.3 (320 mAh, 25.5 × 36), coil 1.2 and 1.6 mm PORON foam (compressed to 1.25) fill
+- **Internal clamping:** PCB 1.0, battery 4.3 (320 mAh, 25.5 × 36), coil 0.94, a 0.25 mm plastic shim and 1.6 mm soft PORON-type foam (compressed to 1.25) fill
   the 7.75 mm cavity exactly. Closing the plug presses the electrodes flat on the front wall, which matters
   because each 0.1 mm of air gap costs about 20 % of the signal.
 - **Battery swelling:** pouch cells grow up to ~10 % in thickness over their life. The foam is the buffer:
@@ -71,8 +71,8 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
 
 | Gland parameter (static radial, CS 1.5 mm) | Value |
 |---|---|
-| O-ring | **90 × 1.5 mm NBR 70 Sh A** (Amazon; fine in bath water and soap. EPDM is ideal but not sold in this size by Amazon/Digi-Key/McMaster; FKM is an upgrade) |
-| Installed stretch on the groove bottom | 3.3 % (groove perimeter 292.1 mm) |
+| O-ring | **82 × 1.5 mm NBR 70 Sh A** (Amazon, uxcell B00DN15NRS; fine in bath water and soap. EPDM is ideal but not sold in this size by Amazon/Digi-Key/McMaster; FKM is an upgrade) |
+| Installed stretch on the groove bottom | 3.9 % (groove perimeter 267.7 mm) |
 | Groove depth / width | 1.05 / 2.30 mm |
 | Radial clearance, plug ↔ bore | 0.10 mm |
 | Squeeze | **22 % nominal**, 15–29 % with the plug pushed fully to one side |
@@ -114,15 +114,16 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
 
 | Qty | Part |
 |---|---|
-| 1 | O-ring 90 × 1.5 mm, NBR 70 Sh A (buy a few) |
+| 1 | O-ring 82 × 1.5 mm, NBR 70 Sh A (buy a few) |
 | 4 | Screw M2 × 6 mm, flat head, thread-forming for plastic, 18-8 stainless, Torx (McMaster-Carr **95893A165**, pack of 50). The tip reaches ~1.5 mm past the plug skirt, clear of the coil and foam (fit check) |
-| 1 | PORON foam 1.6 mm, Ø30 mm (behind the coil) |
-| 2 | Suction cup Ø40 mm with mushroom head, see section 2.7 (Amazon, e.g. Flintronic 40 mm 12-pack) |
+| 1 | Soft PORON-type foam 1.6 mm (3–9 psi at 25 %), Ø30 mm, against the plug |
+| 1 | Plastic shim (PET or PC) 0.25 mm, Ø30 mm, between the coil and the foam. Not needed with a v2 plug |
+| 2 | Suction cup **Ø30 mm** with mushroom head, see section 2.7 (Amazon) |
 | – | Silicone O-ring grease (no epoxy anywhere) |
 
 ### 2.5 Assembly and leak test
 0. Flash the firmware through the test-pad cable (docs/bring-up.md §0), then unsolder the three wires. The cavity leaves 0.7 mm per side around the board (the fit check still models a 0.6 mm margin on the right edge, where the flash tab used to be).
-1. Drop the PCB in electrode-side-first, then the battery, coil and foam.
+1. Drop the PCB in electrode-side-first, then the battery, coil, 0.25 mm shim and foam.
 2. Grease the O-ring lightly, roll it into the plug groove, and press the plug in (the lead-in chamfer guides it). Fit the 4 screws.
 3. **Leak test before first bath use.** Put the closed device in a jar of water and pull a light vacuum
    (a hand vacuum pump or a food-saver jar). A stream of bubbles marks a leak. Then do 1 h at 0.5 m in 45 °C
@@ -146,15 +147,20 @@ Bond it brass side down and keep the bond line thin; a soft (silicone) bond damp
 
 ### 2.7 Suction cups (sourced)
 
-The bracket takes **two 40 mm mushroom-head suction cups**. You push the head through the round end of each
+**Buy 30 mm cups.** The ordered (v1) bracket's keyholes are 36 mm apart, so the 40 mm cups listed here before
+overlap by 4 mm. 30 mm cups spread to about 35 mm when pressed on, which leaves about 1 mm. The [v2 bracket](../hardware/v2/README.md)
+moves the keyholes to 44 mm and takes the same 30 mm cups. The 40 mm rows below are kept for reference only.
+
+The bracket takes **two 30 mm mushroom-head suction cups**. You push the head through the round end of each
 keyhole and then hang the bracket so the neck slides to the top of the slot. Industrial vacuum cups
 (Festo, Piab, Zimmer…) are made to work with a vacuum pump and don't hold on their own, so they aren't suitable here.
 
 | Option | Why | Source |
 |---|---|---|
+| **Clear PVC 30 mm mushroom-head cups, no hooks** (recommended) | Fits both brackets. Check head (8–12 mm wide, ≤ 3.5 mm thick) and neck (≤ 6 mm) | [Amazon search](https://www.amazon.com/s?k=30mm+mushroom+head+suction+cups+clear+without+hooks), e.g. [B0F3XBMCR3](https://www.amazon.com/dp/B0F3XBMCR3) |
 | Bambu Lab "Suction Caps with Mushroom Head", 40 mm, part HA011 (10 pcs, clear PVC) | Mushroom head made for keyholes, one stable part number, cheap (about US$1.50 per 10), sold in the US, EU, UK, AU and Asia | [US store](https://us.store.bambulab.com/products/suction-caps-with-mushroom-head), [EU store](https://eu.store.bambulab.com/en-be/products/suction-caps-with-mushroom-head) |
 | Kinter "Premium Suction Cup – Mushroom Head" (clear, UV-resistant PVC) | US maker that designs these cups specifically for keyhole openings. Check sizes with Kinter | [Kinter](https://products.kinter.com/viewitems/all-categories/premium-suction-cup-mushroom-head) |
-| **Flintronic 40 mm mushroom-head 12-pack (PVC, with hooks)** (recommended: Amazon) | Widely sold on Amazon. Leave the hooks off | [listing](https://ibspot.com/products/flintronic-suction-cups-pack-of-12-clear-plastic-suction-cups-diameter-40-mm-pvc-wall-hooks-with-suction-cup-and-hooks-transparent-plastic-suction-cups-suction-cup-hooks-extra-strong-for) |
+| **Flintronic 40 mm mushroom-head 12-pack (PVC, with hooks)** | Too big. Widely sold on Amazon. Leave the hooks off | [listing](https://ibspot.com/products/flintronic-suction-cups-pack-of-12-clear-plastic-suction-cups-diameter-40-mm-pvc-wall-hooks-with-suction-cup-and-hooks-transparent-plastic-suction-cups-suction-cup-hooks-extra-strong-for) |
 | Adams 1-3/4" (44.5 mm) cups with stud + knurled nut, 25-pack (alternative) | Bolt-through instead of keyhole. The stud fits the 6 mm slot, with the nut on the device side of the bracket. A buyer reports the stud can pull out of the cup, so it's the second choice | [listing](https://www.dkhardware.com/1-3-4-medium-suction-cups-with-studs-and-knurled-nuts-25-suction-cups-asc134n-product-26445.html) |
 
 **The keyhole in `enclosure.py` is parametric** because none of these vendors publish head or neck sizes:
@@ -163,7 +169,7 @@ bracket, measure the cups you bought and set `KEY_HEAD_D`, `KEY_NECK_W` and `KEY
 
 Tips: an acrylic tub is ideal (smooth and non-porous). Clean the spot with isopropyl alcohol and press the cups
 on with the tub dry and warm. A drop of water on the rim helps. PVC cups stiffen over months, so replace them
-if they start to creep (two cups per bracket is about 10× more holding force than the device needs). Suction cups won't
+if they start to creep (the holding force hasn't been measured with 30 mm cups: do the 24 h hang test in bring-up.md §7). Suction cups won't
 hold on textured anti-slip areas.
 
 Outputs: `hardware/mech/out/{cup,plug,bracket}.step|.stl`, `assembly.step`. Rebuild with

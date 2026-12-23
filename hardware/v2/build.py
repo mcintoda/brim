@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""brim v2 enclosure: fixes found after the v1 parts were ordered (README.md in this folder).
+
+Same generator as v1 (hardware/mech/enclosure.py), with only the values below changed.
+
+    python3 hardware/v2/build.py   ->  hardware/v2/out/{cup,plug,bracket}.step, .stl, and the fit check
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "mech"))
+import cadquery as cq  # noqa: E402
+import brand  # noqa: E402
+import enclosure as E  # noqa: E402
+import fit_and_render as F  # noqa: E402
+
+E.COIL_PAD_T = E.COIL_GAP - E.COIL_T    # 0.26 mm raised pad behind the coil: the foam is squeezed to 1.25 mm without a shim
+E.SHIM_T = 0.0
+E.KEY_Y = (11.0, 55.0)                  # keyholes 44 mm apart (v1: 36)
+E.DRAIN_Y = (32.0, 41.0)                # drain windows between the keyholes (v1: the upper one cut into a keyhole pocket)
+E.BR_CORNER = 1.0                       # v1: 3 mm left a 0.5 mm sliver where the side wall meets the plate
+brand.RING_Y = 68.0                     # Qi ring over the coil center (v1: 2 mm low)
+brand.RATING_Y = 92.0                   # rating line back on the plug (v1: off the end of the shorter case)
+
+CUP_PRESSED = 35.0                      # a 30 mm cup spreads to about this when pressed on
+
+
+def main():
+    out = os.path.join(HERE, "out")
+    os.makedirs(out, exist_ok=True)
+    made = {"cup": E.make_cup(), "plug": E.make_plug(), "bracket": E.make_bracket()}
+    for name, wp in made.items():
+        cq.exporters.export(wp, os.path.join(out, f"{name}.step"))
+        cq.exporters.export(wp, os.path.join(out, f"{name}.stl"), tolerance=0.02, angularTolerance=0.1)
+        bb = wp.val().BoundingBox()
+        print(f"{name}: {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.2f} mm, {wp.val().Volume() / 1000:.2f} cm3, "
+              f"{wp.solids().size()} solid, valid {wp.val().isValid()}")
+    bad = False
+    inner = F.parts()
+    pairs = [("cup", "plug", made["cup"], made["plug"]), ("cup", "bracket", made["cup"], made["bracket"]),
+             ("plug", "bracket", made["plug"], made["bracket"])]
+    pairs += [(n, s, p, made[s]) for n, p in inner.items() if n != "screws" for s in ("cup", "plug")]
+    pairs += [("screws", n, inner["screws"], p) for n, p in inner.items() if n != "screws"]
+    for a, b, pa, pb in pairs:
+        v = F.vol(pa, pb)
+        bad |= v > 1e-3
+        if v > 1e-3:
+            print(f"OVERLAP {a} vs {b}: {v:.3f} mm3")
+    foam = E.FOAM_NOM
+    print(f"foam {E.FOAM_FREE} -> {foam:.2f} mm ({1 - foam / E.FOAM_FREE:.0%}), swollen cell {E.FOAM_SWOLLEN:.2f} mm "
+          f"({1 - E.FOAM_SWOLLEN / E.FOAM_FREE:.0%}, limit 50 %)")
+    gap = E.KEY_Y[1] - E.KEY_Y[0] - CUP_PRESSED
+    pocket = (E.KEY_HEAD_D + 1) / 2
+    clear = min(E.DRAIN_Y[0] - 2.5 - (E.KEY_Y[0] + E.KEY_SLIDE + pocket), E.KEY_Y[1] - pocket - (E.DRAIN_Y[1] + 2.5))
+    print(f"gap between pressed 30 mm cups {gap:.1f} mm; drain window to keyhole pocket {clear:.2f} mm")
+    bad |= gap <= 0 or clear < 2
+    print("FIT CHECK", "FAILED" if bad else "ok: no overlaps")
+    return not bad
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() else 1)

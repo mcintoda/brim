@@ -2,10 +2,10 @@
 """Fit check (internal parts vs cup/plug) and renders for the enclosure study.
 
 Internal parts are modeled as simple solids at their real positions:
-  PCB 38 x 112 x 1.0 (top corners R5.5) pressed on the front wall,
+  PCB 38 x 99.8 x 1.0 (corners R5.5) pressed on the front wall,
   ESP32-S3-MINI-1 module 15.4 x 20.65 x 2.4 (KiCad outline) on the back of the PCB,
   protected LiPo 320 mAh (25.5 x 36 x 4.3) behind the electrode band, Qi coil TDK WR303050 (30 x 29.6 x 0.94) behind the battery,
-  1.25 mm (compressed) foam (swelling buffer) between coil and plug, and a 1.35 mm-tall envelope for all other
+  0.25 mm plastic shim and 1.25 mm (compressed) foam (swelling buffer) between coil and plug, and a 1.35 mm-tall envelope for all other
   back-side components (0805 is the tallest passive) across the electronics band.
 
     python3 hardware/mech/fit_and_render.py
@@ -46,8 +46,10 @@ def parts():
     mx, my = E.pcb_to_dev(19.0, 20.65 / 2)          # body top on the PCB edge
     bx, by = E.pcb_to_dev(19.0, 68.0)               # cell spans PCB y 50..86 (covers TH1 at y 52.5)
     batt = box(bx, by, E.BATT_W, E.BATT_L, Z_BACK_PCB, E.BATT_T)
-    coil = box(bx, by, 30.0, 29.6, Z_BACK_PCB + E.BATT_T, 0.94)          # TDK WR303050-12F5-ID
-    foam = cq.Workplane("XY").workplane(offset=Z_BACK_PCB + E.BATT_T + 1.2).center(bx, by).circle(15.0).extrude(E.FOAM_NOM - 0.05)
+    coil = box(bx, by, 30.0, 29.6, Z_BACK_PCB + E.BATT_T, E.COIL_T)          # TDK WR303050-12F5-ID
+    shim = (cq.Workplane("XY").workplane(offset=Z_BACK_PCB + E.BATT_T + E.COIL_T).center(bx, by).circle(15.0).extrude(E.SHIM_T)
+            if E.SHIM_T else None)
+    foam = cq.Workplane("XY").workplane(offset=Z_BACK_PCB + E.BATT_T + E.COIL_GAP - E.COIL_PAD_T).center(bx, by).circle(15.0).extrude(E.FOAM_NOM - 0.05)
     # passives envelope: electronics band (PCB y 4.6..29.5), full width, minus the module footprint
     ex, ey = E.pcb_to_dev(19.0, (4.6 + 29.5) / 2)
     comps = box(ex, ey, E.PCB_W - 0.2, 29.5 - 4.6, Z_BACK_PCB, 1.35).cut(box(mx, my, 15.7, 20.85, Z_BACK_PCB - 0.1, 2))
@@ -67,8 +69,11 @@ def parts():
             s = (cq.Workplane("YZ").workplane(offset=side * E.OUT_W / 2).center(sy, E.SCREW_Z)
                  .circle(1.0).extrude(-side * SCREW_L))
             screws = s if screws is None else screws.union(s)
-    return {"pcb": pcb(), "module": box(mx, my, 15.5, 20.65, Z_BACK_PCB, 2.4), "parts": comps,
+    out = {"pcb": pcb(), "module": box(mx, my, 15.5, 20.65, Z_BACK_PCB, 2.4), "parts": comps,
             "battery": batt, "coil": coil, "foam": foam, "piezo": piezo, "screws": screws}
+    if shim is not None:
+        out["shim"] = shim
+    return out
 
 
 def vol(a, b):
@@ -97,7 +102,7 @@ def main():
             print(f"  {name:8s} vs {shell_name:5s}: {v:.3f}")
     # clamping: gap between the stack and the plug back wall / posts
     print("PCB pressed on front wall: PCB front face Z =", Z_PCB, "(front wall inner face Z =", E.T_FRONT, ")")
-    print(f"Stack back face Z = {Z_BACK_PCB + E.BATT_T + 1.2 + E.FOAM_NOM - 0.05:.2f}, plug inner face Z = {E.DEPTH - E.T_BACK:.2f}")
+    print(f"Stack back face Z = {Z_BACK_PCB + E.BATT_T + E.COIL_GAP - E.COIL_PAD_T + E.FOAM_NOM - 0.05:.2f}, plug face behind it Z = {E.DEPTH - E.T_BACK - E.COIL_PAD_T:.2f}")
     sw = E.BATT_T * E.BATT_SWELL
     print(f"Battery swelling: +{sw:.2f} mm (+{E.BATT_SWELL:.0%}) -> foam {E.FOAM_NOM:.2f} -> {E.FOAM_SWOLLEN:.2f} mm "
           f"({1 - E.FOAM_SWOLLEN / E.FOAM_FREE:.0%} compression of {E.FOAM_FREE} mm free; limit 50 %)")
@@ -106,7 +111,7 @@ def main():
     bx, by = E.pcb_to_dev(19.0, 68.0)
     fig, axes = plt.subplots(2, 1, figsize=(9, 6.2))
     colors = {"cup": "#9bb7d4", "plug": "#3b6fb6", "pcb": "#2e7d32", "module": "#666", "battery": "#d4a017",
-              "coil": "#b45309", "foam": "#e5e7eb", "parts": "#a3a3a3"}
+              "coil": "#b45309", "foam": "#e5e7eb", "parts": "#a3a3a3", "shim": "#7dd3fc", "piezo": "#eab308", "screws": "#475569"}
     for ax, (yy, title) in zip(axes, ((by, "Section across the electrode band (battery + coil)"),
                                       (E.pcb_to_dev(19, 12.0)[1], "Section across the electronics band (module + clamp posts)"))):
         for name, wp in [("cup", cup), ("plug", plug)] + list(inner.items()):
@@ -134,7 +139,7 @@ def main():
     cs = E.ORING_CS * 0.98
     ax.add_patch(plt.Circle((gx - (E.GLAND_DEPTH + E.PLUG_CLR) / 2, E.GROOVE_Z0 + E.GLAND_W / 2), cs / 2,
                             color="k", alpha=0.85))
-    ax.text(gx + 1.2, E.GROOVE_Z0 + 1.2, "NBR O-ring 90 x 1.5\n(shown uncompressed;\n22 % squeeze when fitted)", fontsize=7)
+    ax.text(gx + 1.2, E.GROOVE_Z0 + 1.2, "NBR O-ring 82 x 1.5\n(shown uncompressed;\n22 % squeeze when fitted)", fontsize=7)
     ax.annotate("M2 screw axis\n(outboard of seal)", xy=(-E.OUT_W / 2, E.SCREW_Z), xytext=(-E.OUT_W / 2 - 7, E.SCREW_Z + 2.8),
                 fontsize=7, arrowprops=dict(arrowstyle="->", lw=0.6))
     ax.set_xlim(-E.OUT_W / 2 - 9, -E.OUT_W / 2 + 9); ax.set_ylim(E.DEPTH + 1, -1)
