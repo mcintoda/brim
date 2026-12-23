@@ -122,6 +122,25 @@ def group_4():
     check("antenna 45.2 x 7.2 mm fits the +X column", ok, f"face x {face[-1][1]:.1f}..{max(e[1] for e in face):.1f} mm")
 
 
+def group_6():
+    # wires and air get from the upper space down to the board (no part may close the floor)
+    z = U.Z_FLOOR[1] - 0.5
+    pts = [(x, y) for x in range(-20, 21) for y in range(-15, 16)
+           if (x / 21) ** 2 + (y / 16) ** 2 < 1 and not solid(P["chassis"], x, y, z)
+           and not any(solid(P["chassis"], x, y, zz) for zz in (9.8, 10.2, 11.8, 13.0))]
+    check("chassis floor: open for wires and air, >= 100 mm^2", len(pts) >= 100, f"{len(pts)} mm^2")
+    b = E["battery"].val().BoundingBox()
+    free = [p for p in pts if p[1] < b.ymin or p[0] > b.xmax]
+    check("the openings are not under the battery", len(free) >= 100, f"{len(free)} mm^2")
+    s = E["servo"].val().BoundingBox()
+    cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 4.5)
+    check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 x 4.5 mm free")
+    check("servo with its cable slides in", max(vol(cable.translate((0, y, 0)), P["chassis"]) for y in range(0, 20, 2)) < 0.01)
+    check("battery 32.5 x 31 x 5.3 mm: clear of the chassis and the plate",
+          vol(E["battery"], P["chassis"]) < 0.01 and E["battery"].val().distance(P["plate_pos"].val()) > 0.25,
+          f"plate {E['battery'].val().distance(P['plate_pos'].val()):.2f} mm")
+
+
 def group_5():
     # mold: the core is located, and the wall it leaves is even
     core, ha, hb = P["mold_core"], P["mold_half_a"], P["mold_half_b"]
@@ -143,7 +162,7 @@ def run(k):
 
 if __name__ == "__main__":
     with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1)) as pool:
-        res = pool.map(run, range(6), chunksize=1)
+        res = pool.map(run, range(7), chunksize=1)
     print("".join(r[0] for r in res), end="")
     n = sum(line.startswith("FAIL") for r in res for line in r[0].splitlines())
     print(f"\n{n} failure(s)" if n else "\nall build checks pass")

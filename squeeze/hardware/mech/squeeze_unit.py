@@ -68,20 +68,25 @@ PLATE_Z = (18.0, 58.0)                       # above 58 the dome is too narrow f
 PLATE_HALF_W = 14.0
 PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
+# openings in the chassis floor: x, y, width, depth. Everything above the floor (battery, servo, LED, antenna) is wired to
+# the board below it, and the squeezed air reaches the pressure sensor on the board through them
+FLOOR_HOLES = [(12.1, -1.6, 8.2, 14.8), (-2.5, -11.4, 11.0, 4.2)]
+SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
+
 # ---------------- electronics (placeholders for fit) ----------------
 COIL = (30.0, 29.6, 0.9)                     # TDK WR303050-12F5-ID
 PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.0       # main board: ellipse 43.2 x 33.2 x 1.0 (hardware/tools/gen_pcb.py)
 Z_PCB = 3.5                                  # on a 1.4 mm foam pad over the coil
 PARTS_H = 3.3                                # tallest parts: USB-C 3.26, 1 uH inductor 3.0, module 2.4
 UFL = (-9.4 - 4.5, 2.6 + 5.0, 2.6)           # U.FL plug on the module (x, y in CAD frame, height above module)
-BATT = (30.0, 5.0, 30.0)                     # 503030 LiPo standing: x, y (thickness), z
+BATT = (32.5, 5.3, 31.0)                     # largest 503030 pack with its protection board, on its side (wires towards +X)
 Z_FLOOR = (10.0, 11.5)                       # chassis floor
 SCREWS = [(-19.5, 0.0), (19.5, 0.0)]         # M2 from below through the base into the columns
 SCREW_L, SCREW_HEAD_D, SCREW_HEAD_H = 12.0, 4.0, 1.6   # M2 x 12 thread-forming, pan head
 SCREW_CLEAR_R, SCREW_PILOT_R, PILOT_TOP = 1.15, 0.85, 15.5
 SEAL_SEAT, SEAL_BORE_R, SEAL_H = 2.8, 2.2, 0.75        # counterbore; 2 x 1 mm O-ring under the head, squeezed to 0.75
 BOSS_TOP = 9.95                                        # 0.05 under the chassis floor: the rim takes the load
-BATT_POS = (0.0, 6.4 + BATT[1] / 2, Z_FLOOR[1])  # against the servo's +Y face (0.3 mm foam tape)
+BATT_POS = (0.0, 6.3 + BATT[1] / 2, Z_FLOOR[1])  # against the servo's +Y face (0.2 mm double-sided tape)
 
 
 def pebble(t=0.0, foot=True):
@@ -232,6 +237,9 @@ def chassis():
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
     # LED post to the dome (the LED tab and the FPC antenna live up here)
     post = box(0, 0, zt, 6, 6, 63.5 - zt).union(box(0, 0, zt, 9, 9, 3))
+    for (x, y, w, d) in FLOOR_HOLES:
+        fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
+    cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
     c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post)
     # channel in the roof for the horn screw's head, open towards the battery side (the servo slides in from there)
     c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))

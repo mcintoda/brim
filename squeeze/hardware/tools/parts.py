@@ -115,7 +115,7 @@ P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AIDGSR",
   "0.025 mA per step, offset 0.1 mA at most; 0.5 uA when switched off")
 C("C26", "100nF", "+3V3", GND, rating="16V X7R 0402")
 P("J1", WIRE2_BIG, "Battery 503030", {"1": "VBAT", "2": GND}, placed=False,
-  note="1S LiPo ~400 mAh with protection PCM, 2 A peaks: red to 1 (VBAT), black to 2")
+  note="1S LiPo ~400 mAh with protection PCM (trips at 3 A or more; docs/battery.md): red to 1 (VBAT), black to 2")
 R("R4", "1M", "VBAT", "VBAT_SENSE")
 R("R5", "1M", "VBAT_SENSE", GND)
 C("C24", "100nF", "VBAT_SENSE", GND, rating="16V X7R 0402")

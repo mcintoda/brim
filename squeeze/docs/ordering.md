@@ -104,7 +104,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | Qty | Part | Where | Notes |
 |---|---|---|---|
 | 2 | **TDK WR303050-12F5-ID** Qi receiver coil | **DigiKey** (445-174581-ND) or Mouser. LCSC (C6357742) had none on 2026-12-21; check stock before ordering the boards | Same coil as brim. Lies ferrite side up under the board |
-| 2 | **503030 LiPo, 3.7 V ~400 mAh, with protection PCM**, wire leads | Amazon / AliExpress | 5 × 30 × 30 mm (31 mm wide still fits). The servo pulls 1.5–2.5 A from it for a moment: choose one that allows **2 A peaks** (protection trips at 3 A or more). A weak one makes the unit restart; the firmware then squeezes more gently |
+| 3 | **503030 LiPo, 4.20 V, 430–500 mAh, with protection that trips at 3 A or more**, 2 wires | see **[battery.md](battery.md)** | Two units and a spare. At most 5.3 × 31 × 32.5 mm with its protection board. Test each one before soldering |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
@@ -131,7 +131,9 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 1. **Coil:** lay it ferrite side **up** on the base floor (glue dot). Put a 1.6 mm PORON pad over it. Feed its two leads
    up through the **COIL** holes of the board and solder.
-2. **Battery:** solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). Keep the wires under about 5 cm. If they must be longer, or the unit restarts when the servo moves, solder a 100 µF / 10 V capacitor across BAT + and BAT − (its + to BAT +). The board needs the battery to run, even when flashing.
+2. **First thread every wire through the chassis floor**, before soldering: battery, servo (plug cut off), LED and the antenna
+   cable go from above down through the large opening beside the tall column. They cannot be passed through later.
+   **Battery** ([test it first](battery.md)): solder red to **BAT +** (the square pad), black to **BAT −** (1.2 mm holes: wire up to 20 AWG). Keep the wires under about 5 cm. If they must be longer, or the unit restarts when the servo moves, solder a 100 µF / 10 V capacitor across BAT + and BAT − (its + to BAT +). The board needs the battery to run, even when flashing.
 3. **Servo:** cut the plug off and solder red / brown / orange to **5V / GND / SIG**.
 4. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base pocket. Solder 4 thin wires, about 70 mm long, from **A R G B** on the
    tab to **A R G B** on the board.
@@ -154,10 +156,11 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
      the spline teeth allow. Fit the horn screw now: it can't be reached later.
    - Turn the cam a quarter by hand, slowly, so its long axis points front and back.
 8. **Mechanics:**
-   - Slide the servo, with its cam, into the cradle from the battery side. Fix it with a dot of hot glue.
+   - Slide the servo, with its cam, into the cradle from the battery side, its cable in the slot of the cradle wall. Fix it with a dot of hot glue.
    - Reconnect the battery: the servo returns to rest. Slide the plates' bosses into the tunnels and stretch the two
      10 mm O-rings across the pegs. The plates must sit on the housing, with the cam just free between them.
-   - Fix the battery to the servo's side with foam tape. Stick the antenna to the outer face of the tall side column and
+   - Fix the battery to the servo's side with **thin** double-sided tape (0.2 mm; foam is too thick), lying on its side with
+     its wires towards the tall column. Stick the antenna to the outer face of the tall side column and
      the LED tab to the post (LED facing up).
 9. **Close:** put a 2 mm O-ring on each M2 × 12 screw. Lower the chassis until it stands on the base rim, and drive the two
    screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the base groove.
