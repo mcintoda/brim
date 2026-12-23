@@ -8,16 +8,18 @@ Fixes found since then go here. Files to print are in [`out/`](out/); rebuild an
 |---|---|---|---|
 | Plug | Flat inside | 0.26 mm raised pad, 31 mm across, behind the coil | The coil is 0.94 mm thick but 1.2 mm was left for it, so the foam hardly pressed. v1 needs a loose 0.25 mm shim, v2 doesn't |
 | Plug | Qi ring 2 mm below the coil's center | Centered on the coil | Correct aim on the charger |
-| Plug | Rating line missing (it fell off the shorter case) | 8 mm from the bottom edge | It has to be readable |
-| Bracket | Keyholes 36 mm apart | 44 mm apart | Pressed 30 mm cups get 9 mm between them, not 1 mm |
-| Bracket | Upper drain slot cuts into a keyhole pocket | Slots moved between the keyholes, 4.75 mm clear | No weak spot |
+| Plug | Rating line missing (it fell off the shorter case); it said IP68 | 8 mm from the bottom edge, without IP68 | It has to be readable, and IP68 isn't proven yet |
+| Bracket | Keyholes 36 mm apart | 50 mm apart | Takes 40 mm cups. The 30 mm cups v1 needs are small enough to be a choking hazard |
+| Bracket | Slots run up | Slots run sideways, one each way | Lifting brim out can't slide the bracket up and off its cups |
+| Bracket | Upper drain slot cuts into a keyhole pocket | Slots moved between the keyholes, 10.75 mm clear | No weak spot |
 | Bracket | Plate corners R3, 0.5 mm sliver at the side wall | R1 | No sliver |
-| Cup | – | Unchanged | A v2 plug also fits a v1 cup |
+| Cup | – | Unchanged | A v2 plug or bracket also fits a v1 cup |
 
-Both versions use the same O-ring (82 × 1.5 mm), 1/16" soft foam and 30 mm suction cups.
+Both versions use the same O-ring (82 × 1.5 mm) and 1/16" soft foam. The v2 bracket takes 40 mm suction cups.
+**Worth printing now:** the bracket, for use with the v1 case.
 
 ## Decide after testing v1
 - **O-ring squeeze:** set `GLAND_DEPTH` from whichever v1 plug (nominal, tight or loose) seals best.
-- **IP68 in the rating line:** a target, not a result. Remove it from any unit that hasn't passed the leak test.
+- **IP68:** put it back in `brand.RATING` (`build.py`) only once units have passed the leak test.
 - **Clamp posts:** they stop 0.2 mm short of the radio module on purpose, so they can't bend the board. Shorten that gap
   only if the top of the board moves in v1.

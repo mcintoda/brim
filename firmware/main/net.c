@@ -371,6 +371,8 @@ static esp_err_t page_root(httpd_req_t *req)
                            : "");
     n += snprintf(buf + n, sizeof(buf) - n,
                   "<h3 style='margin:22px 0 0'>Water temperature</h3>"
+                  "<p style='font-size:13px;margin:4px 0 0'><b>Always test the water yourself.</b> No alert doesn't mean "
+                  "it is safe: brim reads one spot, slowly.</p>"
                   "<p style='font-size:13px;margin:4px 0 0'>Quick set: "
                   "<a href=# onclick='tlim.value=38;return false'>babies &amp; toddlers 38</a> &middot; "
                   "<a href=# onclick='tlim.value=40;return false'>older kids 40</a> &middot; "

@@ -62,6 +62,7 @@ static RTC_DATA_ATTR fdc_state_t s_fdc_st;      // CAPDAC per channel
 static RTC_DATA_ATTR bool s_fdc_probed, s_fdc_fitted;
 static RTC_DATA_ATTR bool s_acc_probed, s_acc_fitted;
 static RTC_DATA_ATTR tilt_t s_tilt;
+static RTC_DATA_ATTR bool s_temp_dead;         // "temperature not working" already sent; cleared by a good reading
 static RTC_DATA_ATTR lvl_cal_t s_cal_saved;     // what is in flash, to write only when the calibration changed
 static RTC_DATA_ATTR fdc_cal_t s_fdc_saved;
 
@@ -407,8 +408,9 @@ static void notify(const policy_out_t *o)
 {
     bool urgent = o->ev == EV_ALARM || o->ev == EV_SUBMERGED;
     if (urgent && !s_policy.acked) { status_led(LED_ALARM); buzzer_alarm(); }
+    if (o->ev == EV_TOO_HOT) { status_led(LED_HOT); buzzer_alarm(); }   // always beeps: the phone may be silenced
     bool sent = send(o);
-    if (!sent && (o->ev == EV_NEARLY_FULL || o->ev == EV_TOO_HOT)) buzzer_alarm();
+    if (!sent && o->ev == EV_NEARLY_FULL) buzzer_alarm();
 }
 
 static void notify_text(const char *title, const char *msg, int prio, const char *tags)
@@ -545,7 +547,7 @@ static int cmd_alert(int argc, char **argv)
     static const struct { const char *name; policy_event_t ev; int prio; const char *title, *msg; } A[] = {
         {"nearly", EV_NEARLY_FULL, 4, "Bath nearly full", "Bench test: about 2 min to go."},
         {"full", EV_ALARM, 5, "BATH FULL", "Bench test: at the target level."},
-        {"hot", EV_TOO_HOT, 4, "Bath too hot", "Bench test: above your limit."},
+        {"hot", EV_TOO_HOT, 5, "Bath too hot", "Bench test: above your limit."},
         {"battery", EV_LOW_BATTERY, 3, "brim battery low", "Bench test: battery low."},
         {"test", EV_NONE, 3, "brim bench test", "Bench test alert."},
     };
@@ -787,7 +789,7 @@ static void bath_mode(void)
     rate_init(&rate, 60);
     uint32_t raw[LVL_CH];
     float temp = NAN;
-    int batt = -1, batt_mv = -1, dots = 0;
+    int batt = -1, batt_mv = -1, dots = 0, temp_fails = 0;
     double t_line = 0;                                // last full log line (dry samples print '.')
     double t_start = now_s(), t_temp = 0, t_batt = 0, t_dry = 0, t_steady = 0, t_join = 0;
     esp_pm_config_t pm = {.max_freq_mhz = 240, .min_freq_mhz = 40, .light_sleep_enable = true};   // 240 only under net's lock
@@ -833,7 +835,19 @@ static void bath_mode(void)
         }
         if (r.wet && (t - t_temp > 10 || isnan(temp))) {  // the TMP117 tab is underwater before PAD1
             float c;
-            if (tmp117_read(&c) == ESP_OK) temp = c;
+            if (tmp117_read(&c) == ESP_OK) {
+                temp = c;
+                temp_fails = 0;
+                s_temp_dead = false;
+            } else if (++temp_fails >= 3) {               // silence must not look like "not too hot"
+                temp = NAN;
+                if (!s_temp_dead) {
+                    s_temp_dead = true;
+                    ESP_LOGE(TAG, "temperature sensor not answering: no hot-water alerts");
+                    notify_text("Temperature not working", "brim can't read the water temperature, so it can't warn you "
+                                "if the bath is too hot. Test the water yourself.", 5, "warning,thermometer");
+                }
+            }
             t_temp = t;
         }
         if (t - t_batt > 60 || batt < 0) {

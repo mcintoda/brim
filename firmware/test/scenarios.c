@@ -209,7 +209,7 @@ static void run(const scen_t *s, result_t *res)
             a->above_line = L - alarm_mm;
             bool urgent = o.ev == EV_ALARM || o.ev == EV_SUBMERGED;
             bool sent = !(t >= s->wifi_down0 && t < s->wifi_down1);
-            a->beep = (urgent && !pol.acked) || (!sent && (o.ev == EV_NEARLY_FULL || o.ev == EV_TOO_HOT));
+            a->beep = (urgent && !pol.acked) || o.ev == EV_TOO_HOT || (!sent && o.ev == EV_NEARLY_FULL);
             if (a->beep) res->beeps++;
             if (!sent) snprintf(a->title + strlen(a->title), sizeof(a->title) - strlen(a->title), " (not sent)");
         }
@@ -365,6 +365,8 @@ int main(void)
         run(&s, &r); show(&s, &r);
         CHECK(count(&r, "Bath too hot") == 2, "too-hot warns again when the water heats up a second time (got %d)",
               count(&r, "Bath too hot"));
+        for (int i = 0; i < r.n; i++) if (!strcmp(r.a[i].title, "Bath too hot"))
+            CHECK(r.a[i].prio == 5 && r.a[i].beep, "too-hot is urgent and beeps on the device");
         double th = -1;
         for (int i = 0; i < r.n; i++) if (!strcmp(r.a[i].title, "Bath too hot") && r.a[i].t > 15 M) th = r.a[i].t;
         CHECK(th > 0 && th - 15 M <= 90, "second too-hot within 90 s of the hot tap (%.0f s)", th < 0 ? -1 : th - 15 M);

@@ -17,13 +17,16 @@ import fit_and_render as F  # noqa: E402
 
 E.COIL_PAD_T = E.COIL_GAP - E.COIL_T    # 0.26 mm raised pad behind the coil: the foam is squeezed to 1.25 mm without a shim
 E.SHIM_T = 0.0
-E.KEY_Y = (11.0, 55.0)                  # keyholes 44 mm apart (v1: 36)
-E.DRAIN_Y = (32.0, 41.0)                # drain windows between the keyholes (v1: the upper one cut into a keyhole pocket)
+E.KEY_Y = (11.0, 61.0)                  # keyholes 50 mm apart (v1: 36), for 40 mm cups
+E.KEY_SIDE = (1, -1)                    # sideways slots, one each way: lifting brim out can't slide the bracket off its cups
+E.DRAIN_Y = (31.0, 41.0)                # drain windows between the keyholes (v1: the upper one cut into a keyhole pocket)
 E.BR_CORNER = 1.0                       # v1: 3 mm left a 0.5 mm sliver where the side wall meets the plate
 brand.RING_Y = 68.0                     # Qi ring over the coil center (v1: 2 mm low)
 brand.RATING_Y = 92.0                   # rating line back on the plug (v1: off the end of the shorter case)
 
-CUP_PRESSED = 35.0                      # a 30 mm cup spreads to about this when pressed on
+brand.RATING = "Li-ion 3.7 V 320 mAh   rev C"   # no IP68 until units pass the leak test
+
+CUP_PRESSED = 47.0                      # estimate: a 40 mm cup pressed on (one 30 mm listing gives 35)
 
 
 def main():
@@ -41,6 +44,7 @@ def main():
     pairs = [("cup", "plug", made["cup"], made["plug"]), ("cup", "bracket", made["cup"], made["bracket"]),
              ("plug", "bracket", made["plug"], made["bracket"])]
     pairs += [(n, s, p, made[s]) for n, p in inner.items() if n != "screws" for s in ("cup", "plug")]
+    pairs += [("battery", "parts", inner["battery"], inner["parts"])]
     pairs += [("screws", n, inner["screws"], p) for n, p in inner.items() if n != "screws"]
     for a, b, pa, pb in pairs:
         v = F.vol(pa, pb)
@@ -52,8 +56,8 @@ def main():
           f"({1 - E.FOAM_SWOLLEN / E.FOAM_FREE:.0%}, limit 50 %)")
     gap = E.KEY_Y[1] - E.KEY_Y[0] - CUP_PRESSED
     pocket = (E.KEY_HEAD_D + 1) / 2
-    clear = min(E.DRAIN_Y[0] - 2.5 - (E.KEY_Y[0] + E.KEY_SLIDE + pocket), E.KEY_Y[1] - pocket - (E.DRAIN_Y[1] + 2.5))
-    print(f"gap between pressed 30 mm cups {gap:.1f} mm; drain window to keyhole pocket {clear:.2f} mm")
+    clear = min(E.DRAIN_Y[0] - 2.5 - (E.KEY_Y[0] + pocket), E.KEY_Y[1] - pocket - (E.DRAIN_Y[1] + 2.5))
+    print(f"gap between pressed 40 mm cups {gap:.1f} mm; drain window to keyhole pocket {clear:.2f} mm")
     bad |= gap <= 0 or clear < 2
     print("FIT CHECK", "FAILED" if bad else "ok: no overlaps")
     return not bad

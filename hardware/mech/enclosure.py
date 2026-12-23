@@ -40,6 +40,7 @@ CLR_SIDE, CLR_TOP, CLR_BOT = 0.7, 2.6, 0.8         # PCB-to-cavity clearance; to
 CAV_W, CAV_L, CAV_R = PCB_W + 2 * CLR_SIDE, PCB_L + CLR_TOP + CLR_BOT, 6.0
 T_FRONT, T_SIDE, T_BACK = 1.2, 2.2, 1.5           # wall thicknesses
 BATT_W, BATT_L, BATT_T = 25.5, 36.0, 4.3         # protected LiPo 320 mAh (25.5 x 36 x 4.3)
+BATT_Y = 72.0                                     # cell center, PCB y: 54..90, clear of thermistor TH1 (y 52.5) and C20 (y 94.3)
 BATT_SWELL = 0.10                                 # allow normal pouch swelling: +10 % thickness over life
 FOAM_FREE, FOAM_NOM = 1.6, 1.25                   # PORON: 1.6 free, 1.25 installed (22 % compression)
 COIL_GAP, COIL_T = 1.2, 0.94                      # room left for the coil, and the coil itself (TDK WR303050)
@@ -160,6 +161,7 @@ BR_L, BR_T, BR_WALL, BR_LIP, BR_GAP = 72.0, 5.0, 2.0, 2.5, 0.3
 # BR_LIP 2.5: the lips only overlap the front edge round, leaving ~1.2 mm clear of the alarm arrows.
 BR_CORNER = 3.0                                   # back plate corner radius
 KEY_Y = (18.0, 54.0)                              # keyhole entries above the bracket bottom: 36 mm apart, so v1 takes 30 mm cups
+KEY_SIDE = None                                   # None: slots run up (v1). (1, -1): slots run sideways, entry right / left (v2)
 DRAIN_Y = (38.0, 48.0)                            # drain windows above the bracket bottom
 # Keyhole for a mushroom-head suction cup (v1 as ordered: 30 mm cups, 40 mm ones overlap). Vendors don't publish the
 # head/neck sizes, so the keyhole takes heads up to 12 mm and necks up to 5.8 mm: measure yours and
@@ -188,7 +190,14 @@ def make_bracket():
                 .rect(8.0, 2.0).extrude(z_back + 1.2))
         plate = plate.union(stop)
     # keyholes for 2 mushroom-head suction cups
-    for ky in (y0 + k for k in KEY_Y):
+    for i, ky in enumerate(y0 + k for k in KEY_Y):
+        if KEY_SIDE:                              # seat on the center line, entry hole KEY_SLIDE to one side
+            sx = KEY_SIDE[i] * KEY_SLIDE
+            wp = cq.Workplane("XY").workplane(offset=z_back - 1)
+            plate = plate.cut(wp.center(sx, ky).circle(KEY_HEAD_D / 2).extrude(BR_T + 2))
+            plate = plate.cut(wp.center(sx / 2, ky).slot2D(KEY_SLIDE + KEY_NECK_W, KEY_NECK_W, 0).extrude(BR_T + 2))
+            plate = plate.cut(wp.center(sx / 2, ky).slot2D(KEY_SLIDE + KEY_HEAD_D + 1.0, KEY_HEAD_D + 1.0, 0).extrude(1 + KEY_POCKET))
+            continue
         entry = cq.Workplane("XY").workplane(offset=z_back - 1).center(0, ky).circle(KEY_HEAD_D / 2).extrude(BR_T + 2)
         slot = (cq.Workplane("XY").workplane(offset=z_back - 1).center(0, ky + KEY_SLIDE / 2)
                 .slot2D(KEY_SLIDE + KEY_NECK_W, KEY_NECK_W, 90).extrude(BR_T + 2))

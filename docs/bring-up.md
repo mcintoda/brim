@@ -96,6 +96,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
 | Charge current (ammeter in series with the battery) | 120–170 mA (set 143 mA); terminates near 60 mA | R1 (ILIM, 2k). Below the characterized range: TI E2E says accuracy is reduced |
 | **Charge termination** at 4.2 V | Current tapers, CHG_N goes high, transmitter stops. Never ends on the 10 h timer | R3 (TERM, 10k → ~60 mA at 143 mA). If it fails to terminate: 4.7k (≈ 28 mA, just under TI’s 30 mA guidance) or wire TERM to the firmware |
 | Coil and battery temperature while charging (sealed enclosure, 25 °C room) | < 45 °C | Lower the charge current (raise R1) |
+| TH1 against a thermocouple taped to the cell, first charge, attended | Within 5 °C | More thermal putty between TH1 and the cell's edge |
 | Foreign-object detection | No false FOD trips on any pad | R_FOD (R2, 196R) per TI's FOD calibration procedure |
 
 ## 5. Radio and notifications

@@ -233,7 +233,7 @@ bool policy_step(policy_t *p, const policy_in_t *in, policy_out_t *out)
         if (in->temp_c > p->temp_limit_c && !p->hot_sent) {
             p->hot_sent = true;
             snprintf(m, sizeof(m), "Water is %s, above your %.0f \xC2\xB0" "C limit.", t, p->temp_limit_c);
-            return emit(out, EV_TOO_HOT, 4, "Bath too hot", "thermometer", m);
+            return emit(out, EV_TOO_HOT, 5, "Bath too hot", "thermometer", m);
         }
     }
     // "too cool": only once the bath has been warm (0.5 C above the level), so a slow-warming fill doesn't trigger it

@@ -44,8 +44,9 @@ def box(cx, cy, w, l, z0, h):
 
 def parts():
     mx, my = E.pcb_to_dev(19.0, 20.65 / 2)          # body top on the PCB edge
-    bx, by = E.pcb_to_dev(19.0, 68.0)               # cell spans PCB y 50..86 (covers TH1 at y 52.5)
-    batt = box(bx, by, E.BATT_W, E.BATT_L, Z_BACK_PCB, E.BATT_T)
+    bx, by = E.pcb_to_dev(19.0, 68.0)               # coil and foam center
+    _, cell_y = E.pcb_to_dev(19.0, E.BATT_Y)
+    batt = box(bx, cell_y, E.BATT_W, E.BATT_L, Z_BACK_PCB, E.BATT_T)
     coil = box(bx, by, 30.0, 29.6, Z_BACK_PCB + E.BATT_T, E.COIL_T)          # TDK WR303050-12F5-ID
     shim = (cq.Workplane("XY").workplane(offset=Z_BACK_PCB + E.BATT_T + E.COIL_T).center(bx, by).circle(15.0).extrude(E.SHIM_T)
             if E.SHIM_T else None)
@@ -56,6 +57,12 @@ def parts():
     # TMP117 (U3, WSON 0.8 mm) and C20 (0603) behind PAD1 since the tab went: PCB x 17.7..24.1, y 95.5..98.5
     tx, ty = E.pcb_to_dev(20.9, 97.0)
     comps = comps.union(box(tx, ty, 6.4, 3.0, Z_BACK_PCB, 0.95))
+    # TH1 (0402 thermistor, 0.55 mm) at PCB (25, 52.5): must not sit under the cell
+    hx, hy = E.pcb_to_dev(25.0, 52.5)
+    comps = comps.union(box(hx, hy, 1.9, 1.0, Z_BACK_PCB, 0.55))
+    # C20 is centered at y 94.3
+    kx, ky = E.pcb_to_dev(22.1, 94.3)
+    comps = comps.union(box(kx, ky, 3.0, 1.6, Z_BACK_PCB, 0.95))
     # piezo sounder: 20 mm disc (0.45 mm incl. adhesive) bonded to the plug's inner face, between the
     # module clamp posts and the battery; leads go to the BZ1 pads (PCB 25.3, 27.9)
     zx, zy = E.pcb_to_dev(19.0, 23.5)
@@ -95,7 +102,7 @@ def main():
     for name, p in inner.items():
         # screws cut their own thread into the plug: check them against the internal parts instead
         against = ([(k, v) for k, v in inner.items() if k != "screws"] if name == "screws"
-                   else [("cup", cup), ("plug", plug)])
+                   else [("cup", cup), ("plug", plug)] + ([("parts", inner["parts"])] if name == "battery" else []))
         for shell_name, shell in against:
             v = vol(p, shell)
             bad |= v > 1e-3
