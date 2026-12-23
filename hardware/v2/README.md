@@ -16,7 +16,7 @@ Fixes found since then go here. Files to print are in [`out/`](out/); rebuild an
 | Cup | – | Unchanged | A v2 plug or bracket also fits a v1 cup |
 
 Both versions use the same O-ring (82 × 1.5 mm) and 1/16" soft foam. The v2 bracket takes 40 mm suction cups.
-**Worth printing now:** the bracket, for use with the v1 case.
+**Don't order any v2 parts until v1 is fully tested.**
 
 ## Decide after testing v1
 - **O-ring squeeze:** set `GLAND_DEPTH` from whichever v1 plug (nominal, tight or loose) seals best.

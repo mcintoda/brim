@@ -119,7 +119,7 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
 | 4 | Screw M2 × 6 mm, flat head, thread-forming for plastic, 18-8 stainless, Torx (McMaster-Carr **95893A165**, pack of 50). The tip reaches ~1.5 mm past the plug skirt, clear of the coil and foam (fit check) |
 | 1 | Soft PORON-type foam 1.6 mm (3–9 psi at 25 %), Ø30 mm, against the plug |
 | 1 | Plastic shim (PET or PC) 0.25 mm, Ø30 mm, between the coil and the foam. Not needed with a v2 plug |
-| 2 | Suction cup **Ø40 mm** with mushroom head, for the v2 bracket: see section 2.7 (Amazon) |
+| 2 | Suction cup **Ø30 mm** with mushroom head for the v1 bracket (v2: Ø40 mm), see section 2.7 (Amazon) |
 | – | Silicone O-ring grease (no epoxy anywhere) |
 
 ### 2.5 Assembly and leak test
@@ -154,9 +154,10 @@ Bond it brass side down and keep the bond line thin; a soft (silicone) bond damp
 
 ### 2.7 Suction cups (sourced)
 
-**Use the [v2 bracket](../hardware/v2/README.md) with 40 mm cups.** It fits the ordered (v1) case.
+**v1 tests: the ordered bracket with 30 mm cups, no children around.** For normal use, the [v2 bracket](../hardware/v2/README.md) with
+40 mm cups (it fits the v1 case) comes after v1 is fully tested.
 
-**Ordered (v1) bracket: adult-only bench tests.** Its keyholes are 36 mm apart, so only 30 mm cups fit (40 mm overlap by
+**Why v1 is adult-only.** Its keyholes are 36 mm apart, so only 30 mm cups fit (40 mm overlap by
 4 mm). A 30 mm cup fits inside the 31.7 mm small-parts cylinder used to judge choking hazards for young children, and
 lifting brim out can drag the bracket up 7 mm, off the cups. Don't use it where a young child can reach it.
 
