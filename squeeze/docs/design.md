@@ -102,10 +102,28 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 - **Stops:** at rest the plates sit on the cam housing, 0.15 mm clear of the cam. A hard grip on a resting unit goes into
   the housing, not into the servo's gears. A hand pushes lower than the housing, so each plate would tip inwards at the
   bottom, the back one onto the battery. A foot on each plate meets a post on the chassis floor before that (0.15 mm gap).
-- **Strength** (estimated by finite elements in standard rigid resin, target factor 2, nothing built): 300 N hand grip, plate
-  2.4 and chassis 2.0; 200 N low on a plate 2.0; 60 N sideways on the housing 2.4; servo stalled, cam 2.5. **Not met:** 300 N on
-  the plates while they are out, all of it on the cam: 0.9 to 1.4. Use a tough resin for the cam. Drops, wear, screws and glue
-  are not covered.
+- **Battery guards:** two solid printed blocks fill the space between the battery's rounded ends and the skin, where a finger could press
+  on the soft cell. A key in the chassis floor and two M2 × 6 screws into the side column hold each one. It also leans on the cam housing and
+  on the plate post. They stay 0.25 mm off the battery. `check_build.py` tries thousands of straight paths with 4, 8 and 14 mm round
+  tips: none reaches the battery. The outside size is unchanged.
+- **Strength** (estimated by finite elements, target factor 2, nothing built). First figure: the solver's general values for printed resin.
+  Second: plain strength of JLC's 8228 resin (62 MPa), read at the sharpest corner, so rougher and mostly stricter.
+
+  | Load | General | 8228 |
+  |---|---|---|
+  | 300 N hand grip: plate | 2.4 | 3.1 |
+  | 300 N hand grip: chassis | 2.1 | **1.9, below target** |
+  | about 370 N on the housing alone | 2.0 | 2.1 |
+  | 200 N low on a plate | 2.0 | 3.0 |
+  | 60 N sideways on the housing | 2.4 | 3.2 |
+  | Servo stalled: cam | 2.5 | 2.4 |
+  | 100 N finger on a battery guard | 2.8 (moves 0.12 mm) | 2.9; in 8001 2.2 |
+
+  **Not met** by any resin tried: 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4), about 440 N on a
+  plate (0.6 to 0.9), and 3.5 N·m on the cam (0.1). In 8001 the frame gives only 1.5 and the cam 1.8, so
+  tough resin is used for the guards alone. Pressed higher up, a guard moves up to 0.14 mm of its 0.25 mm gap. Print tolerance comes on top, so
+  a very hard press may let it touch the battery with its broad face. Drops, wear, screws and glue are not covered: do the drop test with a
+  dummy battery ([battery.md](battery.md)).
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
   plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
   squeeze ends that squeeze early.
@@ -162,7 +180,7 @@ for the screw posts (the outline bulged out there, into the case) and enlarged t
 |---|---|---|
 | Radio + MCU | **ESP32-C3-MINI-1U-N4** (C2911374) | External antenna on its U.FL: an adhesive 45 × 7 mm FPC antenna on the outer face of the chassis's tall side column, away from the coil and the battery |
 | Qi receiver + Li-ion charger | **TI BQ51050B** (C133307) + **TDK WR303050** coil (C6357742) | brim rev C's circuit and values, except R_ILIM: 1.37 k + 196 Ω → **200 mA** (0.5C). TI specifies the current only from 500 mA up, too much for this cell, so 200 mA is outside the guaranteed range: measure it at bring-up. The coil lies ferrite side up on the base floor; its leads come up through two holes |
-| Battery | **503030 LiPo with protection PCM that trips at 3 A or more**, 430–500 mAh (hand part, full specification: [battery.md](battery.md)) | Lies on its side beside the servo. Wires go down through the opening in the chassis floor to the BAT pads. The board's 10 k NTC feeds the charger's temperature input |
+| Battery | **A&S Power 503030 LiPo, 430 mAh, with a protection PCM that trips at 3 A or more** (hand part; to be confirmed by the seller before buying: [battery.md](battery.md)) | Lies on its side beside the servo, between two guards. Plugs into a polarised 3 A plug, whose pigtail goes down through the opening in the chassis floor to the BAT pads. The board's 10 k NTC feeds the charger's temperature input |
 | 3.3 V | **RT9080-33** (C841192), 2 µA Iq | As brim |
 | Charge current monitor | **TI INA226** (C49851), I2C 0x40, 0.1 Ω (R19) | Sits between the charger and the battery, so it shows exactly what the charger delivers; the servo current does not pass it. Steps of 0.025 mA, offset at most 0.1 mA, plus the 1 % of R19. Off (0.5 µA) unless charging |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
@@ -316,8 +334,9 @@ egg) and an adult's.
 | Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall, 18 cm³ per unit. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
 | Base | SLA (JLC3DP), white | Flat bottom (1.2 mm floor over the coil), pocket for the board, groove for the skin bead, 2 screw posts with O-ring seats |
-| Chassis | SLA (JLC3DP) | Stands on the base rim. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
-| Plates ×2, cam | SLA (JLC3DP) | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
+| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
+| Battery guards ×2 | SLA (JLC3DP), 8001 | Solid blocks round the battery's ends. Two M2 × 6 screws each |
+| Plates ×2, cam | SLA (JLC3DP), 8228 | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
 
 ![screws, seals, cam and stops](img/unit_joints.png)
 
@@ -379,10 +398,14 @@ Bring-up on the real boards, per unit. Flash with the battery fitted and USB att
 
 - **Squeeze force** is bounded by travel (3 mm, 2.55 mm on the child's unit) through soft silicone. There is
   also a hold limit (40 % after 4 s, released at 12 s), and the plates let go after 250 ms if the link drops.
-- **No pinch points.** The skin covers every moving part, and there are no gaps a finger can enter.
+- **Pinch points:** the skin covers every moving part. With the skin peeled off, a finger can reach the cam and the plates.
 - **Battery:** protected LiPo (PCM: overcharge, over-discharge, overcurrent, short). The BQ51050B has
-  temperature-qualified charging, as in brim. The cell is enclosed and can't be reached without tools.
-- **Small parts:** nothing detaches. The screws sit in the base under O-rings and the skin is one piece.
+  temperature-qualified charging, as in brim. Two guards are meant to keep a finger off the cell through the skin, and to take
+  knocks at its ends. They don't make it childproof: **the skin peels off without tools**, and the battery is then
+  exposed at the sides. Charging rules, the drop test and what to do after a hard drop: [battery.md](battery.md).
+- **Small parts can come off.** Once the skin is off, the plates come out (O-rings hold them), and the O-rings and small screws are a choking hazard.
+- **Supervised use only.** An adult is present while a child uses it, and it is kept out of reach otherwise: not in bed, not left lying about, not on
+  the charger unattended. This is a condition of the design, since nothing stops a child from peeling the skin off.
 - **Materials:** Dragon Skin is a platinum-cure silicone, skin-safe once fully cured. Post-bake at 60 °C for a few hours to finish the cure.
 - Not certified. Selling it would mean toy safety testing (ASTM F963 / CPSIA in the US, EN 71 / IEC 62115
   in the EU) and FCC/CE radio approval. The ESP32-C3-MINI-1U module is pre-certified, which helps.

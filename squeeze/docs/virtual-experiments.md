@@ -250,3 +250,8 @@ python3 ../../hardware/tools/power_sim.py                    # battery sag, 20 0
   columns are stronger too: see "Strength" in design.md.
 - **Charging heat**, estimated by hand: 0.25–0.5 W lost in the unit over ~120 cm² of surface, so the battery ends up
   roughly 10 °C above the room. Feel it at bring-up.
+- **Battery ends:** a fingertip could press on the soft battery through the skin at its two rounded ends, found by a search with round
+  tips in the CAD. Two solid guards now fill that space, at the same outside size: 0 of about 9 200 paths reach it. The first version, a thin
+  shell with one screw, failed badly in the stress test (factor 0.12 at 100 N, 3 mm of movement). The solid one reaches 2.8 and moves 0.12 mm.
+- **Resin:** the strength figures came from general values for printed resin. With the strength of a tough resin (8001, 48 MPa) the frame
+  drops to 1.5 and the cam to 1.8, so only the guards are printed in it, and the frame in the stronger 8228. See "Strength" in design.md.

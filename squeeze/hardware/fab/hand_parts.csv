@@ -1,5 +1,5 @@
 Designator,What,Notes
-J1,Battery 503030,"1S LiPo ~400 mAh with protection PCM (trips at 3 A or more; docs/battery.md): red to 1 (VBAT), black to 2"
+J1,Battery 503030,"Solder a polarised 3 A plug pigtail here, never the battery itself: red to 1 (VBAT), black to 2. 1S LiPo 430 mAh with protection PCM that trips at 3 A or more (docs/battery.md)"
 J2,Servo MG90S,"metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3"
 J4,LED wires,4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V
 J5,LED tab wires,

@@ -38,7 +38,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | D1 | XL-1615RGBC-RF | C965840 | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B | common anode, on the break-off tab |
 | D2 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DP; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D3 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DN; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
-| J1 | Battery 503030 *(hand)* |  | 1: VBAT; 2: GND | 1S LiPo ~400 mAh with protection PCM (trips at 3 A or more; docs/battery.md): red to 1 (VBAT), black to 2 |
+| J1 | Battery 503030 *(hand)* |  | 1: VBAT; 2: GND | Solder a polarised 3 A plug pigtail here, never the battery itself: red to 1 (VBAT), black to 2. 1S LiPo 430 mAh with protection PCM that trips at 3 A or more (docs/battery.md) |
 | J2 | Servo MG90S *(hand)* |  | 1: +5V; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
 | J3 | TYPE-C-31-M-12 | C165948 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | data only: VBUS powers nothing, it is only sensed. Battery must be fitted to flash |
 | J4 | LED wires *(hand)* |  | 1: VBAT; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V |

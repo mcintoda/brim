@@ -46,7 +46,7 @@ def solid(w, x, y, z):
     return c.State() == TopAbs_State.TopAbs_IN
 
 
-NAMES = ("base", "chassis", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
+NAMES = ("base", "chassis", "guard_a", "guard_b", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
 P = {n: load(n) for n in NAMES}
 E = U.electronics()
 E["servo"], E["horn"], E["screws"] = U.servo_body(), U.horn(), U.screws()
@@ -102,7 +102,7 @@ def group_2():
 
 def group_3():
     for n, s in (("plate_pos", 1), ("plate_neg", -1)):
-        hit = max(vol(P[n].translate((0, s * y, 0)), P["chassis"].union(P["cam"])) for y in range(1, 20, 3))
+        hit = max(vol(P[n].translate((0, s * y, 0)), P["chassis"].union(P["cam"]).union(P["guard_a"]).union(P["guard_b"])) for y in range(1, 20, 3))
         check(f"{n} slides in from outside", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
 
 
@@ -155,10 +155,42 @@ def group_7():
                                     -math.degrees(math.atan((U.FOOT_GAP + 0.4 + lift) / (U.Z_BOSS + 0.5 - U.POST_TOP))))
         g = min(g, w.val().distance(b.val()))
     check("leaning plate stays off the battery, 0.4 mm print error", g > 0.15, f"{g:.2f} mm left")
-    hit = max(vol(b.translate((x, 0, 0)), c) for x in range(0, 56, 5))
-    check("battery slides in from the +X side", hit < 0.01, f"worst overlap {hit:.2f} mm^3")
+    hit = max(vol(b.translate((x, 0, 0)), c) + vol(b.translate((x, 0, 0)), P["guard_a"]) for x in range(0, 56, 5))
+    check("battery slides in from the +X side, guard A fitted", hit < 0.01, f"worst overlap {hit:.2f} mm^3")
     way = U.box(b.val().BoundingBox().xmax, b.val().BoundingBox().ymin, 13, 0.02, 0.02, 14).val().distance(c.val())
     check("battery wires (1.3 mm) pass its corner to the opening", way > 1.4, f"{way:.2f} mm")
+
+
+def group_8():
+    # battery guards: nothing pressed in through the skin reaches the battery before it meets a rigid part
+    import numpy as np
+    import trimesh
+    from scipy.spatial import cKDTree
+    mesh = lambda w: trimesh.Trimesh(*[np.array(a) for a in (lambda t: ([q.toTuple() for q in t[0]], t[1]))(w.val().tessellate(0.05, 0.1))])
+    rig = trimesh.util.concatenate([mesh(w) for w in (P["chassis"], P["guard_a"], P["guard_b"], P["plate_pos"], P["plate_neg"], P["base"], P["cam"], E["servo"])])
+    tree = cKDTree(trimesh.sample.sample_surface(rig, 300000, seed=1)[0])
+    q = trimesh.sample.sample_surface(mesh(E["battery"]), 1200, seed=2)[0]
+    q = q[q[:, 1] > U.BATT_POS[1] - U.BATT[1] / 2 + 0.1]                      # not the face on the servo
+    d = np.random.default_rng(1).normal(size=(len(q), 6, 3)); d /= np.linalg.norm(d, axis=2, keepdims=True)
+    lo = np.array(U.BATT_POS) - [U.BATT[0] / 2 - 0.1, U.BATT[1] / 2 - 0.1, -0.1]; hi = lo + np.array(U.BATT) - 0.2
+    for rad in (2.0, 4.0, 7.0):                                               # 4 mm rod, child's finger, adult's finger
+        t = np.arange(rad, 36, 0.5)
+        c = q[:, None, None, :] + d[:, :, None, :] * t[None, None, :, None]
+        ok = ~np.any(np.all((c[:, :, 2:] > lo) & (c[:, :, 2:] < hi), axis=3), axis=2)   # straight paths from outside
+        near = tree.query(c[ok])[0].min(axis=1)
+        check(f"a {2 * rad:.0f} mm round tip can't reach the battery", int((near > rad - 0.1).sum()) == 0,
+              f"{int((near > rad - 0.1).sum())} of {int(ok.sum())} paths")
+    for n in ("guard_a", "guard_b"):
+        g = P[n]
+        bad = vol(g, P["chassis"]) + vol(g, E["battery"]) + sum(vol(g.translate((0, y, 2.0)), P["chassis"]) for y in (0, 4, 10))
+        check(f"{n}: tongue in its slot, goes in from the back and down", bad < 0.01, f"overlap {bad:.2f} mm^3")
+        for gx, gz in U.GUARD_SCREWS:
+            x = gx * (1 if n == "guard_b" else -1)
+            bite = [y / 10 for y in range(-3, 43) if solid(P["chassis"], x + 1.2, y / 10, gz) and solid(P["chassis"], x - 1.2, y / 10, gz) and not solid(P["chassis"], x, y / 10, gz)]
+            check(f"{n}: M2 x 6 at z = {gz} bites the column >= 3.5 mm", len(bite) / 10 >= 3.5, f"{len(bite) / 10:.1f} mm")
+    plug = U.box(3.0, -9.75, 20.0, 25.0, 4.5, 8.0)
+    hit = sum(vol(plug, w) for w in (P["chassis"], P["plate_neg"], P["guard_a"], P["guard_b"], E["servo"]))
+    check("battery connector 25 x 8 x 4.5 mm fits in front of the servo", hit < 0.01, f"overlap {hit:.2f} mm^3")
 
 
 def group_5():
@@ -182,7 +214,7 @@ def run(k):
 
 if __name__ == "__main__":
     with multiprocessing.get_context("spawn").Pool(min(4, os.cpu_count() or 1)) as pool:
-        res = pool.map(run, range(8), chunksize=1)
+        res = pool.map(run, range(9), chunksize=1)
     print("".join(r[0] for r in res), end="")
     n = sum(line.startswith("FAIL") for r in res for line in r[0].splitlines())
     print(f"\n{n} failure(s)" if n else "\nall build checks pass")
