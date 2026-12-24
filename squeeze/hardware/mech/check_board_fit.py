@@ -15,7 +15,8 @@ sys.path.insert(0, HERE)
 import squeeze_unit as U  # noqa: E402
 
 GAP = 0.3                                                      # prints and the routed edge are each +-0.2 mm
-HIGH = {"J3": 3.26, "L2": 3.0, "U1": 2.4, "U2": 1.0, "U3": 1.0, "U4": 0.8, "U5": 0.6}
+HIGH = {"U1": 2.4}                                             # everything else: LOW
+LOW = 1.5
 b = pcbnew.LoadBoard(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "kicad", "squeeze.kicad_pcb"))
 bad = 0
 
@@ -60,13 +61,25 @@ for f in b.GetFootprints():
     if r in ("D1", "J5", "L1", "J1", "J2", "J4") or r.startswith("TP") or f.GetCourtyard(0).OutlineCount() == 0:
         continue
     n += 1
-    q = f.GetCourtyard(0).BBox(); g = (0.25 if r != "J3" else 0.5) - GAP                 # courtyard margin -> part + GAP
+    q = f.GetCourtyard(0).BBox(); g = 0.25 - GAP                 # courtyard margin -> part + GAP
     x0, x1, y0, y1 = q.GetLeft() / 1e6 - 100 + g, q.GetRight() / 1e6 - 100 - g, q.GetTop() / 1e6 - 100 + g, q.GetBottom() / 1e6 - 100 - g
-    h = HIGH.get(r, 1.45 if "0805" in str(f.GetFPID().GetLibItemName()) else 0.95)
+    h = HIGH.get(r, LOW)
     part = cq.Workplane("XY").box(x1 - x0, y1 - y0, h + GAP, centered=(True, True, False)).translate(((x0 + x1) / 2, -(y0 + y1) / 2, z1))
     for k, s in case.items():
         if common(s, part) > 0.001:
             hit.append(f"{r} at the {k}")
 check(f"{n} parts {GAP} mm clear of the case", not hit, ", ".join(hit))
+# the ledges under the board's edge: no solder joint or underside pad on them
+near = []
+for f in b.GetFootprints():
+    for p in f.Pads():
+        q = p.GetPosition(); x, y = q.x / 1e6 - 100, 100 - q.y / 1e6
+        if not (p.GetDrillSize().x or p.IsOnLayer(pcbnew.B_Cu)) or y > U.PCB_B:                  # the LED tab is snapped off
+            continue
+        r = max(p.GetSize().x, p.GetSize().y) / 2e6 + 0.3
+        dot = cq.Workplane("XY").center(x, y).circle(r).extrude(U.SOLDER).translate((0, 0, z0 - U.SOLDER))
+        if common(case["base"], dot) > 0.001:
+            near.append(f"{f.GetReference()}.{p.GetNumber()}")
+check("solder under the board clear of the base", not near, ", ".join(near))
 print("\nthe board fits" if not bad else f"\n{bad} failure(s)")
 sys.exit(1 if bad else 0)

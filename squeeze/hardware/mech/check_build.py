@@ -46,7 +46,7 @@ def solid(w, x, y, z):
     return c.State() == TopAbs_State.TopAbs_IN
 
 
-NAMES = ("base", "chassis", "guard_a", "guard_b", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
+NAMES = ("base", "chassis", "cable_clamp", "servo_bar", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
 P = {n: load(n) for n in NAMES}
 E = U.electronics()
 E["servo"], E["horn"], E["screws"] = U.servo_body(), U.horn(), U.screws()
@@ -76,6 +76,13 @@ def group_0():
         check(f"screw at x = {x}: pilot deeper than the tip", U.PILOT_TOP > tip + 0.5, f"tip {tip:.2f}, pilot {U.PILOT_TOP}")
         seat = all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7)))
         check(f"screw at x = {x}: O-ring seat all round", seat)
+    (x, y), tip = U.NOSE_SCREW, U.SEAL_SEAT - U.SEAL_H + U.NOSE_SCREW_L
+    bite = [z / 10 for z in range(85, 125) if all(solid(P["chassis"], x + dx, y, z / 10) for dx in (-1.2, 1.2)) and not solid(P["chassis"], x, y, z / 10)
+            and z / 10 <= tip]
+    check("third screw: thread in the chassis >= 2.7 mm", len(bite) / 10 >= 2.7 and U.NOSE_PILOT > tip + 0.3, f"{len(bite) / 10:.1f} mm")
+    check("third screw: O-ring seat all round", all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7))))
+    g = min(U.plate(-1, l).val().distance(P["chassis"].intersect(U.box(x, -16.8, 11.9, 5.4, 4.4, 2)).val()) for l in (0.0, 3.0))
+    check("front plate passes over the third screw's boss", g > 0.25, f"{g:.2f} mm")
     check("screw heads below the flat bottom", U.SEAL_SEAT - U.SEAL_H - U.SCREW_HEAD_H > 0.2,
           f"{U.SEAL_SEAT - U.SEAL_H - U.SCREW_HEAD_H:.2f} mm")
 
@@ -97,12 +104,12 @@ def group_2():
     # assembly paths (sampled every 2 mm): servo with horn + cam turned a quarter, from +Y; then each plate from outside
     top = E["servo"].union(U.horn(90)).union(P["cam"].rotate((0, 0, 0), (0, 0, 1), 90))
     hit = max(vol(top.translate((0, y, 0)), P["chassis"]) for y in range(2, 44, 3))
-    check("servo + horn + cam slide in from the battery side", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
+    check("servo + horn + cam slide in from +Y", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
 
 
 def group_3():
     for n, s in (("plate_pos", 1), ("plate_neg", -1)):
-        hit = max(vol(P[n].translate((0, s * y, 0)), P["chassis"].union(P["cam"]).union(P["guard_a"]).union(P["guard_b"])) for y in range(1, 20, 3))
+        hit = max(vol(P[n].translate((0, s * y, 0)), P["chassis"].union(P["cam"]).union(P["servo_bar"])) for y in range(1, 20, 3))
         check(f"{n} slides in from outside", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
 
 
@@ -130,21 +137,24 @@ def group_6():
            if (x / 21) ** 2 + (y / 16) ** 2 < 1 and not solid(P["chassis"], x, y, z)
            and not any(solid(P["chassis"], x, y, zz) for zz in (9.8, 10.2, 11.8, 13.0))]
     check("chassis floor: open for wires and air, >= 90 mm^2", len(pts) >= 90, f"{len(pts)} mm^2")
-    b = E["battery"].val().BoundingBox()
-    free = [p for p in pts if p[1] < b.ymin or p[0] > b.xmax]
-    check("the openings are not under the battery", len(free) >= 90, f"{len(free)} mm^2")
     s = E["servo"].val().BoundingBox()
     cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 4.5)
     check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 x 4.5 mm free")
     check("servo with its cable slides in", max(vol(cable.translate((0, y, 0)), P["chassis"]) for y in range(0, 20, 2)) < 0.01)
-    check("battery 32.5 x 31 x 5.3 mm: clear of the chassis and the plate",
-          vol(E["battery"], P["chassis"]) < 0.01 and E["battery"].val().distance(P["plate_pos"].val()) > 0.25,
-          f"plate {E['battery'].val().distance(P['plate_pos'].val()):.2f} mm")
+    bar = P["servo_bar"]
+    check("servo bar: 0.1-0.5 mm off the servo, clear of its cable",
+          0.1 < bar.val().distance(E["servo"].val()) < 0.5 and vol(bar, cable) < 0.01, f"{bar.val().distance(E['servo'].val()):.2f} mm")
+    x, z = U.BAR_SCREW
+    for sx in (-1, 1):
+        bite = [y / 10 for y in range(-3, 43) if solid(P["chassis"], sx * x + 1.2, y / 10, z) and solid(P["chassis"], sx * x - 1.2, y / 10, z)
+                and not solid(P["chassis"], sx * x, y / 10, z)]
+        check(f"servo bar screw at x = {sx * x}: thread >= 3.5 mm", len(bite) / 10 >= 3.5, f"{len(bite) / 10:.1f} mm")
+    check("servo bar goes on from +Y", max(vol(bar.translate((0, y, 0)), P["chassis"]) for y in range(0, 16, 3)) < 0.01)
 
 
 def group_7():
     # a grip pushes below the housing: the plate tips inwards until its foot meets the chassis post
-    b, c = E["battery"], P["chassis"]
+    c, b = P["chassis"], P["servo_bar"]
     for n, s in (("plate_pos", 1), ("plate_neg", -1)):
         lean = lambda mm: P[n].rotate((0, s * U.HOUSING_Y, U.Z_BOSS + 0.5), (1, s * U.HOUSING_Y, U.Z_BOSS + 0.5),
                                       -s * math.degrees(math.atan(mm / (U.Z_BOSS + 0.5 - U.POST_TOP))))
@@ -154,43 +164,47 @@ def group_7():
         w = U.plate(1, lift).rotate((0, U.HOUSING_Y + lift, U.Z_BOSS + 0.5), (1, U.HOUSING_Y + lift, U.Z_BOSS + 0.5),
                                     -math.degrees(math.atan((U.FOOT_GAP + 0.4 + lift) / (U.Z_BOSS + 0.5 - U.POST_TOP))))
         g = min(g, w.val().distance(b.val()))
-    check("leaning plate stays off the battery, 0.4 mm print error", g > 0.15, f"{g:.2f} mm left")
-    hit = max(vol(b.translate((x, 0, 0)), c) + vol(b.translate((x, 0, 0)), P["guard_a"]) for x in range(0, 56, 5))
-    check("battery slides in from the +X side, guard A fitted", hit < 0.01, f"worst overlap {hit:.2f} mm^3")
-    way = U.box(b.val().BoundingBox().xmax, b.val().BoundingBox().ymin, 13, 0.02, 0.02, 14).val().distance(c.val())
-    check("battery wires (1.3 mm) pass its corner to the opening", way > 1.4, f"{way:.2f} mm")
+    check("leaning plate stays off the servo bar, 0.4 mm print error", g > 0.15, f"{g:.2f} mm left")
 
 
 def group_8():
-    # battery guards: nothing pressed in through the skin reaches the battery before it meets a rigid part
-    import numpy as np
-    import trimesh
-    from scipy.spatial import cKDTree
-    mesh = lambda w: trimesh.Trimesh(*[np.array(a) for a in (lambda t: ([q.toTuple() for q in t[0]], t[1]))(w.val().tessellate(0.05, 0.1))])
-    rig = trimesh.util.concatenate([mesh(w) for w in (P["chassis"], P["guard_a"], P["guard_b"], P["plate_pos"], P["plate_neg"], P["base"], P["cam"], E["servo"])])
-    tree = cKDTree(trimesh.sample.sample_surface(rig, 300000, seed=1)[0])
-    q = trimesh.sample.sample_surface(mesh(E["battery"]), 1200, seed=2)[0]
-    q = q[q[:, 1] > U.BATT_POS[1] - U.BATT[1] / 2 + 0.1]                      # not the face on the servo
-    d = np.random.default_rng(1).normal(size=(len(q), 6, 3)); d /= np.linalg.norm(d, axis=2, keepdims=True)
-    lo = np.array(U.BATT_POS) - [U.BATT[0] / 2 - 0.1, U.BATT[1] / 2 - 0.1, -0.1]; hi = lo + np.array(U.BATT) - 0.2
-    for rad in (2.0, 4.0, 7.0):                                               # 4 mm rod, child's finger, adult's finger
-        t = np.arange(rad, 36, 0.5)
-        c = q[:, None, None, :] + d[:, :, None, :] * t[None, None, :, None]
-        ok = ~np.any(np.all((c[:, :, 2:] > lo) & (c[:, :, 2:] < hi), axis=3), axis=2)   # straight paths from outside
-        near = tree.query(c[ok])[0].min(axis=1)
-        check(f"a {2 * rad:.0f} mm round tip can't reach the battery", int((near > rad - 0.1).sum()) == 0,
-              f"{int((near > rad - 0.1).sum())} of {int(ok.sum())} paths")
-    for n in ("guard_a", "guard_b"):
-        g = P[n]
-        bad = vol(g, P["chassis"]) + vol(g, E["battery"]) + sum(vol(g.translate((0, y, 2.0)), P["chassis"]) for y in (0, 4, 10))
-        check(f"{n}: tongue in its slot, goes in from the back and down", bad < 0.01, f"overlap {bad:.2f} mm^3")
-        for gx, gz in U.GUARD_SCREWS:
-            x = gx * (1 if n == "guard_b" else -1)
-            bite = [y / 10 for y in range(-3, 43) if solid(P["chassis"], x + 1.2, y / 10, gz) and solid(P["chassis"], x - 1.2, y / 10, gz) and not solid(P["chassis"], x, y / 10, gz)]
-            check(f"{n}: M2 x 6 at z = {gz} bites the column >= 3.5 mm", len(bite) / 10 >= 3.5, f"{len(bite) / 10:.1f} mm")
-    plug = U.box(3.0, -9.75, 20.0, 25.0, 4.5, 8.0)
-    hit = sum(vol(plug, w) for w in (P["chassis"], P["plate_neg"], P["guard_a"], P["guard_b"], E["servo"]))
-    check("battery connector 25 x 8 x 4.5 mm fits in front of the servo", hit < 0.01, f"overlap {hit:.2f} mm^3")
+    # USB tail: the jacket is held by the clamp, the wires go on through a sealed slot
+    base, z1 = P["base"], U.Z_PCB + U.PCB_T
+    for d in (3.0, 3.5, 4.0):
+        c = U.cable_clamp(d)
+        hit, low = vol(c, base), c.val().BoundingBox().zmin
+        tip = U.clamp_z(d) + U.HEAD_SEAT + U.CLAMP_SCREW_L
+        roof = U.CLAMP_Z[1]
+        check(f"{d} mm jacket: clamp fits its pocket, above the table", hit < 0.01 and low > 0.2, f"overlap {hit:.2f} mm^3, {low:.2f} mm up")
+        check(f"{d} mm jacket: M2 x 8 bite >= 3.5 mm, not at the end of the pilot", tip - roof >= 3.5 and tip < U.CLAMP_PILOT - 0.2, f"{tip - roof:.1f} mm, {U.CLAMP_PILOT - tip:.2f} mm left")
+        out = cq.Workplane("XZ").center(U.NOSE_X, U.CABLE_ROOF - d / 2).circle(d / 2).extrude(12).translate((0, U.CLAMP_Y[1], 0))
+        check(f"{d} mm jacket goes in through the mouth", vol(out, base) < 0.01, f"overlap {vol(out, base):.2f} mm^3")
+    check("clamp screws go up into solid nose", all(solid(base, U.NOSE_X + sx * U.CLAMP_SCREW_X + dx, U.CLAMP_SCREW_Y, z)
+                                                   for sx in (-1, 1) for dx in (-1.6, 1.6) for z in (6.0, 8.0, 10.5)))
+    # slot: open right through, closed all round over the seal length
+    w, z0, z2 = U.WIRE_SLOT
+    ys = [-23.2 + 0.1 * i for i in range(92)]
+    xs = [U.NOSE_X + k for k in (-3.0, -1.5, 0, 1.5, 3.0)]
+    zm = (z0 + z2) / 2
+    check("wire slot 7 x 2 mm open from the well to the inside", all(not solid(base, x, y, zm) for x in xs for y in ys))
+    ring = [(x, z) for x in xs for z in (z0 - 0.4, z2 + 0.4)] + [(U.NOSE_X + s * (w / 2 + 0.6), zm) for s in (-1, 1)]
+    seal = sum(all(solid(base, x, y, z) for x, z in ring) for y in ys) / 10
+    check("wire slot walled all round for >= 4 mm (silicone plug)", seal >= 4.0, f"{seal:.1f} mm")
+    # room for the board, its solder and the wires
+    for i, (x, y) in enumerate(U.TAIL_PADS):
+        joint = cq.Workplane("XY").center(x, y).circle(1.2).extrude(2 * U.SOLDER + U.PCB_T).translate((0, 0, U.Z_PCB - U.SOLDER))
+        g = min(joint.val().distance(P[n].val()) for n in ("base", "chassis"))
+        check(f"solder joint {i + 1} of the tail clear of the case", g > 0.3, f"{g:.2f} mm")
+    lead = max(vol(E["wires"], P[n]) for n in ("base", "chassis", "cable_clamp"))
+    check("wires reach their pads clear of the case", lead < 0.01, f"overlap {lead:.2f} mm^3")
+    board = E["pcb"]
+    under = [vol(board.translate((0, 0, -0.1)).intersect(cq.Workplane(o)), base) / 0.1 for o in
+             (U.box(sx * 30, sy * 30, 0, 60, 60, 20).val() for sx in (-1, 1) for sy in (-1, 1))]
+    check("board rests on all four ledges", vol(board, base) < 0.01 and min(under) > 2.0, f"{min(under):.1f} mm^2 each or more")
+    check("board drops in from above", max(vol(board.translate((0, 0, z)), base) for z in (0.5, 1.5, 3, 5)) < 0.01)
+    # skin goes on past the nose
+    g = P["skin"].val().distance(base.intersect(U.box(U.NOSE_X, -30, 5.2, 40, 16.5, 20)).val())
+    check("skin 0.9 mm or more off the nose (its bead is 0.8)", g > 0.9, f"{g:.2f} mm")
 
 
 def group_5():

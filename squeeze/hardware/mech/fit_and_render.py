@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squeeze_unit as U  # noqa: E402
 
 COLORS = dict(skin="#f08a5d", base="#d9d4cc", chassis="#8f9bb3", plate_pos="#5b7db1", plate_neg="#5b7db1",
-              cam="#e8c547", guard_a="#4fa39a", guard_b="#4fa39a", coil="#b87333", pcb="#2f7d4f", parts="#333333", battery="#9aa0a6",
+              cam="#e8c547", cable_clamp="#4fa39a", servo_bar="#4fa39a", cable="#2b2b2b", wires="#b5443c", pcb="#2f7d4f", parts="#333333",
               servo="#3a6fd8", led="#ffffff", horn="#f4f4f4", screws="#777777")
 # parts that are meant to touch: the cam rides on the plate bosses
 TOUCH = {frozenset(("cam", "plate_pos")), frozenset(("cam", "plate_neg"))}
@@ -109,7 +109,7 @@ def main():
 
     # air volume inside the skin and base, and the squeeze stroke
     inside = U.pebble(U.SKIN)
-    solids = sum(vol(inside, w) for n, w in rest.items() if n not in ("skin",))
+    solids = sum(vol(inside, w) for n, w in rest.items() if n not in ("skin", "cable"))
     air = inside.val().Volume() - solids
     plate_area = 2 * 2 * U.PLATE_HALF_W * (U.PLATE_Z[1] - U.PLATE_Z[0]) * 0.85   # both plates, curved
     print(f"  air inside: {air / 1000:.1f} cm^3; plate area {plate_area / 100:.0f} cm^2")
@@ -130,8 +130,8 @@ def main():
     ax = fig.add_subplot(1, 3, 3, projection="3d")
     ex = {}
     for n, w in rest.items():
-        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, battery=12, led=12).get(n, 0)
-        dy = dict(plate_pos=18, plate_neg=-18, skin=0).get(n, 0)
+        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, servo_bar=12, pcb=5, parts=5, cable_clamp=-12, led=12).get(n, 0)
+        dy = dict(plate_pos=24, plate_neg=-18, servo_bar=14).get(n, 0)
         ex[n] = w.translate((0, dy, dz))
     draw(ax, ex, lim=55, elev=12, azim=-35); ax.set_title("exploded", fontsize=10)
     fig.tight_layout(); fig.savefig(os.path.join(U.IMG, "unit_views.png"), dpi=150); plt.close(fig)

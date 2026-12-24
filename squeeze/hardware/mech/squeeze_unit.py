@@ -11,9 +11,10 @@ How it works mechanically (docs/design.md section 4)
     bosses. 90 deg of cam pushes each plate out 3 mm into the palm and the fingers. An O-ring band
     pulls the plates back; at rest they sit on stops on the housing, so a hard grip bypasses the
     servo gears. Each boss slides in a tunnel in the CAM HOUSING, so the plates translate (no hinge).
-  * Qi coil (TDK WR303050, as in brim) lies on the base floor; the main board (ESP32-C3-MINI-1U,
-    hardware/tools/gen_pcb.py) sits above it on a foam pad; the battery stands beside the servo, behind the
-    plate, with a screwed GUARD round each end.
+  * POWER: a 4-wire USB tail (jacket 3-4 mm) comes in through a NOSE on the base (-Y side). A screwed CABLE CLAMP holds the
+    jacket there, so a pull loads the base and not the solder joints; only the four stripped wires go on through the wall,
+    in a slot filled with silicone, which keeps the air volume sealed. The main board (ESP32-C3-MINI-1U,
+    hardware/tools/gen_pcb.py) stands on four ledges of the base. A screwed SERVO BAR keeps the servo in its cradle.
 
 Coordinates: X = width (52), Y = thickness (42, palm <-> fingers, the plates move along Y),
 Z = up (70), Z = 0 on the flat base.
@@ -42,7 +43,7 @@ PLATE = 2.4                # plate shell
 Z_SKIN = 5.0               # skin covers everything above this; the base is exposed below
 BASE_WALL = 1.8            # 1.0 left behind the bead groove (SLA minimum 0.8)
 BASE_TOP = 9.0
-BASE_FLOOR = 1.2
+BASE_FLOOR = 1.4
 BEAD_Z = (6.5, 8.0)        # skin bead / base groove
 BEAD_D = 0.8               # bead depth
 
@@ -67,44 +68,58 @@ BOSS_W, BOSS_H = 11.7, 5.0                  # plate boss cross-section (x, z), c
 Z_BOSS = Z_CAM - 0.2
 PLATE_Z = (18.0, 58.0)                       # above 58 the dome is too narrow for a 28 mm plate
 PLATE_HALF_W = 12.5
-PLATE_IN = 12.6                              # flat solid back below the housing (stiff), 1 mm clear of the battery
+PLATE_IN = 12.6                              # flat solid back below the housing (stiff)
 HOUSING_W = 26.0                             # cam housing: 3.4 mm of wall beside the cam's bore
 STOP_X, STOP_W = 9.25, 4.5                   # plate stops: centre, width
-# lower stops: a grip pushes below the housing, so each plate would tip inwards at the bottom (the back one onto the
-# battery). A foot on the plate meets a post on the chassis floor. The posts stay below the servo, which slides in over
-# the back one; the battery slides in from the side
+# lower stops: a grip pushes below the housing, so each plate would tip inwards at the bottom. A foot on the plate meets
+# a post on the chassis floor. The posts stay below the servo, which slides in over the back one
 POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.85, 14.4), 11.5, 15.7, 1.85
 FOOT_GAP, FOOT_HW, FOOT_Z0 = 0.15, 8.5, 13.4
 PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
-# openings in the chassis floor: x, y, width, depth. Everything above the floor (battery, servo, LED, antenna) is wired to
+# openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED, antenna) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
 FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3), (-2.5, -9.7, 11.0, 3.4)]
 SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
 
 # ---------------- electronics (placeholders for fit) ----------------
-COIL = (30.0, 29.6, 0.9)                     # TDK WR303050-12F5-ID
 PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.0       # main board: ellipse 43.2 x 33.2 x 1.0 (hardware/tools/gen_pcb.py)
-Z_PCB = 3.5                                  # on a 1.4 mm foam pad over the coil
-PARTS_H = 3.3                                # tallest parts: USB-C 3.26, 1 uH inductor 3.0, module 2.4
+PCB_FLAT = -13.5                             # straight edge on the cable side
+Z_PCB = 3.5                                  # on the ledges
+PARTS_H = 2.4                                # the ESP32 module; everything else is lower
 UFL = (-9.4 - 4.5, 2.6 + 5.0, 2.6)           # U.FL plug on the module (x, y in CAD frame, height above module)
-BATT = (32.5, 5.3, 31.0)                     # largest 503030 pack with its protection board, on its side (wires towards +X)
 Z_FLOOR = (9.0, 11.5)                        # chassis floor
 SCREWS = [(-19.5, 0.0), (19.5, 0.0)]         # M2 from below through the base into the columns
 SCREW_L, SCREW_HEAD_D, SCREW_HEAD_H = 12.0, 4.0, 1.6   # M2 x 12 thread-forming, pan head
+# third one, M2 x 10, beside the cable: without it a cable pulled downwards bends the base off the chassis
+NOSE_SCREW, NOSE_SCREW_L, NOSE_SCREW_TOP, NOSE_PILOT = (2.6, -16.05), 10.0, 8.95, 12.18
 SCREW_CLEAR_R, SCREW_PILOT_R, PILOT_TOP = 1.15, 0.85, 15.5
-SEAL_SEAT, SEAL_BORE_R, SEAL_H = 2.8, 2.2, 0.75        # counterbore; 2 x 1 mm O-ring under the head, squeezed to 0.75
+SEAL_SEAT, SEAL_BORE_R, SEAL_H = 2.6, 2.2, 0.75        # counterbore; 2 x 1 mm O-ring under the head, squeezed to 0.75
 BOSS_TOP = 9.95                                        # 0.05 under the chassis (pockets to z = 10): the rim takes the load
-# battery guards: a solid block round each end of the battery, between it and the skin. A key stands in a slot of the
-# chassis floor, the block also leans on the cam housing and on the end of the plate post, the back leans on the column, two M2 x 6 screws hold it there
-GUARD_OUT = SKIN + 0.2                                 # inset of the outer face; the inside stays 0.25 off the battery
-GUARD_X = 13.2                                         # 0.7 beside the plate
-GUARD_KEYS = [(19.05, 7.9, 2.3, 3.0)]                  # x, y, width, depth: beside the column
-GUARD_CLEAR_R = 1.05
-GUARD_TOP = 46.0                                       # roof over the battery's corner
-GUARD_SCREWS = [(19.7, 46.6), (20.5, 28.6)]            # x, z; the lower one keeps a press from turning the guard onto the battery
-WIRES_TOP = 25.0                                       # channel for the battery's wires below this
-BATT_POS = (0.0, 6.3 + BATT[1] / 2, Z_FLOOR[1])  # against the servo's +Y face (0.2 mm double-sided tape)
+# board ledges: ellipse parameter (deg) of each; they carry the outer 1.2 mm of the board, with the feet of the screw posts
+LEDGES, LEDGE_W, LEDGE_IN = (35, 145, 215, 325), 4.0, 1.2
+# solder pads of the tail on the board (hole centres): D+ and D- in some order, 5 V, GND
+TAIL_PADS = [(-12.6, -11.0), (-9.0, -11.0), (-6.0, -11.0), (-3.0, -11.0)]
+SOLDER = 1.5                                 # solder and wire ends, proud of either side
+# nose for the USB tail: x centre, half width, end, top
+NOSE_X, NOSE_HW, NOSE_Y, NOSE_TOP = -6.5, 9.6, -34.1, 12.0
+NOSE_FLARE = (17.0, -13.0)                   # half width and y where the nose runs out into the base's wall
+NOSE_ROOT = (12.0, -13.95, 7.6)              # block inside the wall, up to the board's edge: half width, y, top
+NOSE_NECK = (-22.2, 4.8)                     # up to this y the nose stays below the skin's edge: room to pull the skin on
+WIRE_SLOT = (7.0, 1.5, 3.5)                  # width, z0, z1: the four stripped wires through the wall, filled with silicone
+WELL_Y = (-24.6, -23.3)                      # the jacket ends here; also filled with silicone, from below
+CLAMP_Y = (-31.9, -24.6)                     # pocket for the clamp, open at the bottom
+CABLE_D, CABLE_RANGE = 3.5, (3.0, 4.0)       # drawn, allowed
+GRIP = 0.86                                  # the clamp presses the jacket to this part of its diameter
+CABLE_ROOF = 8.54                            # the jacket is pressed up against this
+CLAMP_T, CLAMP_RIB, CLAMP_PLAY = 4.3, 0.5, 0.2
+CLAMP_SCREW_X = 4.45                          # 2 x M2 x 8 from below, heads recessed
+CLAMP_SCREW_L, CLAMP_PILOT = 8.0, 11.1          # length, end of the pilot hole
+HEAD_SEAT = 1.6                              # recess for an M2 pan head
+# bar over the servo's open side, 2 x M2 x 6 into the columns
+BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
+# spare holes in the chassis, from an earlier version with a battery: (x, y, w, d) and (x, z). Harmless, kept so that the part keeps its strength tests
+SPARE_SLOT, SPARE_PILOT = (19.05, 7.9, 2.7, 3.4), (19.7, 46.6)
 
 
 def pebble(t=0.0, foot=True):
@@ -151,7 +166,7 @@ def base():
     outer = pebble(0).intersect(slab(0, Z_SKIN)).union(pebble(SKIN).intersect(slab(Z_SKIN, BASE_TOP)))
     inner = cq.Workplane("XY").ellipse(A - SKIN - BASE_WALL, B - SKIN - BASE_WALL) \
         .extrude(BASE_TOP + 1 - BASE_FLOOR).translate((0, 0, BASE_FLOOR))
-    # wider below z = 5, where the wall is thick: room for the coil's corners (tilt the coil in)
+    # wider below z = 5, where the wall is thick: room round the board's edge
     inner = inner.union(cq.Workplane("XY").ellipse(22.7, 17.7).extrude(Z_SKIN - BASE_FLOOR).translate((0, 0, BASE_FLOOR)))
     groove = pebble(SKIN).intersect(slab(*BEAD_Z)).cut(pebble(SKIN + BEAD_D))
     b = outer.cut(inner).cut(groove)
@@ -161,58 +176,99 @@ def base():
         sx = 1 if x > 0 else -1
         post = cq.Workplane("XY").center(x, y).circle(2.4).extrude(BOSS_TOP) \
             .cut(box(sx * 24.0, y, BASE_TOP, 5.0, 10, 5))      # 0.4 play to the chassis rim
-        foot = cq.Workplane("XY").center(x, y).circle(3.4).extrude(3.3)
+        foot = cq.Workplane("XY").center(x, y).circle(5.2).extrude(Z_PCB)          # also carries the board; a pull on the cable bends the base here
         web = box(x + sx * 2.0, y, 0, 4.0, 3.0, BASE_TOP)
         b = b.union(post.union(foot).union(web).intersect(pebble(0).union(box(0, 0, BASE_TOP - 1, 44.4, 6, 2)))
                     .cut(groove))
         b = b.cut(cq.Workplane("XY").center(x, y).circle(SCREW_CLEAR_R).extrude(BASE_TOP + 2))
         b = b.cut(cq.Workplane("XY").center(x, y).circle(SEAL_BORE_R).extrude(SEAL_SEAT))
+    ring = cq.Workplane("XY").ellipse(22.8, 17.8).ellipse(PCB_A - LEDGE_IN, PCB_B - LEDGE_IN).extrude(Z_PCB - BASE_FLOOR + 0.2) \
+        .translate((0, 0, BASE_FLOOR - 0.2))
+    for t in LEDGES:
+        x, y = PCB_A * math.cos(math.radians(t)), PCB_B * math.sin(math.radians(t))
+        b = b.union(ring.intersect(box(0, 0, 0, 12, LEDGE_W, 10).rotate((0, 0, 0), (0, 0, 1), math.degrees(math.atan2(y / PCB_B ** 2, x / PCB_A ** 2)))
+                                   .translate((x, y, 0))))
+    return nose(b)
+
+
+def nose(b):
+    """Adds the housing of the cable clamp to the base and opens the way for the tail's wires."""
+    y0 = -14.0
+    n = box(NOSE_X, (NOSE_Y + y0) / 2, 0, 2 * NOSE_HW, y0 - NOSE_Y, NOSE_TOP).edges("|Z and <Y").fillet(2.5) \
+        .faces(">Z").edges().fillet(1.5)
+    f, yf = NOSE_FLARE
+    n = n.union(cq.Workplane("XY").polyline([(NOSE_X - NOSE_HW, -27.0), (NOSE_X - f, yf), (NOSE_X + f, yf), (NOSE_X + NOSE_HW, -27.0)])
+                .close().extrude(NOSE_NECK[1]))
+    n = n.cut(box(0, NOSE_NECK[0] + 25, NOSE_NECK[1], 80, 50, 20))
+    n = n.cut(cq.Workplane("XY").ellipse(24.0, 19.0).extrude(20))          # only outside the wall: the inside stays as it is
+    n = n.cut(box(NOSE_X, sum(CLAMP_Y) / 2, -1, 2 * clamp_hw() + 2 * CLAMP_PLAY, CLAMP_Y[1] - CLAMP_Y[0], 1 + CLAMP_Z[1])
+              .edges("|Z").fillet(0.8))
+    n = n.cut(box(NOSE_X, sum(WELL_Y) / 2 - 0.1, -1, WIRE_SLOT[0], WELL_Y[1] - WELL_Y[0] + 0.2, 7.0).edges(">Z").fillet(0.6))
+    r = CABLE_RANGE[1] / 2 + 0.3
+    axis = cq.Workplane("XZ").center(NOSE_X, CABLE_ROOF - r)
+    n = n.cut(axis.circle(r).extrude(WELL_Y[1] - NOSE_Y + 5).translate((0, WELL_Y[1], 0)))          # the jacket's channel
+    n = n.cut(box(NOSE_X, sum(CLAMP_Y) / 2, 3.0, 2 * r, CLAMP_Y[1] - CLAMP_Y[0], CABLE_ROOF - r - 3.0))
+    n = n.cut(cq.Workplane("XZ").center(NOSE_X, CABLE_ROOF - r).circle(r + 0.9).workplane(offset=-0.9).circle(r).loft()
+              .translate((0, NOSE_Y, 0)))                                                           # flared mouth
+    for sx in (-1, 1):
+        n = n.cut(cq.Workplane("XY").center(NOSE_X + sx * CLAMP_SCREW_X, CLAMP_SCREW_Y).circle(SCREW_PILOT_R).extrude(CLAMP_PILOT))
+    w, yr, top = NOSE_ROOT
+    b = b.union(n).union(box(NOSE_X, yr - 5, 0.5, 2 * w, 10, top - 0.5).edges("|Z and >Y").fillet(1.0)
+                         .intersect(cq.Workplane("XY").ellipse(22.9, 17.9).extrude(20)))
+    x, y = NOSE_SCREW
+    at = cq.Workplane("XY").center(x, y)
+    post = at.circle(2.4).extrude(NOSE_SCREW_TOP).cut(slab(-1, 0.5)).intersect(tube(SKIN + BEAD_D, 0, 20))
+    b = b.union(post.cut(box(x, -8.95, Z_PCB, 9, 10, 20))).cut(at.circle(SCREW_CLEAR_R).extrude(NOSE_SCREW_TOP + 1)) \
+        .union(box(x, -15.3, 0.5, 9.0, 4.5, Z_PCB - 0.5).edges("|Z and >Y").fillet(0.8)) \
+        .cut(at.circle(SEAL_BORE_R).extrude(SEAL_SEAT)).cut(at.circle(SCREW_CLEAR_R).extrude(NOSE_SCREW_TOP + 1))
+    return b.cut(box(NOSE_X, -18.6, WIRE_SLOT[1], WIRE_SLOT[0], 10.4, WIRE_SLOT[2] - WIRE_SLOT[1]).edges("|Y").fillet(0.6))\
+        .cut(cq.Workplane("XY").polyline([(-10.0, -16.2), (-14.0, -13.0), (-2.0, -13.0), (-3.0, -16.2)]).close()
+             .extrude(Z_PCB - WIRE_SLOT[1]).translate((0, 0, WIRE_SLOT[1])))        # fans out to the pads
+
+
+def clamp_hw():
+    return CLAMP_SCREW_X + SCREW_HEAD_D / 2 + 0.1 + 0.9
+
+
+def clamp_z(d):
+    """Underside of the clamp on a jacket of diameter d."""
+    return CABLE_ROOF - GRIP * d - CLAMP_RIB - CLAMP_T
+
+
+CLAMP_Z = (clamp_z(CABLE_RANGE[1]), clamp_z(CABLE_RANGE[0]) + CLAMP_T + 0.15)       # lowest underside, pocket roof
+CLAMP_SCREW_Y = sum(CLAMP_Y) / 2
+
+
+def cable_clamp(d=CABLE_D):
+    """Plate that presses the tail's jacket up into the nose. The screws take up the 3-4 mm range."""
+    l = CLAMP_Y[1] - CLAMP_Y[0] - 2 * CLAMP_PLAY
+    c = box(0, 0, 0, 2 * clamp_hw(), l, CLAMP_T).edges("|Z").fillet(1.0)
+    for y in (-l / 2 + 1.1, 0, l / 2 - 1.1):
+        c = c.union(box(0, y, CLAMP_T - 0.5, 4.2, 1.0, CLAMP_RIB + 0.5))
+    for sx in (-1, 1):
+        c = c.cut(cq.Workplane("XY").center(sx * CLAMP_SCREW_X, 0).circle(1.1).extrude(CLAMP_T)) \
+            .cut(cq.Workplane("XY").center(sx * CLAMP_SCREW_X, 0).circle(SCREW_HEAD_D / 2 + 0.1).extrude(HEAD_SEAT))
+    return c.translate((NOSE_X, CLAMP_SCREW_Y, clamp_z(d)))
+
+
+def servo_bar():
+    """Closes the open side of the servo's cradle; screwed to the front of both columns."""
+    x, z = BAR_SCREW
+    h = BAR_Z[1] - BAR_Z[0]
+    b = box(0, sum(BAR_Y) / 2, BAR_Z[0], 46, BAR_Y[1] - BAR_Y[0], h)
+    for sx in (-1, 1):
+        b = b.union(box(sx * 20.75, (4.3 + BAR_Y[1]) / 2, 25.8, 4.7, BAR_Y[1] - 4.3, BAR_Z[1] - 25.8))
+    b = b.intersect(tube(SKIN + 0.4, 0, 60)).edges("|Y").fillet(0.8)
+    for sx in (-1, 1):
+        b = b.cut(cq.Workplane("XZ").center(sx * x, z).circle(1.1).extrude(20, both=True)) \
+            .cut(box(sx * (x + 5 - 2.2), BAR_SEAT + 10, z - 12.2, 10, 20, 14.4))
     return b
 
 
 def column(x, w, top):
-    """Side column of the chassis. Wide at the root: a sideways push on the housing bends it there. The battery passes at
-    y > 6.3, and its wires between its end and the +X column."""
+    """Side column of the chassis. Wide at the root: a sideways push on the housing bends it there."""
     return cq.Workplane("YZ").polyline([(-10.5, Z_FLOOR[1]), (5.0, Z_FLOOR[1]), (4.2, 24.0), (4.2, top), (-4.2, top),
                                         (-4.2, 40.0)]).close().extrude(w / 2, both=True).translate((x, 0, 0))
-
-
-def guard(sx, grow=0.0):
-    """Rigid cover round one end of the battery (sx = +1: the end with the wires), as solid as the room allows: a thin shell
-    bends onto the battery. Its back leans on the column over its whole height, a key stands in the floor, and it
-    leans on the side of the cam housing and on the end of the plate post. grow: the slot for the key."""
-    key = None
-    for (x, y, w, d) in GUARD_KEYS:
-        k = box(sx * x, y, 10.4 - grow, w + 2 * grow, d + 2 * grow, 2.6).edges("|Z").fillet(0.5 + grow)
-        key = k if key is None else key.union(k)
-    key = key.intersect(tube(SKIN + 1.4 - grow, 9.0, 14.0))
-    if grow:
-        return key
-    z0 = Z_FLOOR[1] + 0.1
-    room = box(0, BATT_POS[1], Z_FLOOR[1] - 0.1, BATT[0] + 0.5, BATT[1] + 0.5, BATT[2] + 0.4) \
-        .edges("(|Z or |X) and >Y").edges("not <Z").fillet(0.6) \
-        .union(box(0, BATT_POS[1] - 3, Z_FLOOR[1] - 0.1, BATT[0] + 0.5, BATT[1] + 0.5, BATT[2] + 0.4))
-    if sx > 0:                                             # channel for the wires, down to the opening in the floor
-        room = room.union(box(17.2, 5.5, z0 - 0.2, 2.2, 8.0, WIRES_TOP - z0 + 0.2).edges("|Z and >X and >Y").fillet(1.0))
-    g = pebble(GUARD_OUT, foot=False).intersect(slab(z0, GUARD_TOP)).intersect(box(sx * 20, 14.2, z0, 40, 20.0, 60))
-    # edge beside the plate: follows the plate's sloped lower corner, above the post
-    edge = cq.Workplane("XZ").polyline([(sx * GUARD_X, 0), (sx * GUARD_X, 16.2), (sx * 10.1, 16.2), (sx * GUARD_X, 23.0),
-                                        (sx * GUARD_X, 60), (sx * 40, 60), (sx * 40, 0)]).close().extrude(40, both=True)
-    x, z = sx * GUARD_SCREWS[0][0], GUARD_SCREWS[0][1]
-    tab = box(x, 5.0, 42.8, 4.6, 1.5, z + 2.4 - 42.8)
-    g = g.union(tab.intersect(tube(GUARD_OUT + 0.3, 0, 60))).intersect(edge).union(key) \
-        .union(box(sx * (POST_HW + 1.2), 12.95, 13.4, 2.0, 2.1, 2.3)).cut(room)      # toe: leans on the end of the plate post
-    # 0.1 off the front of the column, over its full width
-    front = cq.Workplane("YZ").polyline([(-20, 0), (5.1, 0), (5.1, Z_FLOOR[1]), (4.3, 24.0), (4.3, 43.0), (4.25, 43.0),
-                                         (4.25, 60), (-20, 60)]).close().extrude(40, both=True)
-    g = g.cut(front)
-    if sx < 0:                                             # room for the servo and the end wall of its cradle
-        g = g.cut(box(-17.6, 0, z0 - 1, 2.7, 12.4, 15.2)).cut(box(-16.8, 0, z0, 1.3, 12.5, 28.0))
-    for (x, z) in GUARD_SCREWS:                            # head on a 1.5 mm seat, in a pocket open to the outside
-        g = g.cut(cq.Workplane("XZ").center(sx * x, z).circle(GUARD_CLEAR_R).extrude(20, both=True))
-        g = g.cut(cq.Workplane("XZ").center(sx * x, z).circle(2.2).extrude(-20).translate((0, 5.75, 0))) \
-            .cut(box(sx * (x + 5), 15.75, z - 2.2, 10, 20, 4.4))
-    return g
 
 
 def servo_body():
@@ -299,7 +355,7 @@ def chassis():
     s = SERVO
     cx = -s["shaft_off"]
     pedestal = box(cx, 0, Z_FLOOR[1], s["w"], s["d"], Z_SERVO - Z_FLOOR[1])
-    # cradle: walls on -Y and both ends (the battery is the +Y wall)
+    # cradle: walls on -Y and both ends (the servo bar closes the +Y side)
     e = s["w"] / 2 + SERVO_PLAY + 0.6
     cradle = box(cx, -s["d"] / 2 - 0.7, Z_FLOOR[1], 2 * e + 1.2, 1.2, 14) \
         .union(box(cx - e, -0.65, Z_FLOOR[1], 1.2, s["d"] + 1.2, 14)) \
@@ -312,7 +368,7 @@ def chassis():
     cols = column(-20.0, 4.9, Z_BOSS + BOSS_H + ROOF + 0.3).union(column(19.75, 5.0, Z_ANT[1]))   # +X: carries the antenna
     cols = cols.union(box(17.5, -3.0, Z_FLOOR[1], 2.6, 12, 8.5).edges(">Z and <X").chamfer(2.0))    # thicker around its screw
     cols = cols.cut(cq.Workplane("XY").polyline([(16.0, 1.5), (17.25, 1.8), (20.5, 5.2), (20.5, 9.0), (16.0, 9.0)]).close()
-                    .extrude(25.5))                                           # blunt towards the battery: room for its wires
+                    .extrude(25.5))                                           # blunt corner
     # lower stops for the plates, with a small fillet under the foot
     ym = sum(POST_Y) / 2
     posts = box(0, ym, Z_FLOOR[1], 2 * POST_HW, POST_Y[1] - POST_Y[0], POST_TOP - Z_FLOOR[1]) \
@@ -340,52 +396,80 @@ def chassis():
         fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
     cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
     c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post).union(posts)
-    # channel in the roof for the horn screw's head, open towards the battery side (the servo slides in from there)
+    # channel in the roof for the horn screw's head, open towards +Y (the servo slides in from there)
     c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))
     for (x, y) in SCREWS:
         c = c.cut(cq.Workplane("XY").center(x, y).circle(SCREW_PILOT_R).extrude(PILOT_TOP)
                   .faces(">Z").workplane().circle(SCREW_PILOT_R).workplane(offset=0.6).circle(0.2).loft()) \
             .cut(cq.Workplane("XY").center(x, y).circle(2.8).extrude(10.0))        # room for the base's screw post
-    for sx in (-1, 1):                                     # battery guards: tongue slot and screw
-        c = c.cut(guard(sx, 0.2))
-        for (x, z) in GUARD_SCREWS:
+    at = cq.Workplane("XY").center(*NOSE_SCREW)            # third base screw: a low boss under the plate's foot, and its hole
+    c = c.union(at.circle(2.6).extrude(13.0).cut(slab(-1, 10.0))).cut(at.circle(2.8).extrude(9.0)).cut(at.circle(SCREW_PILOT_R).extrude(NOSE_PILOT))
+    for sx in (-1, 1):                                     # servo bar screws and spare holes
+        x, y, w, d = SPARE_SLOT
+        c = c.cut(box(sx * x, y, 10.2, w, d, 2.6).edges("|Z").fillet(0.7).intersect(tube(SKIN + 1.2, 9.0, 14.0)))
+        for (x, z) in (BAR_SCREW, SPARE_PILOT):
             c = c.cut(cq.Workplane("XZ").center(sx * x, z).circle(SCREW_PILOT_R).extrude(5.3).translate((0, 4.3, 0)))
     body = pebble(SKIN + GAP + 0.2, foot=False).union(pebble(SKIN + 0.35, foot=False).intersect(slab(0, Z_FLOOR[1])))
     return c.intersect(body)
 
 
 def screws():
-    """The two base screws with their sealing rings, and the two guard screws (placeholders)."""
+    """The three base screws with their sealing rings, two for the servo bar, two for the cable clamp (placeholders)."""
     out = None
     zh = SEAL_SEAT - SEAL_H                                # underside of the head
-    for (x, y) in SCREWS:
+    for (x, y), l in [(q, SCREW_L) for q in SCREWS] + [(NOSE_SCREW, NOSE_SCREW_L)]:
         w = cq.Workplane("XY").center(x, y)
-        one = w.circle(SCREW_PILOT_R).extrude(SCREW_L).translate((0, 0, zh)) \
+        one = w.circle(SCREW_PILOT_R).extrude(l).translate((0, 0, zh)) \
             .union(cq.Workplane("XY").center(x, y).circle(SCREW_HEAD_D / 2).extrude(SCREW_HEAD_H)
                    .translate((0, 0, zh - SCREW_HEAD_H)))
         out = one if out is None else out.union(one)
-    for sx in (-1, 1):                                     # 2 x M2 x 6 through each battery guard, from +Y
-        for (x, z) in GUARD_SCREWS:
-            w = cq.Workplane("XZ").center(sx * x, z)
-            out = out.union(w.circle(SCREW_PILOT_R).extrude(6.0).translate((0, 5.75, 0))) \
-                .union(w.circle(SCREW_HEAD_D / 2).extrude(SCREW_HEAD_H).translate((0, 5.75 + SCREW_HEAD_H, 0)))
+    def m2(w, s, l=6.0):                                      # head at the plane, thread along s
+        return w.circle(SCREW_PILOT_R).extrude(l * s).union(w.circle(SCREW_HEAD_D / 2).extrude(-SCREW_HEAD_H * s))
+    for sx in (-1, 1):
+        out = out.union(m2(cq.Workplane("XZ", origin=(0, BAR_SEAT, 0)).center(sx * BAR_SCREW[0], BAR_SCREW[1]), 1))
+        out = out.union(m2(cq.Workplane("XY", origin=(0, 0, clamp_z(CABLE_D) + HEAD_SEAT))
+                             .center(NOSE_X + sx * CLAMP_SCREW_X, CLAMP_SCREW_Y), 1, CLAMP_SCREW_L))
     return out
 
 
+def cable(d=CABLE_D):
+    """USB tail: jacket up to the well, then the four wires through the slot, under the board and up through its pads."""
+    zc = CABLE_ROOF - GRIP * d / 2                         # pressed flat in the clamp
+    c = cq.Workplane("XZ").center(NOSE_X, CABLE_ROOF - CABLE_RANGE[1] / 2 - 0.3).circle(d / 2).extrude(28).translate((0, NOSE_Y - 0.5, 0)) \
+        .union(cq.Workplane("XZ").center(NOSE_X, zc).ellipse(d / 2 / GRIP ** 0.5, GRIP * d / 2).extrude(-(CLAMP_Y[1] - NOSE_Y + 0.7))
+               .translate((0, NOSE_Y - 0.6, 0)))
+    wires = None
+    for i, (x, y) in enumerate(TAIL_PADS):
+        r, xs = (0.45, 0.65)[i > 1], NOSE_X + (-1.5, -0.5, 0.75, 2.3)[i] - 0.4
+        pts = [(NOSE_X + (xs - NOSE_X) * 0.5, -24.1, 5.0), (xs, -23.0, 2.5), (xs, -20.0, 2.5), (xs, -16.4, 2.5), (x, -12.9, 2.4),
+               (x, y, 2.5)]
+        path = cq.Workplane(cq.Wire.assembleEdges([cq.Edge.makeSpline([cq.Vector(*p) for p in pts])]))
+        t = cq.Vector(*pts[1]) - cq.Vector(*pts[0])
+        w = cq.Workplane(cq.Plane(origin=pts[0], normal=t.toTuple())).circle(r).sweep(path)
+        w = w.union(cq.Workplane("XY").center(x, y).circle(min(r, 0.35)).extrude(Z_PCB + PCB_T + 1.0 - 2.3).translate((0, 0, 2.3)))
+        wires = w if wires is None else wires.union(w)
+    return c, wires.cut(c)
+
+
 def electronics():
-    coil = box(0, 0, BASE_FLOOR, COIL[0], COIL[1], COIL[2]).edges("|Z").fillet(4)
-    pcb = cq.Workplane("XY").ellipse(PCB_A, PCB_B).extrude(PCB_T).translate((0, 0, Z_PCB))
+    pcb = cq.Workplane("XY").ellipse(PCB_A, PCB_B).extrude(PCB_T).translate((0, 0, Z_PCB)) \
+        .cut(box(0, PCB_FLAT - 10, 0, 80, 20, 20))
+    for i, (x, y) in enumerate(TAIL_PADS):
+        pcb = pcb.cut(cq.Workplane("XY").center(x, y).circle((0.4, 0.6)[i > 1]).extrude(20))
     for (x, y) in SCREWS:                                  # notches for the base screw bosses (r 2.4 + 0.5)
         pcb = pcb.cut(cq.Workplane("XY").center(x, y).circle(2.9).extrude(20))
     # component envelope: everything within 2 mm of the edge stays lower (the base wall), U.FL plug on top
-    comps = cq.Workplane("XY").ellipse(PCB_A - 2.0, PCB_B - 2.0).extrude(PARTS_H).translate((0, 0, Z_PCB + PCB_T))
+    comps = cq.Workplane("XY").ellipse(PCB_A - 2.0, PCB_B - 2.0).extrude(PARTS_H).translate((0, 0, Z_PCB + PCB_T)) \
+        .cut(box(0, PCB_FLAT - 9, 0, 80, 20, 20))
+    for (x, y) in TAIL_PADS:
+        comps = comps.cut(cq.Workplane("XY").center(x, y).circle(1.4).extrude(20))
     ufl = box(UFL[0], UFL[1], Z_PCB + PCB_T + 2.4, 3.2, 3.2, UFL[2])
     for (x, y) in SCREWS:                                  # no parts beside the bosses (gen_pcb.py placement)
         comps = comps.cut(cq.Workplane("XY").center(x, y).circle(3.4).extrude(20))
     parts_env = comps.union(ufl)
-    batt = box(*BATT_POS, *BATT)
     led = box(0, 0, 63.5, 8.0, 6.0, 1.0).union(box(0, 0, 64.5, 1.6, 1.5, 0.6))   # break-off LED tab on the post
-    return dict(coil=coil, pcb=pcb, parts=parts_env, battery=batt, servo=servo_body(), led=led)
+    jacket, wires = cable()
+    return dict(pcb=pcb, parts=parts_env, cable=jacket, wires=wires, servo=servo_body(), led=led)
 
 
 def mold():
@@ -423,7 +507,7 @@ def mold():
 
 
 def all_parts(lift=0.0):
-    p = dict(skin=skin(), base=base(), chassis=chassis(), guard_a=guard(-1), guard_b=guard(1),
+    p = dict(skin=skin(), base=base(), chassis=chassis(), cable_clamp=cable_clamp(), servo_bar=servo_bar(),
              plate_pos=plate(+1, lift), plate_neg=plate(-1, lift),
              cam=cam(90.0 * (lift / (CAM_A - CAM_B)) if lift else 0.0))
     p["horn"] = horn(90.0 * (lift / (CAM_A - CAM_B)) if lift else 0.0)
@@ -445,7 +529,7 @@ def write_stl(shape, name, tol=0.05, ang=0.1):
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     parts = all_parts()
-    for name in ("skin", "base", "chassis", "guard_a", "guard_b", "plate_pos", "plate_neg", "cam"):
+    for name in ("skin", "base", "chassis", "cable_clamp", "servo_bar", "plate_pos", "plate_neg", "cam"):
         cq.exporters.export(parts[name], os.path.join(OUT, f"{name}.step"))
         write_stl(parts[name], name)
     write_stl(cam_gauge(), "cam_gauge")

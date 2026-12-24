@@ -15,7 +15,7 @@ import trimesh
 import squeeze_unit as U
 
 WALL = 0.8
-PRINTED = ("base", "guard_a", "guard_b", "chassis", "plate_pos", "plate_neg", "cam", "cam_gauge", "mold_half_a", "mold_half_b", "mold_core")
+PRINTED = ("base", "cable_clamp", "servo_bar", "chassis", "plate_pos", "plate_neg", "cam", "cam_gauge", "mold_half_a", "mold_half_b", "mold_core")
 
 
 def line(ok, what, info):
@@ -55,8 +55,8 @@ def fit(what):
         hit = nudge(U.chassis(), U.base(), [(a, 0, 0.01), (-a, 0, 0.01), (0, a, 0.01), (0, -a, 0.01)])
         e = U.electronics()["pcb"]
         h2 = nudge(e, U.base(), [(0.4, 0, 0), (-0.4, 0, 0), (0, 0.4, 0), (0, -0.4, 0)])
-        g = max(nudge(U.guard(s), U.chassis(), [(0.18, 0, 0), (-0.18, 0, 0), (0, 0.18, 0)]) for s in (1, -1))
-        print(line(g < 0.01, "battery guards fit their slots", f"0.18 mm play: overlap {g:.2f} mm^3"), flush=True)
+        g = max(nudge(U.cable_clamp(d), U.base(), [(0.18, 0, 0), (-0.18, 0, 0), (0, 0.18, 0), (0, -0.18, 0)]) for d in U.CABLE_RANGE)
+        print(line(g < 0.01, "cable clamp fits its pocket", f"0.18 mm play: overlap {g:.2f} mm^3"), flush=True)
         return line(hit < 0.01, "chassis fits into the base", f"{a} mm play: overlap {hit:.2f} mm^3") + "\n" + \
             line(h2 < 0.01, "circuit board fits into the base", f"0.4 mm play: overlap {h2:.2f} mm^3")
     a, b, core = U.mold()
