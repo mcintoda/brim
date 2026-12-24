@@ -9,7 +9,7 @@ candidate figures below come from search results (2026-12-23), so check them on 
 |---|---|---|
 | Type | Single-cell lithium polymer, 3.7 V nominal, **4.20 V** full (not 4.35 / 4.4 V "LiHV") | The charger stops at 4.20 V |
 | Size | Code **503030**. With its protection board at most **5.3 × 31 × 32.5 mm** | Measured in the case model: it lies on its side, 1 mm from the plate, about 0.5 mm when a grip tips the plate, 0.25 mm from the two printed guards round its ends |
-| Capacity | 400–500 mAh (430 or more preferred) | About 6 days at 3 sessions a day with 400 mAh (simulated) |
+| Capacity | 400–500 mAh (420 or more preferred) | About 6 days at 3 sessions a day with 400 mAh (simulated) |
 | Protection board (PCM) | **Required:** overcharge (~4.25–4.30 V), over-discharge (2.4–3.0 V), overcurrent, short circuit | The first line of defence if something goes wrong |
 | Overcurrent trip | **3 A or more**; never below 2.5 A | Servo start: 1.2–2.5 A for some tens of ms. If the PCM trips, the whole unit switches off and restarts |
 | Discharge | 2 A pulses of 0.1 s; 0.5 A continuous | Same |
@@ -23,8 +23,10 @@ candidate figures below come from search results (2026-12-23), so check them on 
 
 ## The choice
 
-**A&S Power 503030, 430 mAh, 5.2 × 31 × 32.5 mm with PCM, listed as UL / KC certified, 430 mA charge.** It fits exactly and has
-the best papers of the cells found. **Do not buy it yet.** Its trip current is not stated, and the reports have not been seen.
+**First to ask: FP Battery LP503030 (fpbattery.com), 420 mAh, 32 × 30 × 5.0 mm.** It is the only 503030 found whose data sheet
+lists an overcurrent trip of **3–5 A**. It also lists under 60 mohm for the cell and says IEC 62133 compliant. Read through a web
+search on 2026-12-24, not from the PDF itself. **Do not buy it yet:** the sheet seems to allow 3C (1.26 A) pulses, less than
+our 2 A, the size may not include the protection board, and no reports have been seen.
 Order only when the seller has confirmed all of this in writing:
 
 - [ ] the UN 38.3 report, and the IEC 62133 or UL 1642 report, **for this cell**, both received;
@@ -35,13 +37,14 @@ If they can't, use another seller who can. Don't drop a condition.
 
 | Others | Verdict |
 |---|---|
+| A&S Power 503030, 430 mAh, listed UL / KC | **No** (was the first choice until 2026-12-24): its own pages list a trip of **1.0–3.0 A** (another says 1.0–3.5 A), and the seller sent no reports |
 | Liter energy battery 503030, 450 mAh, "1S 5C" (Amazon ASIN B086LF7T1R) | **No:** no safety papers seen, and the trip current is not stated |
 | Jauch LP503030JU, 430 mAh, UL 1642, IEC 62133 | No: trips anywhere from **1.0 to 2.6 A**, 430 mA maximum |
-| LiPol LP503030, 400 / 430 mAh | No: 200 / 215 mA maximum charge, up to 200 mohm, trip current not stated |
+| LiPol LP503030, 400 / 430 mAh | No: 200 / 215 mA maximum charge, up to 200 mohm, trips at 2–4.5 A |
 | 702030 or 602530, 400 mAh (some trip at 3–5 A) | No: too thick, they hit the plate |
 | Bare drone / RC cells | No: normally no protection board |
 
-**Question for a seller:** "503030 LiPo, 4.20 V, 430 mAh or more, with PCM: is the overcurrent protection 3 A or higher, is
+**Question for a seller:** "503030 LiPo, 4.20 V, 420 mAh or more, with PCM: is the overcurrent protection 3 A or higher, is
 2 A for 0.1 s allowed, is the total size within 5.3 × 31 × 32.5 mm, and can you send the datasheet and the UN 38.3 and
 IEC 62133 reports?"
 
