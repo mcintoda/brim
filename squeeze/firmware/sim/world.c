@@ -157,8 +157,8 @@ static double squeeze_force(unit_t *u)
 static double gauge(unit_t *u)
 {
     return 340.0 * (u->t_air - 22.0)                     /* +1 degC -> +0.34 kPa (sealed volume) */
-         + 80.0 * u->sq_force                            /* the holder: 25 N firm adult ~2 kPa (CAD) */
-         + (held(u) ? 250.0 : 20.0) * lift_mm(u->angle); /* own plates pushing into a hand / into air */
+         + 72.0 * u->sq_force                            /* the holder: 25 N firm adult ~2 kPa (CAD) */
+         + (held(u) ? 225.0 : 18.0) * lift_mm(u->angle); /* own plates pushing into a hand / into air */
 }
 
 static double pressure(unit_t *u)

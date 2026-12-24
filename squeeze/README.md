@@ -7,14 +7,14 @@ It doesn't judge or score; it just passes squeezes back and forth.
 ![outside, inside, exploded](docs/img/unit_views.png)
 
 - **Sense:** the whole pebble is a sealed air volume under a 2 mm silicone skin. A squeeze raises the pressure
-  0.6–2+ kPa, read by a BMP581. Auto-ranging, so a child's squeeze counts as much as an adult's.
+  0.5–2 kPa, read by a BMP581. Auto-ranging, so a child's squeeze counts as much as an adult's.
 - **Squeeze back:** an MG90S servo turns an oval cam that pushes two curved plates 3 mm out into the palm and
   fingers, in proportion to the partner's squeeze.
 - **Link:** ESP-NOW between the two units' ESP32-C3 modules: no router, no app, ~5 ms. Turn-taking: whoever squeezes first
   has the floor, and a squeeze back during the partner's still gets through (duplex sensing).
 - **Power:** a USB cable to any 5 V, 2 A source that stays on: a wall adapter or an "always on" power bank
   ([`docs/power.md`](docs/power.md)). No battery inside. Sleeps by itself and wakes on a squeeze or when the partner calls.
-- **Enclosure:** 52 × 42 × 70 mm. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
+- **Enclosure:** 52 × 42 × 70 mm, plus a small nose for the cable. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
   mold is included.
 
 | | |

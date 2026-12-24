@@ -29,8 +29,8 @@ python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.pn
 - **Servo, cam, plates.** The servo follows at 600°/s when its 5 V is enabled, and returns to rest when unpowered.
   Plate lift comes from the oval cam (8 × 5 mm).
 - **Hand and air:**
-  - a squeeze adds 80 Pa per newton;
-  - plates pushing into a held hand add 250 Pa/mm, or 20 Pa/mm in free air;
+  - a squeeze adds 72 Pa per newton (rev B: 47.5 cm³ of air; rev A had 43 and 80 Pa);
+  - plates pushing into a held hand add 225 Pa/mm, or 18 Pa/mm in free air;
   - the holder feels the plates at 4 N/mm, and a squeeze counts as felt above 1 N;
   - a held unit's air warms towards +5 °C (300 s time constant), adding +0.34 kPa/°C;
   - 2 Pa of sensor noise.

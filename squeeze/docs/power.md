@@ -20,7 +20,7 @@ and why it was dropped is at the end.
 |---|---|---|
 | **5 V source** | A **USB-A or USB-C port rated 5 V, 2 A or more**. Either a wall adapter with a safety mark for your country (UL or ETL in the US), or a power bank that **stays on at a very small load** ("always on" / "trickle" mode) | A squeeze peaks at about 1.2 A (1.4 A at worst). At rest the unit takes only about 2 mA. **Most power banks switch off below 50–100 mA**: the unit then goes dark after a few seconds or minutes |
 | **USB cable** to USB-C, up to **2 m** | Sold for 3 A or for 15 W and more. USB **data** wires too if you also use it for flashing | A long thin cable loses voltage when the servo starts (table below) |
-| **Tail:** USB-C **female** pigtail, 4 wires, about 15 cm | Bare ends red, black, white, green; rated 2 A or more; **5.1 kΩ resistors on CC1 and CC2 built in** (the listing should say "5.1k" or "works with C to C cables"); round jacket, whose diameter must fit the base's cable exit ([ordering.md](ordering.md)) | Without the resistors a USB-C charger gives no power at all. Two-wire tails give power but can't be used to flash |
+| **Tail:** USB-C **female** pigtail, 4 wires, about 15 cm | Bare ends red, black, white, green; rated 2 A or more; **5.1 kΩ resistors on CC1 and CC2 built in** (the listing should say "5.1k" or "works with C to C cables"); **round jacket, 3.0–4.0 mm** thick | Without the resistors a USB-C charger gives no power at all. Two-wire tails give power but can't be used to flash |
 
 **Power bank example:** the Voltaic V25 has an always-on mode on its USB-A port. That comes from search results, not from the maker's page:
 check it before buying. Or keep the bank awake from the firmware: `SQZ_STAY_AWAKE` never dozes and draws about 90 mA all the time.

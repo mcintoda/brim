@@ -225,7 +225,7 @@ def exp_usability(outdir, R, seeds=5):
         d = delivery(ev, scn, "B", "A")
         sweep[f] = [x is not None for _, x in d]       # [from asleep, awake]
     R["U9_gentle_force"] = {"N: [delivered from asleep, delivered when awake]": sweep,
-                            "model": "80 Pa per newton of grip (CAD: 0.6-2.2 kPa for light-firm squeezes)"}
+                            "model": "72 Pa per newton of grip (CAD: 0.5-2.0 kPa for light-firm squeezes)"}
     # U10 a long hug squeeze (6 s): the plates relax after the 4 s hold limit
     scn = "duration 30\nA start 0\nB start 0.4\nA squeeze 10 6.0 20\n"
     ev, _, _ = run(scn, "hug", outdir)

@@ -270,12 +270,16 @@ Rev B's firmware on a simulated 5 V source and cable. All figures are simulated.
 | **B6** wall adapter (no computer) | No self-test; awake in under 2 s |
 | Game, live, 5 seeds | 9 of 9 squeezes felt each way, every time |
 | Quick squeezes on a dozing unit | 30 of 30 |
+| Overlap: squeezing back while the partner's squeeze still plays | Starting 0.25 s after it: felt. Starting **0.1 s after it: missed** (rev A's smaller air space caught it) |
 | Weak supply, 4.4 V at rest | Red blink on both units; every squeeze still delivered |
 | Very weak supply, 4.1 V | Plates stay still, light only |
 | Cable up to 1.8 Ω in all | 14 of 14 felt, no restarts |
 | Cable of 2.5 Ω | 2 restarts, then gentler pushes: 13 of 14 felt |
 | Current at 5 V | 2.3 mA dozing, 1.5 mA after 10 min; 9.9 mAh per 5-minute session; about 66 mAh a day |
 | Random abuse (`fuzz.py`) | 30 runs of the final firmware in both modes with memory-error checks: no memory errors, nothing stuck |
+
+Rev B's case holds 10 % more air, so the same grip gives 10 % less pressure. The runs above include that. Gentle 2 N squeezes still arrive.
+The missed overlap is on the edge of the detection margin, which has to be set from real measurements anyway (design.md §11, "Duplex margin").
 
 `power_sim.py` covers the electrical side: 20 000 random units per cable, results in [power.md](power.md). `erc.py`: 34 checks, all pass.
 
