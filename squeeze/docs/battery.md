@@ -23,10 +23,21 @@ candidate figures below come from search results (2026-12-23), so check them on 
 
 ## The choice
 
-**First to ask: FP Battery LP503030 (fpbattery.com), 420 mAh, 32 × 30 × 5.0 mm.** It is the only 503030 found whose data sheet
-lists an overcurrent trip of **3–5 A**. It also lists under 60 mohm for the cell and says IEC 62133 compliant. Read through a web
-search on 2026-12-24, not from the PDF itself. **Do not buy it yet:** the sheet seems to allow 3C (1.26 A) pulses, less than
-our 2 A, the size may not include the protection board, and no reports have been seen.
+**No 503030 found has public papers that meet the table (2026-12-24).** The best buyable cell with a public data sheet is longer:
+
+**SparkFun PRT-13851 (Data Power DTP502535), 400 mAh, $7.98, in stock on 2026-12-24.** Data sheet and shop page read directly:
+trip **2.5–4.5 A** (10 ms), charge up to 400 mA, 1C continuous, 200 mohm at most, 4.20 V, protection board (DW01+ and 8205).
+Size 5.0 × 25 × 35.3 mm in the data sheet, **5 × 26.5 × 36.9 mm on the shop page**. Open points:
+
+- It is too long for the present case. The guards need the case about 3 mm wider (52 to about 55 mm): not decided, not drawn.
+- The lower end of the trip range equals our worst-case peak (2.5 A), and no pulse rating is given: the load test below decides.
+- Overcharge protection trips at 4.15–4.25 V, so it may end a charge slightly early. Harmless.
+- Public papers are the data sheet and an MSDS (for another size). No UN 38.3 or IEC 62133 report is posted.
+- SparkFun currently ships it by ground within the contiguous USA only.
+- Its plug is a JST-PH (2 A). Replace it with the 3 A plug, one wire at a time.
+
+FP Battery LP503030 fits, but its data sheet (read directly) allows only 210 mA charge and 1.26 A pulses, with a 3–5 A trip.
+Its IEC 62133 line covers "the battery parts", with no report. To use a 503030 from any maker:
 Order only when the seller has confirmed all of this in writing:
 
 - [ ] the UN 38.3 report, and the IEC 62133 or UL 1642 report, **for this cell**, both received;

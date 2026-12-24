@@ -36,7 +36,7 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | PCB thickness | **1.0 mm** | Height budget inside the base |
 | Surface finish | **ENIG** | Flat pads for the QFN, the LGA sensor and the module |
 | Via covering | Tented (default) | |
-| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 81 of the 136 vias are 0.45/0.2 (fan-out); the rest 0.5/0.25 |
+| Min via hole / diameter | 0.2 / 0.45 mm (JLC standard for 4 layers) | 97 of the 152 vias are 0.45/0.2 (fan-out, ground); the rest 0.5/0.25 |
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
@@ -110,7 +110,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | Qty | Part | Where | Notes |
 |---|---|---|---|
 | 2 | **TDK WR303050-12F5-ID** Qi receiver coil | **DigiKey** (445-174581-ND) or Mouser. LCSC (C6357742) had none on 2026-12-21; check stock before ordering the boards | Same coil as brim. Lies ferrite side up under the board |
-| 3 | **503030 LiPo, 4.20 V, 420 mAh or more, with protection** (first to ask: FP Battery LP503030) | see **[battery.md](battery.md)** | Two units and a spare. **Don't order before the seller has sent the test reports and confirmed a trip current of 3 A or more.** Test each one before it goes in |
+| 3 | **503030 LiPo, 4.20 V, 420 mAh or more, with protection** (cell not settled, see battery.md) | see **[battery.md](battery.md)** | Two units and a spare. **Don't order before the seller has sent the test reports and confirmed a trip current of 3 A or more.** Test each one before it goes in |
 | 3 | **Polarised 2-pin plug pair with wires, rated 3 A or more** | Amazon / DigiKey | Mated at most 25 × 8 × 4.5 mm. Covered contacts on the battery's half. Check + and − against the battery |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
