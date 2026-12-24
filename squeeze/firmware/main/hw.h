@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 void servo_init(float rest_deg);
-/* Sets the angle; powers the boost/load switch up when the plates must move and
+/* Sets the angle; switches its 5 V on when the plates must move and
  * down again 500 ms after they are back at rest (an idle MG90S still draws ~5 mA). */
 void servo_set(float deg, bool at_rest, uint32_t now_ms);
 void servo_off(void);
@@ -13,6 +13,5 @@ void led_init(void);
 void led_rgb(uint32_t rgb, float brightness); /* rgb = 0xRRGGBB, brightness 0..1 */
 
 void power_init(void);
-int power_vbat_mv(void);
-bool power_charging(void);    /* on the Qi pad and charging */
-bool power_usb(void);         /* USB-C plugged in (flashing / monitoring): stay awake */
+int power_5v_mv(void);        /* the 5 V input, behind the cable and the fuse */
+bool power_computer(void);    /* plugged into a computer (flashing / monitoring), not just a supply: stay awake */

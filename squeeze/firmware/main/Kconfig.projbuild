@@ -119,6 +119,13 @@ menu "Squeeze pair"
         int "Go to sleep after this long with no squeezes (s)"
         default 90
 
+    config SQZ_STAY_AWAKE
+        bool "Never doze (keeps a power bank that switches off at low current awake)"
+        default n
+        help
+            Dozing takes about 2 mA, and most power banks switch off below 50-100 mA. With an always-on bank or a
+            wall adapter leave this off. On: the unit draws ~90 mA all the time.
+
     config SQZ_TRACE
         bool "Log pressure, level and servo angle at 5 Hz (tuning)"
         default n

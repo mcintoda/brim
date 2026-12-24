@@ -11,7 +11,7 @@ CHILD ?= 0xFF8000
 SLEEP ?= 2000
 DEEP ?= 4000
 MODE ?= LIVE
-SRC = main grip shaper turn pattern batt proto bmp581 ina226 hw radio
+SRC = main grip shaper turn pattern supply proto bmp581 hw radio
 FW = $(wildcard $(addprefix $(FWDIR)/,$(addsuffix .c,$(SRC)))) shim.c
 
 $(SIM): world.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o

@@ -29,8 +29,7 @@ enum {
     SQ_PATTERN = 6,   /* a whole pattern of squeezes, sent once it is finished (pattern mode), 3 times */
 };
 
-#define SQ_FLAG_CHARGING 0x01
-#define SQ_FLAG_LOW_BATT 0x02
+#define SQ_FLAG_LOW_POWER 0x02
 
 typedef struct {
     uint8_t type;

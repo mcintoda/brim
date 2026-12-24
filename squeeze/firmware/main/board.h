@@ -1,21 +1,17 @@
-/* squeeze main board rev A: ESP32-C3-MINI-1U (hardware/tools/parts.py is the source of truth).
- * Strapping pins: GPIO2 pulled up (unused), GPIO8 pulled up (also the charger's open-drain CHG),
- * GPIO9 = BOOT test pad (internal pull-up). */
+/* squeeze main board rev B (USB powered): ESP32-C3-MINI-1U (hardware/tools/parts.py is the source of truth).
+ * Strapping pins: GPIO2 and GPIO8 pulled up (unused), GPIO9 = BOOT test pad (internal pull-up). */
 #pragma once
 
-#define PIN_VBAT_ADC    0   /* battery / 2 (1M/1M + 100 nF), ADC1_CH0 */
-#define ADC_CH_VBAT     ADC_CHANNEL_0
-#define PIN_VBUS_SENSE  1   /* USB plugged in: 5 V x 100k/156k = 3.2 V */
-#define PIN_LED_R       3   /* RGB LED cathodes via 220 / 100 / 100 ohm; common anode on VBAT: active low */
+#define ADC_CH_5V       ADC_CHANNEL_0   /* GPIO0: the 5 V input x 56/156 (100k / 56k + 100 nF) */
+#define V5_DIV_NUM      156
+#define V5_DIV_DEN      56
+#define PIN_LED_R       3   /* RGB LED cathodes via 220 / 100 / 100 ohm; common anode at ~3.6 V: active low */
 #define PIN_LED_G       4
 #define PIN_LED_B       5
-#define PIN_SDA         6   /* BMP581 and INA226 */
+#define PIN_SDA         6   /* BMP581 */
 #define PIN_SCL         7
-#define PIN_CHG_N       8   /* BQ51050B CHG, low while charging */
 #define PIN_SERVO_PWM   10  /* 100 ohm to the servo signal wire */
-#define PIN_SERVO_EN    20  /* TPS61023 EN (2.2k pull-down): 5 V on, fully disconnected when low */
+#define PIN_SERVO_EN    20  /* TPS22810 EN (2.2k pull-down): 5 V to the servo, disconnected when low */
 
 #define LED_ACTIVE_LOW  1
 #define BMP581_ADDR     0x46 /* SDO to GND */
-#define INA226_ADDR     0x40 /* A0, A1 to GND */
-#define R_SENSE_MOHM    100  /* R19 */

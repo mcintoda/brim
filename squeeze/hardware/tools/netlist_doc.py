@@ -20,7 +20,7 @@ def pinkey(p):
     return (0, int(p)) if p.isdigit() else (1, p)
 
 
-lines = ["# squeeze main board: netlist (rev A)", "",
+lines = ["# squeeze main board: netlist (rev B)", "",
          "Generated from `hardware/tools/parts.py` by `netlist_doc.py`: the board is built from the same data, so this",
          "is what is on the copper. The circuit blocks are explained in [design.md](design.md) section 5. The routed board:",
          "![board](img/pcb_layers.png)", "", "## Parts", "",

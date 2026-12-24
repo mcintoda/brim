@@ -25,16 +25,16 @@ PX_PER_MM = 60
 # (ref, what pad 1 is, half-width of the close-up in mm)
 PARTS = [
     ("U1", "ESP32-C3-MINI-1U: pin 1 GND, circle mark", 9.5),
-    ("U2", "BQ51050B: pin 1 PGND, triangle mark", 3.0),
-    ("U3", "RT9080: pin 1 VIN (VBAT), triangle mark", 2.5),
+    ("U3", "TLV76733: pin 1 OUT, triangle mark", 2.0),
     ("U4", "BMP581: pin 1 VDDIO (right side, lower), triangle at that corner", 2.0),
-    ("U5", "TPS61023: pin 1 FB, triangle mark", 2.0),
-    ("U6", "INA226: pin 1 A1, triangle mark", 3.0),
+    ("U5", "TPS22810: pin 1 VIN, triangle mark", 2.5),
+    ("D4", "SMF5.0A: pad 1 = cathode, bar mark, to 5 V", 2.5),
+    ("D5", "BAV99: pin 1 (5 V) and 2 on one side, 3 alone", 2.5),
     ("D1", "RGB LED: footprint pad 2 (R) = part pin 1, dot mark", 2.0),
-    ("J3", "USB-C: keyed shell, no pin-1 mark needed", 6.0),
-    ("J1", "Battery: pad 1 square = + (red wire)", 3.5),
+    ("J1", "USB tail power: pad 1 square = 5V red, 2 GND black", 3.5),
+    ("J3", "USB tail data: pad 1 square = D- white, 2 D+ green", 3.5),
     ("J2", "Servo: 1 5V red, 2 GND brown, 3 SIG orange", 5.0),
-    ("J4", "LED wires, board end: A (VBAT) R G B", 4.5),
+    ("J4", "LED wires, board end: A R G B", 4.5),
     ("J5", "LED wires, tab end: A R G B", 4.5),
 ]
 

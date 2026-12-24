@@ -8,4 +8,3 @@ typedef struct { uint64_t pin_bit_mask; gpio_mode_t mode; gpio_pullup_t pull_up_
                  int intr_type; } gpio_config_t;
 esp_err_t gpio_config(const gpio_config_t *cfg);
 esp_err_t gpio_set_level(int gpio_num, uint32_t level);
-int gpio_get_level(int gpio_num);

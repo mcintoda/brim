@@ -2,7 +2,7 @@
  *
  * Doze (most of the time): light sleep. Every 100 ms a fast pressure sample (is my holder squeezing?);
  * every SLEEP_PERIOD_MS (DEEP_PERIOD_MS after RECENT_S) the radio listens for 30 ms (is my partner
- * calling?). A squeeze of 0.1 s or longer wakes it. (A flat battery is the only reason for deep sleep.)
+ * calling?). A squeeze of 0.1 s or longer wakes it. Power comes from a USB source all the time (no battery).
  *
  * Session: 50 Hz loop. Squeeze -> level -> radio. Partner's level -> plates. Turn-taking (turn.c)
  * decides which way squeezes flow; duplex sensing lets a squeeze made during the partner's playback
@@ -10,13 +10,12 @@
  * replayed when it answers; the receiver plays at the real pace and skips silence to catch up.
  * 90 s with no squeeze on either side -> BYE -> doze.
  *
- * USB attached at power-on: self-test first (bring-up, docs/design.md section 9).
+ * Plugged into a computer at power-on: self-test first (bring-up, docs/design.md section 9).
  * See docs/design.md section 7 for the behaviour and the LED legend, docs/virtual-experiments.md for the
  * simulated bring-up and usability runs that shaped it.
  */
 #include <math.h>
 
-#include "batt.h"
 #include "bmp581.h"
 #include "esp_attr.h"
 #include "esp_log.h"
@@ -28,10 +27,10 @@
 #include "grip.h"
 #include "pattern.h"
 #include "hw.h"
-#include "ina226.h"
 #include "radio.h"
 #include "sdkconfig.h"
 #include "shaper.h"
+#include "supply.h"
 #include "turn.h"
 
 static const char *TAG = "squeeze";
@@ -56,6 +55,11 @@ static const char *TAG = "squeeze";
 #else
 #define PATTERN_MODE     0
 #endif
+#if CONFIG_SQZ_STAY_AWAKE
+#define STAY_AWAKE       true   /* never doze */
+#else
+#define STAY_AWAKE       false
+#endif
 #ifndef CONFIG_SQZ_PATTERN_END_MS
 #define CONFIG_SQZ_PATTERN_END_MS 1200
 #endif
@@ -64,7 +68,7 @@ static const char *TAG = "squeeze";
 #define SENT_FLASH_MS    400    /* pattern mode: own colour blinks twice when a pattern is sent */
 #define MIN_SENT_LEVEL   0.25f  /* a squeeze is sent at least this strong */
 #define GENTLE_MIN_S     0.12f  /* ...and if it lasted this long (shorter: a tremor blip) */
-#define USB_EMPTY_MS     60000  /* battery empty with USB plugged in: stay awake this long */
+#define HOST_WAIT_MS     1500   /* at power-on: a computer needs up to this long to start talking */
 #define PARTNER_LOST_MS  3000   /* no heartbeat for this long = partner asleep / out of range */
 #define REMOTE_STALE_MS  250    /* no LEVEL frame for this long = partner let go (link loss safety) */
 #define INVITE_MS        60000  /* woken by the partner: glow its colour for up to a minute */
@@ -73,10 +77,9 @@ static const char *TAG = "squeeze";
 #define KEEP_GAP_TICKS   30     /* replay: pauses longer than 0.6 s are shortened to 0.6 s */
 #define MIN_GAP_TICKS    6      /* playback: a pause between two squeezes lasts at least 120 ms, so the
                                  * plates open far enough to be felt as two (fast children's patterns) */
-#define CHARGE_MIN_MA    140.0f /* 200 mA set; the charger is outside its guaranteed range there (docs/datasheets.md) */
-#define CHARGE_MAX_MA    260.0f
-#define VBAT_SETTLE_MS   400    /* after the servo rests, before a battery sample counts (batt.h) */
-#define SAGS_NO_SERVO    3      /* after this many battery-sag restarts: plates off, light only, until charged */
+#define SUPPLY_SETTLE_MS 400    /* after the servo rests, before a sample of the 5 V counts (supply.h) */
+#define PUSH_MIN_MV      4300   /* self-test: the 5 V may not drop below this while the plates move */
+#define SAGS_NO_SERVO    3      /* after this many supply-sag restarts: plates off, light only, until unplugged */
 #define HB_HOLD_MS       2000   /* a heartbeat waits at most this long for the plates to stop moving */
 #define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
 
@@ -87,17 +90,16 @@ static const char *TAG = "squeeze";
 #define COLOR_SELF    CONFIG_SQZ_COLOR_CHILD
 #define COLOR_PARTNER CONFIG_SQZ_COLOR_PARENT
 #endif
-#define COLOR_CHARGING 0x00FF30
 #define COLOR_LOW      0xFF0000
 
-typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER, WOKE_BY_USB } woke_t;
+typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER } woke_t;
 
 static float rest_pa;     /* resting pressure, tracked while dozing */
 static bool have_rest;
 static float noise_var = DOZE_NOISE_PA * DOZE_NOISE_PA;   /* doze samples: variance around rest_pa (Pa^2) */
 
-/* Restarts because the battery sagged (old, cold or nearly flat cell; servo and radio peaks together). Kept through the
- * restart, so the unit gets gentler instead of restarting at every squeeze. Power-on or charging clears it. */
+/* Restarts because the 5 V sagged (weak source, long thin cable; servo and radio peaks together). Kept through the
+ * restart, so the unit gets gentler instead of restarting at every squeeze. Unplugging clears it. */
 RTC_NOINIT_ATTR static uint32_t sag_store;
 #define SAG_MAGIC 0x5A610000u
 static int sags(void) { return (sag_store & 0xFFFF0000u) == SAG_MAGIC ? (int)(sag_store & 0xFFFFu) : 0; }
@@ -121,22 +123,6 @@ static void light_sleep_ms(uint32_t ms)
     esp_light_sleep_start();
 }
 
-static bool battery_empty(void)
-{
-    return power_vbat_mv() < BATT_EMPTY_MV && !power_charging();   /* USB neither powers nor charges the unit */
-}
-
-static void empty_battery_sleep(void)
-{
-    servo_off();
-    led_rgb(0, 0);
-    radio_pause();
-    bmp581_sleep();
-    ina226_sleep();
-    esp_sleep_enable_timer_wakeup(60ULL * 1000 * 1000);
-    esp_deep_sleep_start();
-}
-
 /* Asleep. Returns why it woke. */
 static woke_t doze(bool sensor_ok)
 {
@@ -145,12 +131,9 @@ static woke_t doze(bool sensor_ok)
     led_rgb(0, 0);
     if (sensor_ok)
         bmp581_sleep();
-    ina226_sleep();
-    uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS, next_vbat = start;
+    uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
-        if (power_usb())
-            return WOKE_BY_USB;   /* USB-C plugged in: stay awake, so the port can be flashed */
         if (sensor_ok && bmp581_start_fast() == ESP_OK) {
             light_sleep_ms(DOZE_CONV_MS);
             float pa;
@@ -174,13 +157,8 @@ static woke_t doze(bool sensor_ok)
             }
         }
         uint32_t now = now_ms();
-        if ((int32_t)(now - next_vbat) >= 0) {
-            next_vbat = now + 60000;
-            if (battery_empty())
-                empty_battery_sleep();
-        }
         if ((int32_t)(now - next_listen) >= 0) {
-            /* fast for a while after a session (another round is likely), then slower to save the battery */
+            /* fast for a while after a session (another round is likely), then slower to save power */
             next_listen = now + (now - start < CONFIG_SQZ_RECENT_S * 1000u ? CONFIG_SQZ_SLEEP_PERIOD_MS
                                                                             : CONFIG_SQZ_DEEP_PERIOD_MS);
             radio_resume();
@@ -211,20 +189,6 @@ static void fifo_push(fifo_t *f, uint8_t x)
 static uint8_t fifo_pop(fifo_t *f) { uint8_t x = f->v[f->head]; f->head = (f->head + 1) % FIFO_N; f->n--; return x; }
 static uint8_t fifo_peek(const fifo_t *f, int i) { return f->v[(f->head + i) % FIFO_N]; }
 
-/* Once a second while awake: what the charger delivers, on the USB console. */
-static void log_charge(bool charging)
-{
-    static bool on;
-    float ma;
-    int mv;
-    if (charging && on && ina226_read(&ma, &mv) == ESP_OK)
-        ESP_LOGI(TAG, "charging: %.1f mA at %d mV", ma, mv);
-    if (charging)
-        on = ina226_start() == ESP_OK;   /* also after a doze, which switched it off */
-    else if (on)
-        on = ina226_sleep() != ESP_OK;
-}
-
 static void session(woke_t woke, bool sensor_ok)
 {
     radio_resume();
@@ -244,7 +208,7 @@ static void session(woke_t woke, bool sensor_ok)
     shaper_cfg_t sc = {
         .rest_deg = CONFIG_SQZ_SERVO_REST_DEG,
         .full_deg = CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG,
-        .slew_dps = 600.0f / (1 + sags()), /* MG90S: ~0.1 s per 60 deg; gentler if its start pulled the battery down */
+        .slew_dps = 600.0f / (1 + sags()), /* MG90S: ~0.1 s per 60 deg; gentler if its start pulled the supply down */
         .max_hold_s = 4,
         .hold_level = 0.4f,
         .on_level = 0.03f,
@@ -274,16 +238,16 @@ static void session(woke_t woke, bool sensor_ok)
     uint32_t sent_until = now_ms();
 
     uint32_t t0 = now_ms();
-    uint32_t last_activity = t0, last_hb = 0, last_vbat = 0, partner_seen = 0, last_frame = 0;
+    uint32_t last_activity = t0, last_hb = 0, last_5v = 0, partner_seen = 0, last_frame = 0;
     uint32_t call_start = t0, invite_until = t0, unreached_until = t0, trace = 0;
     bool partner_awake = false, partner_low = false, calling = woke == WOKE_POWER_ON, mask = false;
     uint8_t remote_level = 0;
-    batt_t batt;
-    batt_init(&batt, power_vbat_mv());
-    uint32_t last_push = t0 - VBAT_SETTLE_MS;
+    supply_t supply;
+    supply_init(&supply, power_5v_mv());
+    uint32_t last_push = t0 - SUPPLY_SETTLE_MS;
     int yield_ticks = 0;
     bool plates_moving = false;
-    bool on_usb = power_usb(); /* USB-C plugged in: never doze */
+    bool stay = STAY_AWAKE || power_computer(); /* dozing would drop the USB console */
     float pa = rest_pa, raw_pa = 0.0f;
     int sensor_bad = 0;
 
@@ -293,26 +257,20 @@ static void session(woke_t woke, bool sensor_ok)
         partner_seen = t0;
         invite_until = t0 + INVITE_MS;
     }
-    ESP_LOGI(TAG, "awake (%s), battery %d mV", woke == WOKE_POWER_ON ? "power on" :
-             woke == WOKE_BY_SQUEEZE ? "squeezed" : woke == WOKE_BY_USB ? "USB plugged in" : "partner called", batt.mv);
+    ESP_LOGI(TAG, "awake (%s), supply %d mV", woke == WOKE_POWER_ON ? "power on" :
+             woke == WOKE_BY_SQUEEZE ? "squeezed" : "partner called", supply.mv);
 
     TickType_t wake_tick = xTaskGetTickCount();
     for (;;) {
         uint32_t now = now_ms();
 
-        if (now - last_vbat >= 1000) {
-            last_vbat = now;
-            batt_update(&batt, power_vbat_mv(), now - last_push >= VBAT_SETTLE_MS);
-            on_usb = power_usb();
-            log_charge(power_charging());
+        if (now - last_5v >= 1000) {
+            last_5v = now;
+            supply_update(&supply, power_5v_mv(), now - last_push >= SUPPLY_SETTLE_MS);
+            stay = STAY_AWAKE || power_computer();
         }
-        bool charging = power_charging();
-        if (charging && sags()) {
-            sags_set(0);
-            shaper.cfg.slew_dps = 600;
-        }
-        bool low = batt.low || sags() >= SAGS_NO_SERVO;
-        uint8_t flags = (charging ? SQ_FLAG_CHARGING : 0) | (low ? SQ_FLAG_LOW_BATT : 0);
+        bool low = supply.low || sags() >= SAGS_NO_SERVO;
+        uint8_t flags = low ? SQ_FLAG_LOW_POWER : 0;
 
         /* --- this holder --- */
         if (sensor_ok) {
@@ -407,7 +365,7 @@ static void session(woke_t woke, bool sensor_ok)
         while (radio_recv(&m, 0)) {
             partner_awake = true;
             partner_seen = now;
-            partner_low = m.flags & SQ_FLAG_LOW_BATT;
+            partner_low = m.flags & SQ_FLAG_LOW_POWER;
             switch (m.type) {
             case SQ_LEVEL:
                 fifo_push(&playq, m.level);
@@ -543,7 +501,7 @@ static void session(woke_t woke, bool sensor_ok)
 
         /* --- plates --- */
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
-        if (batt.no_servo || sags() >= SAGS_NO_SERVO)
+        if (supply.no_servo || sags() >= SAGS_NO_SERVO)
             target = 0.0f;
         float was = shaper.angle, angle = shaper_update(&shaper, target, DT);
         plates_moving = angle != was;
@@ -573,10 +531,8 @@ static void session(woke_t woke, bool sensor_ok)
             led_rgb(COLOR_PARTNER, 0.15f + 0.55f * breathe(now, 2500));
         else if (low && (now % 2000) < 150)
             led_rgb(COLOR_LOW, 0.5f);
-        else if (charging)
-            led_rgb(COLOR_CHARGING, 0.15f);
         else if (partner_awake && partner_low && (now % 4000) < 150)
-            led_rgb(COLOR_LOW, 0.3f);                       /* the other unit needs charging */
+            led_rgb(COLOR_LOW, 0.3f);                       /* the other unit has a weak supply */
         else if (partner_awake)
             led_rgb(COLOR_PARTNER, 0.12f);
         else
@@ -585,9 +541,9 @@ static void session(woke_t woke, bool sensor_ok)
 #if CONFIG_SQZ_TRACE
         if (now - trace >= 200) {
             trace = now;
-            ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f | %s vbat=%d",
+            ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f | %s supply=%d",
                      pa, grip.baseline, grip.range, level, turn.st, remote_level, playq.n, angle,
-                     partner_awake ? "partner" : "alone", batt.mv);
+                     partner_awake ? "partner" : "alone", supply.mv);
         }
 #else
         (void)trace;
@@ -595,7 +551,7 @@ static void session(woke_t woke, bool sensor_ok)
 
         /* --- doze --- */
         bool idle = now - last_activity > CONFIG_SQZ_SESSION_IDLE_S * 1000u;
-        if (!on_usb && idle && turn.st == TURN_IDLE && !shaper_busy(&shaper)) {
+        if (!stay && idle && turn.st == TURN_IDLE && !shaper_busy(&shaper)) {
             ESP_LOGI(TAG, "idle: dozing");
             for (int i = 0; i < 3; i++) {
                 radio_send(SQ_BYE, 0, flags);
@@ -610,46 +566,20 @@ static void session(woke_t woke, bool sensor_ok)
             }
             return;
         }
-        /* A USB cable left in must not run the battery flat; one minute is enough to start a flash. */
-        if (batt.empty && !charging && (!on_usb || now - t0 > USB_EMPTY_MS))
-            empty_battery_sleep();
-
         vTaskDelayUntil(&wake_tick, pdMS_TO_TICKS(TICK_MS));
     }
 }
 
-/* USB attached at power-on: a bench self-test, logged on the USB console (docs/design.md section 9). */
+/* Plugged into a computer at power-on: a bench self-test, logged on the USB console (docs/design.md section 9). */
 static void selftest(bool sensor_ok)
 {
     static const char *T = "selftest";
     int fails = 0;
-    ESP_LOGI(T, "USB attached at power-on: self-test");
-    int vb = power_vbat_mv();
-    bool ok = vb > 3300 && vb < 4300;
+    ESP_LOGI(T, "computer attached at power-on: self-test");
+    int v5 = power_5v_mv();
+    bool ok = v5 > SUPPLY_LOW_MV && v5 < 5500;
     fails += !ok;
-    ESP_LOGI(T, "battery %d mV: %s", vb, ok ? "PASS" : "FAIL (expected 3.3-4.3 V: battery fitted and charged?)");
-    ESP_LOGI(T, "charger CHG: %s", power_charging() ? "charging (on a Qi pad)" : "not charging");
-    float ma = 0;
-    if (ina226_start() == ESP_OK) {
-        vTaskDelay(pdMS_TO_TICKS(700));   /* two full averages */
-        ok = ina226_read(&ma, &vb) == ESP_OK;
-        ina226_sleep();
-    } else {
-        ok = false;
-    }
-    if (!ok) {
-        fails++;
-        ESP_LOGE(T, "charge current: FAIL (no INA226 at 0x40: check U6 soldering)");
-    } else if (power_charging()) {
-        /* below 140 mA is normal only when the battery is nearly full and the charger tapers off */
-        ok = ma < CHARGE_MAX_MA && (ma > CHARGE_MIN_MA || vb > 4100);
-        fails += !ok;
-        ESP_LOGI(T, "charge current: %.1f mA at %d mV: %s", ma, vb, ok ? "PASS" : "FAIL (expected 140-260 mA)");
-    } else {
-        ok = fabsf(ma) < 2.0f;
-        fails += !ok;
-        ESP_LOGI(T, "charge current: %.1f mA: %s", ma, ok ? "PASS (put it on a Qi pad to measure)" : "FAIL (expected 0 off the pad)");
-    }
+    ESP_LOGI(T, "5 V input %d mV: %s", v5, ok ? "PASS" : "FAIL (expected 4.5-5.5 V: try another cable or port)");
     if (sensor_ok) {
         float pa = 0;
         ok = bmp581_one_shot(&pa) == ESP_OK && pa > 70000 && pa < 110000;
@@ -667,20 +597,34 @@ static void selftest(bool sensor_ok)
         vTaskDelay(pdMS_TO_TICKS(400));
     }
     led_rgb(0, 0);
-    if (vb < BATT_NO_SERVO_MV) {
-        ESP_LOGE(T, "SELF-TEST FAILED: battery too low for the servo test. USB does not charge it: use a Qi pad");
+    if (v5 < SUPPLY_NO_SERVO_MV) {
+        ESP_LOGE(T, "SELF-TEST FAILED: the 5 V input is too low for the servo test");
         return;
     }
-    ESP_LOGI(T, "servo: rest -> full swell -> rest (watch the plates move 3 mm and back; no buzzing at the ends)");
+    ESP_LOGI(T, "servo: slowly out and back, then two quick pushes (watch the plates move 3 mm and back; no buzzing at the ends)");
+    int v_min = v5;
     for (int i = 0; i <= 40; i++) {
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG * f, false, now_ms());
         vTaskDelay(pdMS_TO_TICKS(30));
     }
-    for (int i = 0; i < 40; i++) {   /* hold rest, then the 5 V supply switches off */
+    for (int i = 0; i < 60; i++) {   /* two sudden pushes, 0.3 s out and 0.3 s back: the servo's highest current */
+        servo_set(CONFIG_SQZ_SERVO_REST_DEG + ((i / 15) & 1 ? 0 : CONFIG_SQZ_SWELL_DEG), false, now_ms());
+        for (int k = 0; k < 4; k++) {
+            vTaskDelay(pdMS_TO_TICKS(5));
+            int v = power_5v_mv();
+            if (v < v_min)
+                v_min = v;
+        }
+    }
+    for (int i = 0; i < 40; i++) {   /* hold rest, then its 5 V switches off */
         servo_set(CONFIG_SQZ_SERVO_REST_DEG, true, now_ms());
         vTaskDelay(pdMS_TO_TICKS(20));
     }
+    ok = v_min > PUSH_MIN_MV;
+    fails += !ok;
+    ESP_LOGI(T, "5 V input while the plates moved: %d mV at least: %s", v_min,
+             ok ? "PASS" : "FAIL (expected more than 4.3 V: use a thicker or shorter cable, or a 2 A port)");
     ESP_LOGI(T, "%s (%d failure%s). Next: the partner link, see docs/design.md section 9",
              fails ? "SELF-TEST FAILED" : "SELF-TEST PASSED", fails, fails == 1 ? "" : "s");
 }
@@ -695,8 +639,8 @@ void app_main(void)
     esp_reset_reason_t why = esp_reset_reason();
     if (why == ESP_RST_BROWNOUT) {
         sags_set(sags() < SAGS_NO_SERVO ? sags() + 1 : SAGS_NO_SERVO);
-        ESP_LOGE(TAG, "restarted: the battery sagged (%d in a row): %s", sags(),
-                 sags() < SAGS_NO_SERVO ? "gentler squeezes" : "no squeezes until charged");
+        ESP_LOGE(TAG, "restarted: the 5 V input sagged (%d in a row): %s", sags(),
+                 sags() < SAGS_NO_SERVO ? "gentler squeezes" : "no squeezes until unplugged");
     } else if (why == ESP_RST_POWERON) {
         sags_set(0);
     }
@@ -704,19 +648,18 @@ void app_main(void)
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
-    if (ina226_init() != ESP_OK)
-        ESP_LOGE(TAG, "current monitor missing: charging still works");
     servo_init(CONFIG_SQZ_SERVO_REST_DEG);
     led_init();
 
     woke_t woke = WOKE_POWER_ON;
-    if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TIMER) {   /* only after a flat-battery deep sleep */
-        /* without load a flat cell reads higher: stay off until it is really charged, or on a Qi pad */
-        if (power_vbat_mv() < BATT_NO_SERVO_MV && !power_charging())
-            empty_battery_sleep();
-        woke = doze(sensor_ok);
-    } else if (power_usb() && why != ESP_RST_BROWNOUT) {   /* a weak battery: do not load it again */
-        selftest(sensor_ok);
+    if (why != ESP_RST_BROWNOUT) {   /* a weak supply: do not load it again */
+        bool host = power_computer();
+        for (int t = 0; !host && t < HOST_WAIT_MS; t += 50) {
+            vTaskDelay(pdMS_TO_TICKS(50));
+            host = power_computer();
+        }
+        if (host)
+            selftest(sensor_ok);
     }
     radio_start();
     for (;;) {

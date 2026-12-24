@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Random abuse of both units: squeezes, junk radio frames, lost frames, chips dropping off the bus, pad and cable coming and
+"""Random abuse of both units: squeezes, junk radio frames, lost frames, chips dropping off the bus, a computer coming and
 going, any uptime. Each run ends quiet, then each unit squeezes once: both squeezes must be felt on the other side, or the
 firmware got stuck. Built with the address and undefined-behaviour sanitizers (make asan).
 
@@ -29,11 +29,11 @@ def scenario(n):
          f"loss {r.choice([0, 0.02, 0.2])}", f"loss_until {CHAOS}"]
     for u in "AB":
         s += [f"{u} start {r.uniform(0, 3):.2f}", f"{u} uptime_days {r.choice([0, 0, 24.855, 30, 49.709, 49.7101])}",
-              f"{u} grip {r.uniform(0, 5):.1f}", f"{u} tremor {r.uniform(0, 0.8):.2f}", f"{u} battery {r.choice([0.8, 0.8, 0.3, 0.12])}"]
-        if r.random() < 0.25: s.append(f"{u} cell_ohm {r.uniform(0.3, 0.9):.2f}")
+              f"{u} grip {r.uniform(0, 5):.1f}", f"{u} tremor {r.uniform(0, 0.8):.2f}", f"{u} supply {r.choice([5.0, 5.0, 4.75, 4.0])}"]
+        if r.random() < 0.25: s.append(f"{u} cable_ohm {r.uniform(0.3, 2.2):.2f}")
         for _ in range(r.randint(0, 25)):
             s.append(f"{u} squeeze {r.uniform(1, CHAOS):.2f} {r.choice([0.03, 0.1, 0.3, 0.6, 2, 12]) * r.uniform(0.7, 1.3):.2f} {r.uniform(1, 45):.1f}")
-        for what, on, off in (("sensor", 0, 1), ("no_ina", 1, 0), ("charging", 1, 0), ("usb", 1, 0)):
+        for what, on, off in (("sensor", 0, 1), ("host", 1, 0)):
             for _ in range(r.choice([0, 0, 1, 3])):
                 t = r.uniform(0, CHAOS - 8)
                 s += [f"{u} at {t:.2f} {what} {on}", f"{u} at {t + r.uniform(0.05, 8):.2f} {what} {off}"]
@@ -52,7 +52,7 @@ def one(n):
     if os.path.exists(p + ".events.csv"):
         ev = [x.split(",", 3) for x in open(p + ".events.csv").read().splitlines()[1:]]
         felt = lambda u, t: any(e[1] == u and e[2] == "felt_start" and t <= float(e[0]) < t + a.window for e in ev)  # noqa: E731
-        weak = "battery 0.12" in scenario(n) or any(e[2] == "brownout" for e in ev)   # servo off by design, or a restart
+        weak = "supply 4.0" in scenario(n) or any(e[2] == "brownout" for e in ev)   # servo off by design, or a restart
         if not weak and not felt("B", QUIET): bad.append("the last squeeze of A was not felt on B")
         if not weak and not felt("A", QUIET + 20): bad.append("the last squeeze of B was not felt on A")
         on = {}
@@ -67,7 +67,7 @@ def one(n):
         log = open(p + ".log").read()
         for u in "AB":
             if not re.search(rf"^\s*(\d+\.\d+) {u} I \(squeeze\) idle: dozing", log, re.M) and not shaky: bad.append(f"{u} never dozed")
-        late = [e for e in ev if e[2] == "led" and 168 < float(e[0]) < QUIET and not e[3].startswith("off")]
+        late = [e for e in ev if e[2] == "led" and 171 < float(e[0]) < QUIET and not e[3].startswith("off")]
         if late and not shaky and not any(e[2] == "brownout" for e in ev): bad.append(f"light on while it should be dozing: {late[0]}")
     return n, bad
 

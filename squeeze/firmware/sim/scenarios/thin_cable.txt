@@ -1,8 +1,7 @@
-# An old, cold cell: the servo's start pulls the 3.3 V rail down. The unit must not restart at every squeeze.
+# A long thin cable: the servo's start pulls the 3.3 V rail down. The unit must not restart at every squeeze.
 duration 100
 A start 0
 B start 0.3
-B battery 0.35
 A squeeze 10 0.6 15
 A squeeze 16 0.6 15
 A squeeze 22 0.6 15

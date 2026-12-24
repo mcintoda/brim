@@ -14,12 +14,10 @@ typedef struct world_api {
     bool (*i2c_present)(int unit, uint8_t addr);
     void (*i2c_write)(int unit, uint8_t reg, uint8_t val);
     void (*i2c_read)(int unit, uint8_t reg, uint8_t *buf, size_t n);
-    void (*ina_write)(int unit, uint8_t reg, uint16_t val);
-    uint16_t (*ina_read)(int unit, uint8_t reg);
     bool (*browned_out)(int unit);    /* the 3.3 V rail collapsed since the last call: restart */
     int64_t (*uptime_us)(int unit);   /* esp_timer starts here at the first boot (long-running tests) */
     void (*gpio_set)(int unit, int pin, int level);
-    int (*gpio_get)(int unit, int pin);
+    int (*usb_host)(int unit);                                            /* a computer on the USB port */
     void (*pwm)(int unit, int gpio, double duty_frac, double freq_hz); /* duty as driven on the pin */
     int (*adc_mv)(int unit, int channel);                              /* voltage at the ADC pin */
     void (*radio_on)(int unit, bool on, int channel);

@@ -1,0 +1,6 @@
+# U7 the child's unit on a worn-out source: 4.4 V
+duration 30
+A start 0
+B start 0.3
+B supply 4.4
+A squeeze 10 0.5 20

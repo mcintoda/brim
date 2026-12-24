@@ -5,7 +5,7 @@
     python3 squeeze/hardware/tools/autoroute.py --jar /path/to/freerouting-1.9.0.jar --passes 60   # Java 17+
     python3 squeeze/hardware/tools/route.py        # only if anything is left unconnected
 
-Power and Qi AC nets get a wider net class (same widths as route.py's WIDE). The keep-outs over the
+Power nets get a wider net class (same widths as route.py's WIDE). The keep-outs over the
 LED tab's necks are added as rule areas so Freerouting sees them too.
 """
 import argparse

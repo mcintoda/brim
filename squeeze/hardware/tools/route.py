@@ -3,7 +3,7 @@
 
     python3 squeeze/hardware/tools/gen_pcb.py && python3 squeeze/hardware/tools/route.py
 
-Per-net widths: power and Qi AC nets are routed wider (WIDE); everything else 0.2 mm.
+Per-net widths: power nets are routed wider (WIDE); everything else 0.2 mm.
 
 1. Delete autorouted vias that violate clearance to a pad of another net (Freerouting's GND fan-out vias).
 2. Loop up to N times:
@@ -31,13 +31,15 @@ OX, OY = 100.0, 100.0
 RES = 0.05                         # mm per cell
 TRACK_W, CLR, VIA_D, VIA_DRILL, EDGE_CLR, HOLE_CLR = 0.2, 0.15, 0.5, 0.25, 0.35, 0.25
 BASE_W = TRACK_W
-WIDE = {"VBAT": 0.35, "+5V": 0.4, "SW": 0.5, "AC1": 0.3, "AC2": 0.3, "COIL_A": 0.4, "RECT": 0.3, "+3V3": 0.3}
+WIDE = {"VBUS": 0.5, "+5V": 0.5, "VSERVO": 0.5, "+3V3": 0.3}
 MARGIN = 0.035                     # rasterisation slack
 LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
 VIA_COST = 25.0
 # keep-outs, board frame (x0, y0, x1, y1): the LED tab necks carry no copper
 KEEPOUTS = {lay: [(sx0, -18.2, sx1, -15.6) for sx0, sx1 in ((-3.0, -1.4), (1.4, 3.0))] for lay in LAYERS}
 VIA_KEEPOUTS = [(sx0, -18.2, sx1, -15.6) for sx0, sx1 in ((-3.0, -1.4), (1.4, 3.0))]
+KEEPOUTS[pcbnew.F_Cu] = KEEPOUTS[pcbnew.F_Cu] + [(-11.5, -12.1, -10.5, -11.1)]      # under the pressure sensor (U4)
+VIA_KEEPOUTS += [(-12.0, -12.6, -10.0, -10.6)]
 
 
 def mm(v):

@@ -9,6 +9,7 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/ledc.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_event.h"
@@ -198,9 +199,7 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *w, size_
     (void)to;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;   /* NACK */
-    if (d->addr == 0x40) {
-        if (n == 3) W->ina_write(U, w[0], (uint16_t)(w[1] << 8 | w[2]));
-    } else if (n >= 2)
+    if (n >= 2)
         W->i2c_write(U, w[0], w[1]);
     return ESP_OK;
 }
@@ -210,19 +209,14 @@ esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t d, const uint8_t *
     (void)to; (void)wn;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;
-    if (d->addr == 0x40) {
-        uint16_t v = W->ina_read(U, w[0]);
-        r[0] = (uint8_t)(v >> 8);
-        if (rn > 1) r[1] = (uint8_t)v;
-    } else
-        W->i2c_read(U, w[0], r, rn);
+    W->i2c_read(U, w[0], r, rn);
     return ESP_OK;
 }
 
 /* ---------------- GPIO, LEDC, ADC ---------------- */
 esp_err_t gpio_config(const gpio_config_t *c) { (void)c; return ESP_OK; }
 esp_err_t gpio_set_level(int g, uint32_t l) { W->gpio_set(U, g, (int)l); return ESP_OK; }
-int gpio_get_level(int g) { return W->gpio_get(U, g); }
+bool usb_serial_jtag_is_connected(void) { return W->usb_host(U); }
 
 
 esp_err_t ledc_timer_config(const ledc_timer_config_t *c)

@@ -9,11 +9,12 @@ All four apply to every chip revision (v0.0–v1.1) and none will be fixed in si
 |---|---|---|
 | CPU-863 | A misaligned read followed directly by a write can crash the program | Safe: the compiler reads unaligned data byte by byte, the ROM `memcpy` only uses word reads on aligned data, our code has no pointer casts, and a scan of the built program found no read that is certainly misaligned before a write. The scan cannot see addresses computed at run time |
 | RMT-897 | The RMT pulse unit can misreport its memory state | Not used: servo and LED run from the LED PWM unit |
-| ADC-183 | ADC2 does not work with DMA | Not used: the battery is on ADC1 |
+| ADC-183 | ADC2 does not work with DMA | Not used: the 5 V sense is on ADC1 |
 | ADC-270 | ADC DMA mode gives bad data after a restart | Not used: single readings only |
 
 Power-up glitches (ESP32-C3 datasheet v2.5, Table 2-2): GPIO6, 7, 10 and 20 go low for 5 ns, GPIO18 goes high for 50 us. Harmless:
 GPIO20 low means servo power off, and GPIO18 is a USB data line.
+New in rev B: that USB data line now leads to the tail. A 50 us pulse there before the USB port starts is normal for this chip.
 
 ## Espressif notices for the C3 and ESP-IDF
 | Notice | What goes wrong | Here |
@@ -31,7 +32,5 @@ GPIO20 low means servo power off, and GPIO18 is a USB data line.
 ## The other chips
 | Chip | Found |
 |---|---|
-| BQ51050B (U2) | No errata on TI's product page. Datasheet rev F corrected the current-limit constant (300 to 314) and the thermistor beta (3380): both are the values used here |
-| TPS61023 (U5) | No errata on TI's product page. Datasheet rev B changes only labels and a figure unit |
 | BMP581 (U4) | Bosch's website could not be reached. The driver source on GitHub mentions no errata. Its one mode trap (deep standby must be off above 5 Hz) is handled in `bmp581.c` |
-| RT9080 (U3), ESD diodes (D2, D3), LED (D1) | Not checked: no errata document was looked up for these |
+| TLV767 (U3), TPS22810 (U5), ESD diodes (D2, D3), surge clamp (D4), LED (D1) | Not checked: no errata document was looked up for these |

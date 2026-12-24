@@ -80,8 +80,6 @@ check("via hole >= 0.20 mm and via >= 0.45 mm (no surcharge)", all(v.GetDrillVal
 pth = [(r, p) for r, p in holes if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH]
 ring = min(((min(p.GetSize().x - p.GetDrillSize().x, p.GetSize().y - p.GetDrillSize().y) / 2 / MM), r) for r, p in pth)
 check("ring around plated pad holes >= 0.15 mm (0.20 recommended)", ring[0] >= 0.15, f"{ring[0]:.2f} mm at {ring[1]}")
-slot = min(min(p.GetDrillSize().x, p.GetDrillSize().y) / MM for r, p in pth if p.GetDrillSize().x != p.GetDrillSize().y)
-check("plated slots >= 0.5 mm wide", slot >= 0.5, f"{slot:.2f} mm (USB-C shell)")
 vh = min((gap(pcbnew.SHAPE_CIRCLE(x.GetPosition(), x.GetDrillValue() // 2), pcbnew.SHAPE_CIRCLE(y.GetPosition(), y.GetDrillValue() // 2)))
          for x, y in itertools.combinations(vias, 2) if (x.GetPosition() - y.GetPosition()).EuclideanNorm() < 1.5 * MM)
 check("via hole to via hole >= 0.20 mm", vh >= 0.2, f"{vh:.2f} mm")
@@ -115,12 +113,12 @@ webs = [x1[0] - x0[0] - x0[1] for x0, x1 in zip(mb, mb[1:])]
 check("LED tab neck >= 5 mm, holes 0.5-0.8 mm with 0.2-0.3 mm between", len(xs) == 2 and xs[1] - xs[0] >= 5
       and all(0.19 < x < 0.31 for x in webs) and all(0.5 <= d <= 0.8 for _, d in mb), f"neck {xs[-1] - xs[0]:.1f} mm, {len(mb)} holes, webs {min(webs):.2f}-{max(webs):.2f}")
 
-wire = {"J1": (1.2, 2.4), "L1": (0.8, 1.6), "J2": (0.9, 1.5), "J4": (0.6, 1.2), "J5": (0.6, 1.2)}
+wire = {"J1": (1.2, 2.4), "J3": (0.8, 1.6), "J2": (0.9, 1.5), "J4": (0.6, 1.2), "J5": (0.6, 1.2)}
 small = [r for r, p in pads if r in wire and (p.GetDrillSize().x / MM < wire[r][0] - 1e-6 or p.GetSize().x / MM < wire[r][1] - 1e-6)]
-check("wire holes: battery 1.2, servo 0.9, coil 0.8, LED 0.6 mm", not small, " ".join(small) or "pads 2.4 / 1.5 / 1.6 / 1.2 mm")
+check("wire holes: 5 V 1.2, servo 0.9, USB data 0.8, LED 0.6 mm", not small, " ".join(small) or "pads 2.4 / 1.5 / 1.6 / 1.2 mm")
 
 # ---- soldering
-s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd if (r, p.GetNumber()) != ("U2", "21"))   # 21: thermal pad and its fingers
+s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd)
 check("SMD pads >= 0.25 mm", s[0] >= 0.25, f"{s[0]:.2f} mm at {s[1]}")
 near = [(gap(p.GetEffectiveShape(pcbnew.F_Cu), q.GetEffectiveShape(pcbnew.F_Cu)), f"{r}.{p.GetNumber()} - {s_}.{q.GetNumber()}")
         for (r, p), (s_, q) in itertools.combinations(smd, 2) if p.GetNetCode() != q.GetNetCode()
@@ -131,7 +129,7 @@ bad = []
 for v in vias:
     c = pcbnew.SHAPE_CIRCLE(v.GetPosition(), v.GetDrillValue() // 2)
     for r, p in smd:
-        if p.GetSize().x * p.GetSize().y / MM ** 2 < 2.0 and hit(p.GetEffectiveShape(pcbnew.F_Cu), c, 0):
+        if (r, p.GetNumber()) != ("U3", "7") and p.GetSize().x * p.GetSize().y / MM ** 2 < 2.0 and hit(p.GetEffectiveShape(pcbnew.F_Cu), c, 0):
             bad.append(f"{r}.{p.GetNumber()}")
 check("no open via holes in solder pads (thermal pads excepted)", not bad, " ".join(bad))
 fps = [f for f in b.GetFootprints() if any(r == f.GetReference() for r, _ in smd)]

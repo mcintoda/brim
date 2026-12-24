@@ -41,7 +41,7 @@ def pull(net, rail):
 # 1. connectivity
 single = [n for n, m in NETS.items() if len({r for r, _ in m}) < 2]
 check("every net joins at least two parts", not single, f"single-part nets: {single or 'none'}")
-for ref in ("U1", "U2", "U3", "U4", "U5"):
+for ref in ("U1", "U3", "U4", "U5"):
     nc = [p for p, n in BY[ref]["nets"].items() if n is None]
     check(f"{ref} pins all assigned (None = deliberate no-connect)", True, f"no-connects: {nc or 'none'}")
 
@@ -49,83 +49,72 @@ for ref in ("U1", "U2", "U3", "U4", "U5"):
 check("EN reset delay (R30 x C32)", 5e-3 <= ohms("R30") * 1e-6 <= 50e-3,
       f"{ohms('R30') / 1e3:.0f}k x 1 uF = {ohms('R30') * 1e-6 * 1e3:.0f} ms (Espressif: >= ~1 ms after 3V3 is stable)")
 check("GPIO2 strapping held high", bool(pull("IO2", "+3V3")), f"pull-up {pull('IO2', '+3V3')}")
-check("GPIO8 strapping held high (also CHG open-drain pull-up)", bool(pull("CHG_N", "+3V3")), f"pull-up {pull('CHG_N', '+3V3')}")
+check("GPIO8 strapping held high", bool(pull("IO8", "+3V3")), f"pull-up {pull('IO8', '+3V3')}")
 check("GPIO9 (BOOT) only on a test pad (internal pull-up -> SPI boot)", {r for r, _ in NETS["BOOT"]} == {"U1", "TP1"},
       "BOOT net: " + ", ".join(f"{r}.{p}" for r, p in NETS["BOOT"]))
 check("USB D+/D- straight to GPIO19/18", ("U1", "27") in NETS["USB_DP"] and ("U1", "26") in NETS["USB_DN"],
       "USB-Serial/JTAG: flashing needs no buttons")
 check("USB D+/D- each have a static protector to GND", all({r for r, _ in NETS[n]} & {"D2", "D3"} for n in ("USB_DP", "USB_DN"))
       and all((r, "2") in NETS["GND"] for r in ("D2", "D3")), "TPD1E10B06: 12 pF, 5.5 V working voltage")
-check("USB-C CC1/CC2 5.1k to GND (C-to-C cables give VBUS)", bool(pull("CC1", "GND")) and bool(pull("CC2", "GND")),
-      f"{pull('CC1', 'GND')} {pull('CC2', 'GND')}")
+check("USB-C CC resistors: in the tail, not on the board", "built in" in BY["J1"]["note"], "a female pigtail needs its two 5.1k built in, or a USB-C source gives no power")
 
-# 3. levels at GPIO / ADC pins
-vb = 5.5 * ohms("R15") / (ohms("R14") + ohms("R15"))
-vb_lo = 4.4 * ohms("R15") / (ohms("R14") + ohms("R15"))
-check("VBUS sense below 3.6 V abs max and above VIH (2.48 V)", vb < 3.6 and vb_lo > 2.48,
-      f"{vb_lo:.2f}-{vb:.2f} V for VBUS 4.4-5.5 V (every USB port and cable)")
-check("USB hot plug: VBUS reaches only a resistor (no inrush, nothing to overshoot)", {r for r, _ in NETS["VBUS"]} == {"J3", "R14"},
-      f"plug current {5.5 / (ohms('R14') + ohms('R15')) * 1e6:.0f} uA; into an unpowered board at most {5.5 / ohms('R14') * 1e6:.0f} uA")
-vbat_adc = 4.2 * ohms("R5") / (ohms("R4") + ohms("R5"))
-check("battery sense inside the 12 dB ADC range (<= 2.5 V)", vbat_adc <= 2.5, f"4.2 V -> {vbat_adc:.2f} V")
-check("battery divider standby current", True, f"{4.0 / (ohms('R4') + ohms('R5')) * 1e6:.1f} uA")
+# 3. 5 V input: Vmax 5.5 V steady (USB-C), D4 clamps a plugged-in cable's ringing to 9.2 V
+CLAMP = 9.2
+check("+5V comes only through the fuse", {r for r, _ in NETS["VBUS"]} == {"J1", "F1"} and ("F1", "2") in NETS["+5V"], "J1 -> F1 -> +5V")
+check("surge clamp on +5V, behind the fuse (cathode to +5V)", ("D4", "1") in NETS["+5V"] and ("D4", "2") in NETS["GND"],
+      f"SMF5.0A: works at 5 V, clamps at {CLAMP} V. A reversed tail: D4 conducts, F1 trips")
+RATED = {"U3": 18, "U5": 20, "C14": 25, "C16": 50, "F1": 12, "D5": 100}
+check("everything on +5V survives the clamp voltage", all(v > CLAMP for v in RATED.values())
+      and {r for r, _ in NETS["+5V"]} == set(RATED) | {"D4", "R4", "TP6"}, ", ".join(f"{k} {v} V" for k, v in RATED.items()))
+peak = 0.9 + 0.35 + 0.03
+check("fuse holds the highest current", 2.0 * 0.8 > peak, f"servo 0.9 + ESP32 0.35 + LED 0.03 = {peak:.2f} A; holds 2 A (1.74 A in 40 C air, 1.58 A at 50 C), trips at 3.5 A")
+adc = CLAMP * ohms("R5") / (ohms("R4") + ohms("R5")); top = 5.5 * ohms("R5") / (ohms("R4") + ohms("R5"))
+check("5 V sense inside the ADC range, and below 3.6 V at the clamp voltage", top <= 2.5 and adc < 3.6, f"5.5 V -> {top:.2f} V, {CLAMP} V -> {adc:.2f} V")
+check("USB hot plug: at most 10 uF at the plug", sum({"100nF": 0.1, "10uF": 10}[BY[r]["value"]] for r in caps_on("+5V")) <= 10.2,
+      f"{caps_on('+5V')}: the servo's capacitors come later, through U5")
 
 # 4. power
-vout = 0.595 * (1 + ohms("R8") / ohms("R9"))
-check("TPS61023 output for the MG90S (4.8-6 V)", 4.8 <= vout <= 6.0, f"0.595 x (1 + {ohms('R8') / 1e3:.0f}k/{ohms('R9') / 1e3:.0f}k) = {vout:.2f} V")
+check("TLV767 enabled, SNS to OUT, thermal pad to GND", all((("U3", p) in NETS[n]) for p, n in (("4", "+5V"), ("6", "+5V"), ("1", "+3V3"), ("2", "+3V3"), ("7", "GND"))), "3.3 V, 1 A")
+hot = (5.25 - 3.3) * 0.10
+check("TLV767 temperature", hot * 77.7 < 40, f"awake 100 mA: {hot * 1000:.0f} mW x 77.7 K/W = +{hot * 77.7:.0f} K")
+_fw = open(os.path.join(os.path.dirname(__file__), "../../firmware/main/supply.h")).read()
+vmin = int(re.search(r"#define SUPPLY_NO_SERVO_MV\s+(\d+)", _fw).group(1)) / 1000
+rail = min(3.3, vmin - 1.4 * 0.35 - 0.3)
+check("3.3 V rail at the level where the firmware stops the servo (Wi-Fi burst)", rail >= 3.0,
+      f"{vmin:.2f} V - dropout ({0.3 + 1.4 * 0.35:.2f} V, from 1.4 V max at 1 A) = {vmin - 0.3 - 1.4 * 0.35:.2f} V")
 # GPIO20 = U0RXD: "IE, WPU" after reset, R_PU 45k typ (ESP32-C3 datasheet, pin overview + DC characteristics).
-# Allow a pull-up as strong as 25k. TPS61023: EN low threshold 0.35 V min.
+# Allow a pull-up as strong as 25k. TPS22810: EN falling threshold 1.08 V at least.
 r10 = ohms("R10") if pull("SERVO_EN", "GND") else 1e9
 en = 3.3 * r10 / (r10 + 25e3)
-check("boost EN stays low against GPIO20's reset pull-up", en < 0.35,
-      f"3.3 V x {r10 / 1e3:.1f}k / ({r10 / 1e3:.1f}k + 25k worst case) = {en:.2f} V < 0.35 V")
-ilim = 314 / (ohms("R1") + ohms("R2"))
-check("BQ51050B charge current ~0.5C of 400 mAh (+-5 %)", 0.1 <= ilim <= 0.21, f"314 / ({ohms('R1'):.0f} + {ohms('R2'):.0f}) = {ilim * 1000:.0f} mA")
-check("BQ51050B charge current inside its characterised range (0.5-1.5 A)", ilim >= 0.5,
-      f"{ilim * 1000:.0f} mA: 500 mA would be 1.25C for this cell. Measure it at bring-up (accept 140-260 mA)", warn=ilim < 0.5)
-check("BQ51050B termination resistor (TERM)", bool(pull("TERM", "GND")), f"{pull('TERM', 'GND')} = {ohms('R3') / 1e3:.0f}k (brim value)")
-check("BQ51050B TS input has the NTC", ("TH1", "1") in NETS["NTC"], "10k B3380 to GND")
-# The rail must stay in the ESP32-C3's range (3.0-3.6 V) down to the battery level where the firmware gives up
-# (BATT_EMPTY_MV, read from batt.h). RT9080 dropout: 250 mV max at 600 mA -> ~0.42 ohm; a Wi-Fi TX burst is
-# ~350 mA (ESP32-C3 datasheet, 802.11b at max power).
-_fw = open(os.path.join(os.path.dirname(__file__), "../../firmware/main/batt.h")).read()
-_mv = {k: int(re.search(rf"#define {k}\s+(\d+)", _fw).group(1)) for k in ("BATT_EMPTY_MV", "BATT_NO_SERVO_MV")}
-r_drop, i_tx = 0.250 / 0.600, 0.350
-rail = min(3.3, _mv["BATT_EMPTY_MV"] / 1000 - r_drop * i_tx)
-check("RT9080 rail at the firmware cut-off (Wi-Fi burst)", rail >= 3.0,
-      f"{_mv['BATT_EMPTY_MV'] / 1000:.2f} V - {r_drop:.2f} ohm x {i_tx * 1000:.0f} mA = {rail:.2f} V >= 3.0 V (ESP32-C3 min); "
-      f"servo stops at {_mv['BATT_NO_SERVO_MV'] / 1000:.2f} V, so the boost never loads the cell below that")
+check("servo switch stays off against GPIO20's reset pull-up", en < 0.8,
+      f"3.3 V x {r10 / 1e3:.1f}k / ({r10 / 1e3:.1f}k + 25k worst case) = {en:.2f} V, on above 1.13 V")
+ct = 10000
+slew = 46.62 / ct * 1e6
+check("servo switch turn-on current (CT)", BY["C19"]["value"] == "10nF" and 44e-6 * slew < 0.5, f"46.62 / {ct} pF = {slew / 1000:.1f} V/ms x 44 uF = {44e-6 * slew:.2f} A for {5 / slew * 1000:.1f} ms")
+check("servo switch QOD to VOUT", ("U5", "5") in NETS["VSERVO"] and ("U5", "6") in NETS["VSERVO"], "discharges 44 uF, limit 200 uF")
 
 # 5. decoupling
-for net, need in (("+3V3", 3), ("VBAT", 2), ("VCHG", 2), ("RECT", 2)):
+for net, need in (("+3V3", 3), ("+5V", 2), ("VSERVO", 2)):
     c = caps_on(net)
     check(f"decoupling on {net}", len(c) >= need, f"{len(c)} caps: {', '.join(c)}")
 
-fitted = [p["ref"] for p in PT.PARTS if p["placed"] and "+5V" in p["nets"].values() and p["ref"][0] == "C"]
-check("TPS61023 output capacitors as in TI's 5 V design", len(fitted) == 2, f"{' + '.join(fitted)}: 2 x 22 uF (3 would need a feedforward capacitor)")
-
-# 6. LED currents (common anode on VBAT, GPIO sinks), over the battery range
+# 6. LED currents (common anode at +5V minus two diodes, GPIO sinks)
+VD = 1.4                                    # BAV99 pair at 5-20 mA; 0.9 V at microamps
 for ref, col, vf in (("R16", "red", 2.0), ("R17", "green", 3.0), ("R18", "blue", 3.0)):
-    lo, hi = ((v - vf) / ohms(ref) * 1000 for v in (3.5, 4.2))
-    check(f"LED {col} current", lo >= 3 and hi <= 20, f"{lo:.1f}-{hi:.1f} mA for 3.5-4.2 V (GPIO sink max ~20 mA)")
-check("LED anode on VBAT; off-state pad voltage below 3.6 V", ("J4", "1") in NETS["VBAT"],
-      f"4.2 V - 1.5 V (red, almost no current) = {4.2 - 1.5:.1f} V; {4.2 - 3.3:.1f} V across an LED that is off")
+    lo, hi = ((v - VD - vf) / ohms(ref) * 1000 for v in (4.75, 5.25))
+    check(f"LED {col} current", lo >= 3 and hi <= 20, f"{lo:.1f}-{hi:.1f} mA for 4.75-5.25 V (GPIO sink max ~20 mA)")
+check("LED that is off: pad voltage below 3.6 V", ("D5", "1") in NETS["+5V"] and ("D5", "2") in NETS["LED_A"] and ("J4", "1") in NETS["LED_A"],
+      f"5.5 V - 0.9 V (two diodes) - 1.5 V (red), at almost no current = {5.5 - 0.9 - 1.5:.1f} V")
 
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),
-      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for two devices (~50 pF)")
+      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK (~30 pF)")
 check("BMP581 address pin SDO to GND (0x46, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
-check("INA226 address pins A0, A1 to GND (0x40, no clash with 0x46)", ("U6", "1") in NETS["GND"] and ("U6", "2") in NETS["GND"], "A0 = A1 = GND")
-_r = 0.1
-check("charge current sense: everything the charger delivers passes R19",
-      {r for r, _ in NETS["VCHG"]} == {"U2", "C13", "C22", "R19", "U6"} and ("U6", "10") in NETS["VBAT"] and 0.26 * _r < 0.0819,
-      f"200 mA x {_r} ohm = {200 * _r:.0f} mV, range 819 mA, offset 10 uV = 0.1 mA, drop at most {260 * _r:.0f} mV")
 
-# 8. standby current budget (doze: light sleep + 10 Hz sample + radio listen every 2 s is the firmware's share)
-budget = {"RT9080 Iq": 2.0, "battery divider": 4.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0,
-          "INA226 off": 2.0, "TPS61023 shutdown": 0.1, "BQ51050B OUT leakage (no Qi)": 3.0, "LED off": 0.0}
+# 8. current while dozing, hardware share (light sleep + 10 Hz sample + radio listen every 2-4 s is the firmware's)
+budget = {"TLV767": 80.0, "5 V divider": 5.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0, "TPS22810 off": 3.0, "SMF5.0A leakage, at most": 400.0}
 hw = sum(budget.values())
-check("hardware standby current (excluding the ESP32)", hw < 20, f"{hw:.1f} uA: " + ", ".join(f"{k} {v:.1f}" for k, v in budget.items()))
+check("hardware current while dozing (excluding the ESP32)", hw < 600, f"{hw:.0f} uA: " + ", ".join(f"{k} {v:.0f}" for k, v in budget.items()))
 
 w = max(len(r[1]) for r in rows)
 for s, n, d in rows:

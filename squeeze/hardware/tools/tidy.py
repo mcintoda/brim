@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.join(HERE, "..", "kicad", "squeeze.kicad_pcb")
 LAY = [pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu]
 MM = 1e6
-NO_TRACKS = [(-11.1, 7.6, -2.1, 13.5)]     # top layer, under the USB-C's metal shell (ground): only solder mask between them
+NO_TRACKS = []                             # top-layer areas to keep free of tracks (x0, y0, x1, y1)
 
 
 def export(b):

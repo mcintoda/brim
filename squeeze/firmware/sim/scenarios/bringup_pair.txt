@@ -1,4 +1,4 @@
-# B3 both powered (battery), squeeze each: link, servo range, boost power-down, then first sleep and wake cycles
+# B3 both on USB supplies, squeeze each: link, servo range, servo power-down, then first sleep and wake cycles
 duration 140
 A start 0
 B start 1.0

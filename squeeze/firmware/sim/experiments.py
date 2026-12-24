@@ -134,7 +134,7 @@ def summary_mah(ev, unit):
 def exp_bringup(outdir, R):
     ev, log, _ = run(scenario("bringup_usb"), "bringup_usb", outdir)
     R["B1_usb"] = {
-        "slept_on_usb": len(kinds(ev, "A", "sleep")) > 0,
+        "PASS: never dozes on a computer (the console stays up)": "idle: dozing" not in log,
         "selftest": [l.split(") ", 1)[1] for l in log.splitlines() if "(selftest)" in l],
         "selftest_servo_moved": any(r[1] == "A" and r[2] == "servo_power" and r[3] == "1" for r in ev),
         "sensor_errors": [l for l in log.splitlines() if " E (" in l and " A " in l][:5],
@@ -142,17 +142,11 @@ def exp_bringup(outdir, R):
         "servo_powered": len(kinds(ev, "A", "servo_power")),
         "led": led_summary(ev, "A", 0, 20),
     }
-    ev, log, _ = run(scenario("usb_flat"), "usb_flat", outdir)
-    naps = [float(r[0]) if isinstance(r, (list, tuple)) else float(r) for r in kinds(ev, "A", "sleep")]
-    R["B6_usb_flat_battery"] = {
-        "PASS: off within 90 s although USB is in, and stays off": bool(naps) and naps[0] < 90 and log.count(" A I (squeeze) awake") == 1,
-        "PASS: no servo in the self-test": not any(r[1] == "A" and r[2] == "servo_power" and r[3] == "1" for r in ev),
-        "PASS: plugging in wakes a dozing unit within 0.2 s": any(100 <= float(l.split()[0]) < 100.2 for l in log.splitlines() if "USB plugged in)" in l),
-    }
-    ev, log, _ = run(scenario("charge_monitor"), "charge_monitor", outdir)
-    R["B7_charge_monitor"] = {
-        "PASS: self-test measures the charge current": "charge current: 200.0 mA" in log and "SELF-TEST PASSED" in log,
-        "PASS: shown every second on the console": log.count("(squeeze) charging: 200.0 mA") >= 3,
+    ev, log, _ = run(scenario("thin_cable_bench"), "thin_cable_bench", outdir)
+    R["B6_cable_and_adapter"] = {
+        "PASS: the self-test names a cable that is too thin": "FAIL (expected more than 4.3 V" in log and "SELF-TEST FAILED" in log,
+        "PASS: on a wall adapter no self-test, awake within 2 s": " B I (selftest)" not in log
+        and any(float(l.split()[0]) < 2 for l in log.splitlines() if " B I (squeeze) awake" in l),
     }
     ev, log, _ = run(scenario("bringup_nosensor"), "bringup_nosensor", outdir)
     R["B2_no_sensor"] = {
@@ -171,8 +165,6 @@ def exp_bringup(outdir, R):
                                     + kinds(ev, u, "sleep"))[:2] for u in "AB"},
         "mAh": {u: summary_mah(ev, u) for u in "AB"},
     }
-    ev, log, _ = run(scenario("bringup_charging"), "bringup_charging", outdir)
-    R["B5_charging"] = {"led_A": led_summary(ev, "A", 0, 15), "led_B": led_summary(ev, "B", 0, 15)}
 
 
 def exp_usability(outdir, R, seeds=5):
@@ -217,11 +209,14 @@ def exp_usability(outdir, R, seeds=5):
     scn = scenario("out_of_range")
     ev, _, _ = run(scn, "out_of_range", outdir)
     R["U6_out_of_range"] = {"led_B": led_summary(ev, "B", 25, 60), "delivered": delivery(ev, scn, "B", "A")}
-    # U7 low battery
-    scn = scenario("low_battery")
-    ev, log, _ = run(scn, "low_battery", outdir)
-    R["U7_low_battery"] = {"A_to_B": delivery(ev, scn, "A", "B"), "led_B": led_summary(ev, "B", 0, 30),
+    # U7 weak supply
+    scn = scenario("weak_supply")
+    ev, log, _ = run(scn, "weak_supply", outdir)
+    R["U7_weak_supply"] = {"A_to_B": delivery(ev, scn, "A", "B"), "led_B": led_summary(ev, "B", 0, 30),
                            "led_A": led_summary(ev, "A", 0, 30)}
+    scn = scenario("weak_supply") + "B supply 4.1\n"
+    ev, log, _ = run(scn, "bad_supply", outdir)
+    R["U7_bad_supply_4.1V"] = {"PASS: plates stay off": not kinds(ev, "B", "felt_start"), "led_B": led_summary(ev, "B", 0, 30)}
     # U9 gentle squeezes (a 6-year-old): smallest force that is detected, asleep and awake
     sweep = {}
     for f in (2, 3, 4, 6, 8, 10):
@@ -256,7 +251,7 @@ def exp_usability(outdir, R, seeds=5):
     ev, _, _ = run(scn, "tidy", outdir)
     R["U13_tidy"] = {"calls": len({round(float(r[0])) for r in ev if r[1] == "A" and r[2] == "tx" and r[3] == "3" and float(r[0]) > 125}),
                      "child_felt": len(intervals(ev, "B", "felt_start", "felt_end"))}
-    # U8 battery: dozing current right after a session (fast listen) and later (slow), and one 5-minute session
+    # U8 current from the 5 V source: dozing current right after a session (fast listen) and later (slow), and one 5-minute session
     base = "A start 0\nB start 0.4\n"
     ev1, _, _ = run("duration 300\n" + base, "standby_300", outdir)
     ev2, _, _ = run("duration 690\n" + base, "standby_690", outdir)
@@ -269,21 +264,20 @@ def exp_usability(outdir, R, seeds=5):
     sess = {u: summary_mah(ev4, u) - summary_mah(ev5, u) for u in "AB"}
     # a day: 3 sessions, each followed by 10 min of fast listening; the rest slow
     day = {u: 3 * (sess[u] + fast[u] * 10 / 60) + slow[u] * (24 - 3 * (5 + 10) / 60) for u in "AB"}
-    R["U8_battery"] = {"doze_mA_first_10min": {u: round(v, 2) for u, v in fast.items()},
+    R["U8_current"] = {"doze_mA_first_10min": {u: round(v, 2) for u, v in fast.items()},
                        "doze_mA_later": {u: round(v, 2) for u, v in slow.items()},
                        "session_5min_mAh": {u: round(v, 2) for u, v in sess.items()},
-                       "per_day_3_sessions_mAh": {u: round(v, 1) for u, v in day.items()},
-                       "days_on_400mAh": {u: round(400 / day[u], 1) for u in "AB"}}
+                       "per_day_3_sessions_mAh_at_5V": {u: round(v, 1) for u, v in day.items()}}
 
 
 def exp_robust(outdir, R):
-    """What the first bench could not show: battery sag, a servo against a strong hand, air leaks, USB while asleep."""
-    # R1 a battery with ~8 % left: the child's unit is squeezed hard for a while; it must not drop out of the game
+    """What the first bench could not show: a sagging supply, a servo against a strong hand, air leaks."""
+    # R1 a poor cable and source (0.6 ohm, 4.8 V): the child's unit is squeezed hard for a while; it must not drop out of the game
     sq = "".join(f"A squeeze {10 + 3.37 * k:.2f} 1.5 20\n" for k in range(20))   # out of step with the 1 Hz sampling
-    scn = "duration 90\nA start 0\nB start 0.3\nB battery 0.075\n" + sq + \
+    scn = "duration 90\nA start 0\nB start 0.3\nB supply 4.8\nB cable_ohm 0.6\n" + sq + \
           "".join(f"B squeeze {10.4 + 3.37 * k:.2f} 0.9 30\n" for k in range(0, 20, 2))
     ev, _, _ = run(scn, "sag", outdir)
-    R["R1_battery_sag"] = {"A_to_B": delivery(ev, scn, "A", "B"), "dropped_out_at": kinds(ev, "B", "sleep")}
+    R["R1_supply_sag"] = {"A_to_B": delivery(ev, scn, "A", "B"), "restarts": len(kinds(ev, "B", "brownout")), "led_B_red": "red" in str(led_summary(ev, "B", 0, 90))}
     # R2 an adult squeezes 35 N while the plates are out: how long is the servo overloaded?
     scn = "duration 40\nA start 0\nB start 0.3\n" + "".join(f"A squeeze {10 + 5 * k} 2.0 20\nB squeeze {10.6 + 5 * k} 1.2 35\n" for k in range(5))
     ev, _, _ = run(scn, "overload", outdir)
@@ -298,19 +292,14 @@ def exp_robust(outdir, R):
         d = delivery(ev, scn, "B", "A"); f = fidelity(ev, scn, "B", "A")
         res[f"{tau} s"] = f"{sum(x is not None for _, x in d)}/{len(d)} felt, length error {f['dur_err_ms']} ms"
     R["R3_leak"] = res
-    # R4 USB plugged in while dozing: awake at once?
-    scn = "duration 150\nA start 0\nB start 0.3\nA usb_at 130\n"
-    _, log, _ = run(scn, "usb_doze", outdir)
-    t = [float(l.split()[0]) for l in log.splitlines() if " A " in l and "awake (" in l and float(l.split()[0]) > 100]
-    R["R4_usb_while_dozing"] = {"awake_after_s": [round(x - 130, 2) for x in t]}
-    # R5 an old, cold cell: the servo's start collapses the 3.3 V rail
+    # R5 a long thin cable: the servo's start collapses the 3.3 V rail
     res = {}
-    for ohm in (0.45, 0.6, 0.8, 1.0):
-        scn = scenario("weak_cell") + f"B cell_ohm {ohm}\n"
-        ev, _, _ = run(scn, f"weak_{ohm}", outdir)
+    for ohm in (0.5, 1.0, 1.4, 1.8, 2.5):
+        scn = scenario("thin_cable") + f"B cable_ohm {ohm}\n"
+        ev, _, _ = run(scn, f"thin_{ohm}", outdir)
         d = delivery(ev, scn, "A", "B")
         res[f"{ohm} ohm"] = f"{len(kinds(ev, 'B', 'brownout'))} restarts, {sum(x is not None for _, x in d)}/{len(d)} felt"
-    R["R5_weak_cell"] = res
+    R["R5_thin_cable"] = res
     # R6 the hand loosens, then squeezes: awake (30 s) and dozing (120 s)
     res = {}
     for t0, what in ((30, "awake"), (120, "dozing")):

@@ -1,0 +1,7 @@
+# B6 bench: unit A on a computer through a long thin cable (1.2 ohm), B on a wall adapter (no computer: no self-test)
+duration 12
+A start 0
+A host 1
+A cable_ohm 1.2
+A held 1e9 1e9
+B start 0

@@ -7,8 +7,8 @@
 #include "grip.h"
 #include "pattern.h"
 #include "proto.h"
-#include "batt.h"
 #include "shaper.h"
+#include "supply.h"
 #include "turn.h"
 
 static int fails;
@@ -236,10 +236,10 @@ static void test_proto(void)
     CHECK(sq_pair_id("a") == 0xe40c292cu); /* FNV-1a reference value */
 
     uint8_t b[SQ_PKT_MAX];
-    sq_msg_t m = { .type = SQ_LEVEL, .seq = 0xBEEF, .level = 200, .flags = SQ_FLAG_CHARGING }, r;
+    sq_msg_t m = { .type = SQ_LEVEL, .seq = 0xBEEF, .level = 200, .flags = SQ_FLAG_LOW_POWER }, r;
     CHECK(sq_pack(b, id, &m) == SQ_PKT_LEN);
     CHECK(sq_unpack(b, SQ_PKT_LEN, id, &r));
-    CHECK(r.type == SQ_LEVEL && r.seq == 0xBEEF && r.level == 200 && r.flags == SQ_FLAG_CHARGING);
+    CHECK(r.type == SQ_LEVEL && r.seq == 0xBEEF && r.level == 200 && r.flags == SQ_FLAG_LOW_POWER);
 
     CHECK(!sq_unpack(b, SQ_PKT_LEN, id + 1, &r)); /* another pair */
     CHECK(!sq_unpack(b, SQ_PKT_LEN - 1, id, &r)); /* short */
@@ -345,30 +345,32 @@ static void test_pattern(void)
     CHECK(pat_render(&two_sq, 20, 120, fr, 10) == -1);
 }
 
-static void test_batt(void)
+static void test_supply(void)
 {
-    batt_t b;
-    batt_init(&b, 3520);
+    supply_t p;
+    supply_init(&p, 5000);
     for (int i = 0; i < 20; i++)
-        batt_update(&b, 3200, false);               /* a servo pushing: sag does not count */
-    CHECK(!b.low && !b.no_servo && !b.empty);
-    batt_update(&b, 3250, true);
-    batt_update(&b, 3250, true);
-    CHECK(!b.empty);                                /* two are not enough */
-    batt_update(&b, 3520, true);
-    batt_update(&b, 3250, true);
-    CHECK(!b.empty);                                /* must be in a row */
-    batt_update(&b, 3250, true);
-    batt_update(&b, 3250, true);
-    CHECK(b.empty && b.no_servo && b.low);
-    batt_update(&b, 3430, true);
-    CHECK(!b.empty && b.no_servo);                  /* hysteresis */
-    batt_update(&b, 3460, true);
-    CHECK(!b.no_servo && b.low);
-    batt_init(&b, 3600);
-    for (int i = 0; i < 3 * BATT_MAX_BLIND; i++)
-        batt_update(&b, 3200, false);               /* never at rest: loaded samples count in the end */
-    CHECK(b.empty);
+        supply_update(&p, 4000, false);             /* a servo pushing: sag does not count */
+    CHECK(!p.low && !p.no_servo);
+    supply_update(&p, 4100, true);
+    supply_update(&p, 4100, true);
+    CHECK(!p.no_servo);                             /* two are not enough */
+    supply_update(&p, 5000, true);
+    supply_update(&p, 4100, true);
+    CHECK(!p.no_servo);                             /* must be in a row */
+    supply_update(&p, 4100, true);
+    supply_update(&p, 4100, true);
+    CHECK(p.no_servo && p.low);
+    supply_update(&p, 4240, true);
+    CHECK(p.no_servo);                              /* hysteresis */
+    supply_update(&p, 4300, true);
+    CHECK(!p.no_servo && p.low);
+    supply_update(&p, 4560, true);
+    CHECK(!p.low);
+    supply_init(&p, 5000);
+    for (int i = 0; i < 3 * SUPPLY_MAX_BLIND; i++)
+        supply_update(&p, 4000, false);             /* never at rest: loaded samples count in the end */
+    CHECK(p.no_servo);
 }
 
 static void test_yield(void)
@@ -392,7 +394,7 @@ int main(void)
 {
     test_grip();
     test_shaper();
-    test_batt();
+    test_supply();
     test_yield();
     test_turn();
     test_proto();

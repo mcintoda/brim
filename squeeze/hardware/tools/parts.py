@@ -4,7 +4,7 @@ This file is the single source of truth for the electronics. gen_pcb.py builds t
 jlc_outputs.py builds the JLC BOM from it, and netlist_doc.py renders it for review
 (docs/schematic.md). The circuit blocks are explained in docs/design.md section 5.
 
-LCSC numbers: the ICs, connectors and special parts were looked up on lcsc.com (Nov 2026).
+LCSC numbers: the ICs, connectors and special parts were looked up on lcsc.com (Nov-Dec 2026).
 Plain resistors and capacitors carry no number: JLC's BOM matcher fills them from the comment
 (value, package, rating), and you confirm each line on the order page.
 """
@@ -21,16 +21,14 @@ TP = "TestPoint:TestPoint_Pad_D1.0mm"
 PARTS = []
 
 
-# JLC part for each passive, by (value, rating): checked against JLC's stock list 2026-12-21
+# JLC part for each passive, by (value, rating): checked against JLC's stock list 2026-12-24
 LCSC = {
-    ("100nF", "50V X7R 0603"): "C14663", ("3.3nF", "50V C0G 0603"): "C107048", ("10nF", "50V X7R 0402"): "C15195",
-    ("470nF", "25V X7R 0603"): "C1623", ("22nF", "50V X7R 0402"): "C107026", ("10uF", "25V X5R 0805"): "C15850",
+    ("10uF", "25V X5R 0805"): "C15850",
     ("100nF", "50V X7R 0402"): "C307331", ("1uF", "10V X5R 0402"): "C52923", ("10uF", "10V X5R 0603"): "C19702",
-    ("22uF", "10V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
-    ("1.37k", "1% 0402"): "C423239", ("196", "1% 0402"): "C159083", ("10k", "1% 0402"): "C25744",
-    ("1M", "1% 0402"): "C26083", ("4.7k", "1% 0402"): "C25900", ("732k", "1% 0402"): "C5159692",
+    ("10nF", "50V X7R 0402"): "C15195", ("22uF", "10V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
+    ("10k", "1% 0402"): "C25744", ("4.7k", "1% 0402"): "C25900",
     ("100k", "1% 0402"): "C25741", ("2.2k", "1% 0402"): "C25879", ("100", "1% 0402"): "C25076",
-    ("5.1k", "1% 0402"): "C25905", ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
+    ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
 }
 
 
@@ -53,15 +51,14 @@ ESP_GND = ["1", "2", "11", "14"] + [str(n) for n in range(36, 54)]
 P("U1", "Squeeze:ESP32-C3-MINI-1U", "ESP32-C3-MINI-1U-N4",
   {**{n: GND for n in ESP_GND},
    "3": "+3V3", "8": "EN",
-   "12": "VBAT_SENSE",   # GPIO0  ADC1_CH0
-   "13": "VBUS_SENSE",   # GPIO1  USB plugged in (stay awake)
+   "12": "V5_SENSE",     # GPIO0  ADC1_CH0 (GPIO1, pin 13: unused)
    "5": "IO2",           # GPIO2  strapping: pulled up, unused
    "6": "LED_R",         # GPIO3  (LED cathodes, active low)
    "18": "LED_G",        # GPIO4
    "19": "LED_B",        # GPIO5
    "20": "SDA",          # GPIO6
    "21": "SCL",          # GPIO7
-   "22": "CHG_N",        # GPIO8  strapping: pulled up (also the charger's open-drain CHG)
+   "22": "IO8",          # GPIO8  strapping: pulled up, unused
    "23": "BOOT",         # GPIO9  strapping: internal pull-up, test pad to GND for recovery
    "16": "SERVO_PWM",    # GPIO10
    "26": "USB_DN",       # GPIO18
@@ -75,56 +72,29 @@ C("C31", "100nF", "+3V3", GND, rating="16V X7R 0402")
 R("R30", "10k", "+3V3", "EN", note="EN pull-up; with C32 a ~10 ms reset delay")
 C("C32", "1uF", "EN", GND, rating="10V X5R 0402")
 R("R31", "10k", "+3V3", "IO2")
-R("R32", "10k", "+3V3", "CHG_N")
+R("R32", "10k", "+3V3", "IO8")
 
-# ---------------------------------------------------------------- Qi receiver + charger (brim rev C block)
-P("U2", "Package_DFN_QFN:Texas_VQFN-RHL-20", "BQ51050BRHLR",
-  {"1": GND, "20": GND, "21": GND, "2": "AC1", "19": "AC2", "3": "BOOT1", "17": "BOOT2",
-   "5": "CLAMP1", "16": "CLAMP2", "6": "COMM1", "15": "COMM2", "18": "RECT", "4": "VCHG",
-   "7": "CHG_N", "8": None, "9": GND, "10": "TERM", "11": GND, "12": "ILIM", "14": "FOD", "13": "NTC"},
-  lcsc="C133307", note="AD (9) and EN2 (11) grounded, AD-EN (8) open: as brim")
-P("L1", WIRE2, "TDK WR303050-12F5-ID", {"1": "COIL_A", "2": "AC2"}, lcsc="C6357742", placed=False,
-  note="Qi coil on the base floor under the board; its two leads come up through these holes (hand-soldered)")
-C("C1", "100nF", "COIL_A", "AC1", fp=C0603, rating="50V X7R 0603", note="series resonance: 3 x 100n + 10n = 310 nF")
-C("C2", "100nF", "COIL_A", "AC1", fp=C0603, rating="50V X7R 0603")
-C("C3", "100nF", "COIL_A", "AC1", fp=C0603, rating="50V X7R 0603")
-C("C23", "10nF", "COIL_A", "AC1", rating="50V X7R 0402")
-C("C4", "3.3nF", "AC1", "AC2", fp=C0603, rating="50V C0G 0603", note="parallel (detection) resonance ~1 MHz")
-C("C5", "10nF", "AC1", "BOOT1", rating="50V X7R 0402")
-C("C6", "10nF", "AC2", "BOOT2", rating="50V X7R 0402")
-C("C7", "470nF", "AC1", "CLAMP1", fp=C0603, rating="25V X7R 0603")
-C("C8", "470nF", "AC2", "CLAMP2", fp=C0603, rating="25V X7R 0603")
-C("C9", "22nF", "AC1", "COMM1", rating="50V X7R 0402")
-C("C10", "22nF", "AC2", "COMM2", rating="50V X7R 0402")
-C("C11", "10uF", "RECT", GND, fp=C0805, rating="25V X5R 0805")
-C("C21", "10uF", "RECT", GND, fp=C0805, rating="25V X5R 0805")
-C("C12", "100nF", "RECT", GND, rating="50V X7R 0402")
-R("R1", "1.37k", "ILIM", "FOD", note="R_ILIM = R1 + R2 = 1.566k -> I_BULK = 314 / 1566 = 200 mA (0.5C for 400 mAh)")
-R("R2", "196", "FOD", GND, note="R_FOD, as brim")
-R("R3", "10k", "TERM", GND, note="termination ~42 % of I_BULK, as brim")
-P("TH1", R0402, "10k NTC B3380", {"1": "NTC", "2": GND}, lcsc="C77131", rating="",
-  note="Murata NCP15XH103F03RC: board temperature for the charger's TS input")
-C("C13", "1uF", "VCHG", GND, rating="10V X5R 0402")
-C("C22", "100nF", "VCHG", GND, rating="16V X7R 0402")
-# charge current monitor: everything the charger delivers passes R19
-P("R19", "Resistor_SMD:R_0603_1608Metric", "100m", {"1": "VCHG", "2": "VBAT"}, lcsc="C326946", rating="1% 0603",
-  note="current sense: 200 mA = 20 mV, 4 mW")
-P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AIDGSR",
-  {"1": GND, "2": GND, "3": None, "4": "SDA", "5": "SCL", "6": "+3V3", "7": GND, "8": "VCHG", "9": "VCHG", "10": "VBAT"},
-  lcsc="C49851", note="I2C address 0x40. IN+ is on the battery side, so charging reads negative: the firmware flips the sign. "
-  "0.025 mA per step, offset 0.1 mA at most; 0.5 uA when switched off")
-C("C26", "100nF", "+3V3", GND, rating="16V X7R 0402")
-P("J1", WIRE2_BIG, "Battery 503030", {"1": "VBAT", "2": GND}, placed=False,
-  note="Solder a polarised 3 A plug pigtail here, never the battery itself: red to 1 (VBAT), black to 2. 1S LiPo 430 mAh with protection PCM that trips at 3 A or more (docs/battery.md)")
-R("R4", "1M", "VBAT", "VBAT_SENSE")
-R("R5", "1M", "VBAT_SENSE", GND)
-C("C24", "100nF", "VBAT_SENSE", GND, rating="16V X7R 0402")
+# ---------------------------------------------------------------- 5 V input: the USB tail, soldered to the board
+# USB tail -> J1 -> F1 -> +5V -> U3 (3.3 V) and U5 (servo switch). No battery, no charger, no connector on the board.
+P("J1", WIRE2_BIG, "USB tail power", {"1": "VBUS", "2": GND}, placed=False,
+  note="4-wire USB-C socket (female) pigtail, 2 A or more, with the two 5.1k CC resistors built in: red to 1 (5V), black to 2 (GND)")
+P("J3", WIRE2, "USB tail data", {"1": "USB_DN", "2": "USB_DP"}, placed=False,
+  note="the same pigtail: white to 1 (D-), green to 2 (D+). For flashing and the log; a power bank ignores them")
+P("F1", "Fuse:Fuse_1206_3216Metric", "nSMD200-12V", {"1": "VBUS", "2": "+5V"}, lcsc="C22436017",
+  note="resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or a reversed tail (through D4) cannot burn")
+P("D4", "Diode_SMD:D_SOD-123F", "SMF5.0A", {"1": "+5V", "2": GND}, lcsc="C151296",
+  note="surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more")
+C("C16", "100nF", "+5V", GND, rating="50V X7R 0402")
+R("R4", "100k", "+5V", "V5_SENSE", note="+5V x 56/156: 5.5 V reads 1.97 V. Shows a weak supply or cable")
+R("R5", "56k", "V5_SENSE", GND)
+C("C24", "100nF", "V5_SENSE", GND, rating="16V X7R 0402")
 
 # ---------------------------------------------------------------- 3.3 V
-P("U3", "Package_TO_SOT_SMD:TSOT-23-5", "RT9080-33GJ5", {"1": "VBAT", "3": "VBAT", "2": GND, "5": "+3V3", "4": None},
-  lcsc="C841192", note="600 mA LDO, 2 uA Iq (as brim)")
-C("C14", "1uF", "VBAT", GND, rating="10V X5R 0402")
-C("C15", "1uF", "+3V3", GND, rating="10V X5R 0402")
+P("U3", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", "TLV76733DRVR",
+  {"1": "+3V3", "2": "+3V3", "3": GND, "4": "+5V", "5": GND, "6": "+5V", "7": GND},
+  lcsc="C2848334", note="1 A LDO, input up to 16 V (18 V absolute), so it outlives D4's clamp voltage. SNS (2) to OUT")
+C("C14", "10uF", "+5V", GND, fp=C0805, rating="25V X5R 0805", note="also the input capacitor of the servo switch. 10 uF is USB's plug-in limit")
+C("C15", "10uF", "+3V3", GND, fp=C0603, rating="10V X5R 0603")
 
 # ---------------------------------------------------------------- squeeze sensor
 P("U4", "Squeeze:Bosch_LGA-10_2x2mm_BMP581", "BMP581",
@@ -135,33 +105,20 @@ C("C25", "100nF", "+3V3", GND, rating="16V X7R 0402")
 R("R6", "4.7k", "+3V3", "SDA")
 R("R7", "4.7k", "+3V3", "SCL")
 
-# ---------------------------------------------------------------- servo supply: 5 V boost, true shutdown
-P("U5", "Package_TO_SOT_SMD:SOT-563", "TPS61023DRLR",
-  {"1": "FB", "2": "SERVO_EN", "3": "VBAT", "4": GND, "5": "SW", "6": "+5V"},
-  lcsc="C919459", note="EN low: output fully disconnected (0.1 uA), so no load switch is needed")
-P("L2", "Inductor_SMD:L_Changjiang_FNR4030S", "1uH", {"1": "VBAT", "2": "SW"}, lcsc="C167865", rating="4030 shielded",
-  note="cjiang FNR4030S1R0MT, 4 x 4 x 3 mm, 4.7 A")
-C("C16", "10uF", "VBAT", GND, fp=C0603, rating="10V X5R 0603")
-C("C17", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
-C("C18", "22uF", "+5V", GND, fp=C0805, rating="10V X5R 0805")
-R("R8", "732k", "+5V", "FB", note="VOUT = 0.595 V x (1 + 732k/100k) = 4.95 V (TPS61023 datasheet eq. 4)")
-R("R9", "100k", "FB", GND)
-R("R10", "2.2k", "SERVO_EN", GND, note="servo supply off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
-  "after reset, so EN sits at 0.15 V (TPS61023 off below 0.35 V)")
+# ---------------------------------------------------------------- servo supply: switched 5 V
+P("U5", "Package_TO_SOT_SMD:SOT-23-6", "TPS22810DBVR",
+  {"1": "+5V", "2": GND, "3": "SERVO_EN", "4": "SW_CT", "5": "VSERVO", "6": "VSERVO"},
+  lcsc="C205990", note="2 A load switch, 79 mohm, 20 V, thermal shutdown. Off: servo disconnected and its capacitors emptied (QOD)")
+C("C19", "10nF", "SW_CT", GND, rating="50V X7R 0402", note="turn-on ramp 46.62 / 10000 = 4.7 V/ms: filling C17 + C18 takes 0.2 A for 1 ms")
+C("C17", "22uF", "VSERVO", GND, fp=C0805, rating="10V X5R 0805")
+C("C18", "22uF", "VSERVO", GND, fp=C0805, rating="10V X5R 0805")
+R("R10", "2.2k", "SERVO_EN", GND, note="servo off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
+  "after reset, so EN sits at 0.15 V (on above 1.13 V)")
 R("R11", "100", "SERVO_PWM", "SERVO_SIG")
-P("J2", WIRE3, "Servo MG90S", {"1": "+5V", "2": GND, "3": "SERVO_SIG"}, placed=False,
+P("J2", WIRE3, "Servo MG90S", {"1": "VSERVO", "2": GND, "3": "SERVO_SIG"}, placed=False,
   note="metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3")
 
-# ---------------------------------------------------------------- USB-C (flashing; also tells the firmware to stay awake)
-P("J3", "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", "TYPE-C-31-M-12",
-  {"A1": GND, "B1": GND, "A12": GND, "B12": GND, "S1": GND, "A4": "VBUS", "B4": "VBUS", "A9": "VBUS", "B9": "VBUS",
-   "A5": "CC1", "B5": "CC2", "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN", "A8": None, "B8": None},
-  lcsc="C165948", note="data only: VBUS powers nothing, it is only sensed. Battery must be fitted to flash")
-R("R12", "5.1k", "CC1", GND)
-R("R13", "5.1k", "CC2", GND)
-R("R14", "56k", "VBUS", "VBUS_SENSE", note="5 V -> 3.2 V: a clean logic high (ESP32-C3 VIH = 0.75 x 3.3 = 2.48 V), < 3.6 V at 5.25 V")
-R("R15", "100k", "VBUS_SENSE", GND)
-
+# ---------------------------------------------------------------- USB data protection
 for _ref, _net in (("D2", "USB_DP"), ("D3", "USB_DN")):
     P(_ref, "Diode_SMD:D_SOD-882", "TPD1E10B06DPYR (UMW)", {"1": _net, "2": GND}, lcsc="C2987697",
       note="static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock)")
@@ -170,15 +127,16 @@ for _ref, _net in (("D2", "USB_DP"), ("D3", "USB_DN")):
 R("R16", "220", "LED_R", "LED_RK")
 R("R17", "100", "LED_G", "LED_GK")
 R("R18", "100", "LED_B", "LED_BK")
-P("J4", WIRE4, "LED wires", {"1": "VBAT", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK"}, placed=False,
-  note="4 thin wires up the chassis post to J5 on the LED tab. Anode on VBAT: blue and green need ~3 V")
+P("D5", "Package_TO_SOT_SMD:SOT-23", "BAV99", {"1": "+5V", "3": None, "2": "LED_A"}, lcsc="C2500",
+  note="two diodes in series: 5 V - 1.4 V = 3.6 V for the LED. An LED that is off must not lift its GPIO above 3.6 V")
+P("J4", WIRE4, "LED wires", {"1": "LED_A", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK"}, placed=False,
+  note="4 thin wires up the chassis post to J5 on the LED tab. Common anode")
 P("D1", "Squeeze:LED_RGB_1615_XINGLIGHT", "XL-1615RGBC-RF",
   {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B"}, lcsc="C965840", note="common anode, on the break-off tab")
 P("J5", WIRE4, "LED tab wires", {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B"}, placed=False)
 
 # ---------------------------------------------------------------- test pads
-for ref, net in (("TP1", "BOOT"), ("TP2", "TXD"), ("TP3", GND), ("TP5", "+3V3"), ("TP6", "+5V"),
-                 ("TP7", "RECT")):
+for ref, net in (("TP1", "BOOT"), ("TP2", "TXD"), ("TP3", GND), ("TP5", "+3V3"), ("TP6", "+5V")):
     P(ref, TP, net, {"1": net}, placed=False)
 
 

@@ -5,7 +5,7 @@
  * Lockstep scheduler: each unit runs in its own thread, but only one runs at a time, and only between
  * blocking calls (vTaskDelay, queue waits, deep sleep), so the simulation is deterministic for a seed.
  * Models (all documented in sim/README.md): BMP581 registers, servo + oval cam + plates, hand and air,
- * ESP-NOW radio, battery current, and the people holding the units.
+ * ESP-NOW radio, supply current, and the people holding the units.
  */
 #include <math.h>
 #include <pthread.h>
@@ -23,15 +23,13 @@ void uB_sim_unit_run(const world_api_t *w, int unit);
 #define NU 2
 #define TICK_US 5000            /* physics / people step */
 #define P0 101325.0
-#define BATT_R 0.25            /* ohm: 400 mAh cell ~0.15, protection board and wires ~0.1 */
+#define CABLE_R 0.25           /* ohm: 1 m USB cable, the tail, its connectors, fuse and the source itself */
 #define SERVO_STALL_N 26.0
 
 /* ---------------- pins (firmware/main/board.h) ---------------- */
-#define PIN_VBUS 1
 #define PIN_LED_R 3
 #define PIN_LED_G 4
 #define PIN_LED_B 5
-#define PIN_CHG 8
 #define PIN_PWM 10
 #define PIN_SERVO_EN 20
 
@@ -41,8 +39,8 @@ enum { AG_NONE, AG_PARENT, AG_CHILD };
 
 typedef struct {
     /* config */
-    double start_s, vbat_soc, held_from, held_to;
-    int usb, charging, sensor, agent;
+    double start_s, held_from, held_to;
+    int host, sensor, agent;
     double agent_force, agent_start, grip_n, tremor_n, tremor_state;
     int agent_rounds;
     squeeze_t sq[256];
@@ -59,7 +57,7 @@ typedef struct {
     int nrx;
     uint8_t osr, odr;
     int64_t conv_end;       /* forced: conversion done; normal: next sample */
-    double last_p, i_ma, v_adc, usb_at, leak_tau, leak;
+    double last_p, i_ma, v_adc, leak_tau, leak;
     int overload;
     /* physics */
     double angle, t_air, felt_n, sq_force;
@@ -67,11 +65,10 @@ typedef struct {
     int64_t felt_change;
     double felt_peak;
     /* power */
-    double mah, soc;
+    double mah;             /* drawn from the 5 V source */
+    double volts, ohm;      /* the source's open-circuit voltage; source + cable + fuse resistance */
     double uptime_s;
-    double cell_ohm;        /* 0: the supply never collapses */
     int brownout; int64_t tx_at;
-    double charge_ma, ina_ma, ina_v; int ina_on, no_ina; int64_t ina_t0;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
     /* people */
@@ -105,17 +102,7 @@ static void event(int u, const char *kind, const char *fmt, ...)
     fprintf(ev, "%.3f,%s,%s,%s\n", now / 1e6, u >= 0 ? NAME[u] : "-", kind, buf);
 }
 
-/* ---------------- battery ---------------- */
-static double soc_to_v(double s)
-{
-    static const double pts[][2] = { { 0, 3.30 }, { 0.05, 3.45 }, { 0.10, 3.55 }, { 0.30, 3.70 }, { 0.60, 3.85 },
-                                     { 0.90, 4.05 }, { 1.0, 4.15 } };
-    for (int i = 1; i < 7; i++)
-        if (s <= pts[i][0])
-            return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (s - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
-    return 4.15;
-}
-
+/* ---------------- supply ---------------- */
 static double lift_mm(double deg)
 {
     double t = fmin(fmax(deg - 45.0, 0), 90) * M_PI / 180;
@@ -124,22 +111,18 @@ static double lift_mm(double deg)
 
 static double current_ma(unit_t *u, double ang_speed)
 {
-    double ina = u->ina_on ? 0.33 : 0.0005;
-    if (u->asleep)
-        return 0.012 + ina;
+    /* everything is linear from 5 V: the 3.3 V current is drawn from the 5 V source one to one */
     if (u->lightsleep)
-        return 0.13 + ina;                                     /* ESP32-C3 light sleep, RF off */                                    /* ESP32 5 uA + LDO 2 + divider 2 + charger/BMP ~3 */
-    double v = soc_to_v(u->soc);
-    double i = 20.0 + ina;                                     /* CPU */
+        return 0.13 + 0.10;                              /* ESP32-C3 light sleep, RF off + LDO 0.06, divider 0.03, switch and sensor 0.01 */
+    double i = 20.0 + 0.1;                               /* CPU */
     if (u->radio_on) i += 65.0;                          /* ESP-NOW receive, PS off */
     if (u->odr & 3) i += 0.26;                           /* BMP581 converting (peak current) */
     i += 6.0 * u->led[0] + 5.0 * u->led[1] + 5.0 * u->led[2];
     if (u->servo_en) {
-        double p5 = 8.0;                                 /* mA at 5 V: idle with pulses */
-        if (u->overload) p5 += 500.0;                    /* stalled against a strong hand */
-        else if (fabs(ang_speed) > 5) p5 += 180.0;       /* moving */
-        if (u->held_from <= now / 1e6 && now / 1e6 < u->held_to) p5 += 40.0 * lift_mm(u->angle);   /* pushing a hand */
-        i += p5 * 5.0 / (v * 0.88);                      /* through the boost */
+        i += 8.0;                                        /* idle with pulses */
+        if (u->overload) i += 500.0;                     /* stalled against a strong hand */
+        else if (fabs(ang_speed) > 5) i += 180.0;        /* moving */
+        if (u->held_from <= now / 1e6 && now / 1e6 < u->held_to) i += 40.0 * lift_mm(u->angle);   /* pushing a hand */
     }
     return i;
 }
@@ -147,13 +130,8 @@ static double current_ma(unit_t *u, double ang_speed)
 static void account(unit_t *u, double ang_speed)
 {
     double dt_h = (now - u->last_power_t) / 3.6e9;
-    if (dt_h > 0) {
-        double i = current_ma(u, ang_speed);
-        u->mah += i * dt_h;
-        if (!u->charging)      /* USB powers nothing on this board: the battery drains */
-            u->soc -= i * dt_h / 400.0;
-        if (u->soc < 0) u->soc = 0;
-    }
+    if (dt_h > 0)
+        u->mah += current_ma(u, ang_speed) * dt_h;
     u->last_power_t = now;
 }
 
@@ -237,7 +215,7 @@ static void people(int k)
     }
 }
 
-/* "A at 12.5 sensor 0": a chip that drops off the bus, a pad or a cable that comes and goes, a battery level */
+/* "A at 12.5 sensor 0": a chip that drops off the bus, a computer that comes and goes, a supply that drops */
 static struct { double t, v; int k; char what[16]; } chg[256];
 static int nchg;
 static double junk_until = 1e9;
@@ -254,10 +232,8 @@ static void changes(void)
         int v = (int)chg[i].v;
         account(u, 0);
         if (!strcmp(chg[i].what, "sensor")) { u->sensor = v; if (v) { u->osr = 0; u->odr = 0x70; u->last_p = 0; } }   /* back after a power glitch: reset */
-        else if (!strcmp(chg[i].what, "no_ina")) u->no_ina = v;
-        else if (!strcmp(chg[i].what, "charging")) u->charging = v;
-        else if (!strcmp(chg[i].what, "usb")) { u->usb = v; u->usb_at = 0; }
-        else if (!strcmp(chg[i].what, "battery")) u->soc = chg[i].v;
+        else if (!strcmp(chg[i].what, "host")) u->host = v;
+        else if (!strcmp(chg[i].what, "supply")) u->volts = chg[i].v;
         else if (!strcmp(chg[i].what, "grip")) u->grip_n = chg[i].v;   /* holds it tighter or looser */
         else { fprintf(stderr, "unknown change %s\n", chg[i].what); exit(1); }
         event(chg[i].k, "change", "%s %d", chg[i].what, v);
@@ -292,12 +268,11 @@ static void changes(void)
 static void supply(int k, double err)
 {
     unit_t *u = &U[k];
-    if (u->cell_ohm <= 0 || u->asleep || u->lightsleep) return;
-    double i33 = now - u->tx_at < TICK_US && u->tx_at ? 0.35 : 0.09, voc = soc_to_v(u->soc), v = voc;
-    double p = u->servo_en ? 5 * 0.9 * fmin(1, fabs(err) / 12) / 0.88 : 0;
-    for (int i = 0; i < 100; i++)
-        v += 0.2 * (fmax(voc - u->cell_ohm * (fmin(p / fmax(v, 0.5), 3.8) + i33), 0.3) - v);
-    if (v - 0.52 * i33 < 2.51) {
+    if (u->lightsleep) return;
+    double i33 = now - u->tx_at < TICK_US && u->tx_at ? 0.35 : 0.09;
+    double v = u->volts - u->ohm * ((u->servo_en ? 0.9 * fmin(1, fabs(err) / 12) : 0) + i33);
+    u->v_adc = v;                                        /* seen through 36k x 100 nF (4 ms) */
+    if (v - (0.3 + 1.1 * i33) < 2.51) {                   /* TLV767 dropout: 1.4 V at 1 A at most, less at less; ESP32 brownout level */
         event(k, "brownout", "%.2f", v);
         u->brownout = 1; u->servo_en = 0; u->pulse_us = 0; u->led[0] = u->led[1] = u->led[2] = 0;
     }
@@ -350,12 +325,8 @@ static void physics_step(void)
         }
         if (u->felt_on) u->felt_peak = fmax(u->felt_peak, u->felt_n);
         if (u->leak_tau > 0) u->leak += (gauge(u) - u->leak) * dt / u->leak_tau;
-        if (u->usb_at > 0 && now / 1e6 >= u->usb_at) u->usb = 1;
         supply(k, target - prev);
         u->i_ma = current_ma(u, (u->angle - prev) / dt);
-        /* cell + protection board + wires sag under load; the ADC sees it through 500k x 100 nF (50 ms) */
-        double v = soc_to_v(u->soc) - (u->charging ? 0 : BATT_R * u->i_ma / 1000);
-        u->v_adc += (v - u->v_adc) * (u->v_adc == 0 ? 1 : dt / 0.05);
         account(u, (u->angle - prev) / dt);
         people(k);
         /* LED as seen: colour name + brightness bucket, logged on change */
@@ -412,7 +383,7 @@ static void w_log(int k, char level, const char *tag, const char *msg)
         event(k, "log", "%c %s: %s", level, tag, msg);
 }
 
-static bool w_i2c_present(int k, uint8_t addr) { return addr == 0x40 ? !U[k].no_ina : U[k].sensor && addr == 0x46; }
+static bool w_i2c_present(int k, uint8_t addr) { return U[k].sensor && addr == 0x46; }
 
 /* conversion time, us (datasheet table: pressure + temperature, typ) */
 static int64_t conv_us(uint8_t osr)
@@ -430,31 +401,6 @@ static void bmp_run(unit_t *u)
     if (u->osr & 0x40) u->last_p = pressure(u);
     if (mode == 2) u->odr &= ~3;                         /* forced -> standby */
     else u->conv_end += ((now - u->conv_end) / 10000 + 1) * 10000;
-}
-
-/* INA226: powers up running; results stay in the registers when it is switched off */
-static void ina_run(unit_t *u)
-{
-    if (u->ina_on && now - u->ina_t0 > 282000) {
-        u->ina_ma = u->charging ? u->charge_ma : 0;
-        u->ina_v = soc_to_v(u->soc) + (u->charging ? 0.02 : 0);
-    }
-}
-static void w_ina_write(int k, uint8_t reg, uint16_t val)
-{
-    unit_t *u = &U[k];
-    account(u, 0);
-    ina_run(u);
-    if (reg == 0) {
-        if (val & 7) u->ina_t0 = now;
-        u->ina_on = val & 7;
-    }
-}
-static uint16_t w_ina_read(int k, uint8_t reg)
-{
-    unit_t *u = &U[k];
-    ina_run(u);
-    return reg == 0xFE ? 0x5449 : reg == 1 ? (uint16_t)(int16_t)lround(-u->ina_ma * 40) : reg == 2 ? (uint16_t)lround(u->ina_v / 0.00125) : 0;
 }
 
 static void w_i2c_write(int k, uint8_t reg, uint8_t val)
@@ -495,12 +441,7 @@ static void w_gpio_set(int k, int pin, int level)
     }
 }
 
-static int w_gpio_get(int k, int pin)
-{
-    if (pin == PIN_CHG) return U[k].charging ? 0 : 1;
-    if (pin == PIN_VBUS) return U[k].usb ? 1 : 0;
-    return 0;
-}
+static int w_usb_host(int k) { return U[k].host; }
 
 static void w_pwm(int k, int gpio, double frac, double freq)
 {
@@ -511,7 +452,7 @@ static void w_pwm(int k, int gpio, double frac, double freq)
     else if (gpio == PIN_LED_B) u->led[2] = 1 - frac;
 }
 
-static int w_adc_mv(int k, int ch) { return ch == 0 ? (int)(U[k].v_adc * 1000 / 2) : 0; }
+static int w_adc_mv(int k, int ch) { return ch == 0 ? (int)(U[k].v_adc * 1000 * 56 / 156) : 0; }
 
 static void w_radio_on(int k, bool on, int ch) { U[k].radio_on = on; U[k].channel = ch; }
 
@@ -566,8 +507,8 @@ static void w_light_sleep(int k, bool on)
 static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_uptime,
-                                 w_gpio_set, w_gpio_get, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_browned_out, w_uptime,
+                                 w_gpio_set, w_usb_host, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
 static void *thread_main(void *arg)
@@ -592,7 +533,7 @@ static void parse(const char *path)
     if (!f) { perror(path); exit(1); }
     char line[512];
     for (int k = 0; k < NU; k++) {
-        U[k].sensor = 1; U[k].ina_on = 1; U[k].charge_ma = 200; U[k].vbat_soc = 0.8; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
+        U[k].sensor = 1; U[k].volts = 5.0; U[k].ohm = CABLE_R; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
         U[k].agent_force = 15; U[k].agent_rounds = 3; U[k].channel = 1;
     }
     while (fgets(line, sizeof line, f)) {
@@ -616,17 +557,13 @@ static void parse(const char *path)
             else if (sscanf(p, " at %lf %15s %lf", &x, b, &y) == 3 && nchg < 256) {   /* a fault or a change at a given time */
                 chg[nchg].t = x; chg[nchg].k = k; chg[nchg].v = y; strcpy(chg[nchg++].what, b);
             }
-            else if (sscanf(p, " cell_ohm %lf", &x) == 1) u->cell_ohm = x;
+            else if (sscanf(p, " cable_ohm %lf", &x) == 1) u->ohm = x;
             else if (sscanf(p, " uptime_days %lf", &x) == 1) u->uptime_s = x * 86400;
             else if (sscanf(p, " held %lf %lf", &x, &y) == 2) { u->held_from = x; u->held_to = y; }
-            else if (sscanf(p, " usb %d", &u->usb) == 1) {}
-            else if (sscanf(p, " charge_ma %lf", &u->charge_ma) == 1) {}
-            else if (sscanf(p, " no_ina %d", &u->no_ina) == 1) {}
-            else if (sscanf(p, " usb_at %lf", &x) == 1) u->usb_at = x;
+            else if (sscanf(p, " host %d", &u->host) == 1) {}
+            else if (sscanf(p, " supply %lf", &x) == 1) u->volts = x;
             else if (sscanf(p, " leak %lf", &x) == 1) u->leak_tau = x;
-            else if (sscanf(p, " charging %d", &u->charging) == 1) {}
             else if (sscanf(p, " sensor %d", &u->sensor) == 1) {}
-            else if (sscanf(p, " battery %lf", &x) == 1) u->vbat_soc = x;
             else if (sscanf(p, " grip %lf", &x) == 1) u->grip_n = x;
             else if (sscanf(p, " tremor %lf", &x) == 1) u->tremor_n = x;
             else if (sscanf(p, " squeeze %lf %lf %lf", &x, &y, &z) == 3) add_squeeze(u, x, y, z);
@@ -635,7 +572,6 @@ static void parse(const char *path)
         }
     }
     fclose(f);
-    for (int k = 0; k < NU; k++) U[k].soc = U[k].vbat_soc;
 }
 
 int main(int argc, char **argv)
@@ -679,9 +615,9 @@ int main(int argc, char **argv)
     }
     for (int k = 0; k < NU; k++) {
         account(&U[k], 0);
-        printf("unit %s: %.2f mAh used (%.2f mA average), battery %.0f%% -> %.0f%%, %d sleeps\n", NAME[k],
-               U[k].mah, U[k].mah / (T_end / 3600.0), U[k].vbat_soc * 100, U[k].soc * 100, U[k].sleeps);
-        fprintf(ev, "%.3f,%s,summary,%.4f,%.4f,%.4f\n", T_end, NAME[k], U[k].mah, U[k].vbat_soc, U[k].soc);
+        printf("unit %s: %.2f mAh used from the 5 V source (%.2f mA average), %d sleeps\n", NAME[k],
+               U[k].mah, U[k].mah / (T_end / 3600.0), U[k].sleeps);
+        fprintf(ev, "%.3f,%s,summary,%.4f\n", T_end, NAME[k], U[k].mah);
     }
     fflush(ev); fflush(lg); fflush(stdout);
     _exit(0);

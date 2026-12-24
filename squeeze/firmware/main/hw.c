@@ -5,6 +5,7 @@
 #include "board.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
+#include "driver/usb_serial_jtag.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -144,39 +145,35 @@ static adc_cali_handle_t s_cali;
 
 void power_init(void)
 {
-    gpio_config_t in = { .pin_bit_mask = 1ULL << PIN_CHG_N | 1ULL << PIN_VBUS_SENSE, .mode = GPIO_MODE_INPUT };
-    gpio_config(&in); /* external pull-up on CHG_N, divider on VBUS_SENSE */
-
     adc_oneshot_unit_init_cfg_t u = { .unit_id = ADC_UNIT_1 };
     if (adc_oneshot_new_unit(&u, &s_adc) != ESP_OK)
         return;
     adc_oneshot_chan_cfg_t ch = { .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
-    adc_oneshot_config_channel(s_adc, ADC_CH_VBAT, &ch);
-    adc_cali_curve_fitting_config_t cc = { .unit_id = ADC_UNIT_1, .chan = ADC_CH_VBAT,
+    adc_oneshot_config_channel(s_adc, ADC_CH_5V, &ch);
+    adc_cali_curve_fitting_config_t cc = { .unit_id = ADC_UNIT_1, .chan = ADC_CH_5V,
                                            .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_DEFAULT };
     if (adc_cali_create_scheme_curve_fitting(&cc, &s_cali) != ESP_OK) {
-        ESP_LOGW(TAG, "no ADC calibration; battery voltage is approximate");
+        ESP_LOGW(TAG, "no ADC calibration; supply voltage is approximate");
         s_cali = NULL;
     }
 }
 
-int power_vbat_mv(void)
+int power_5v_mv(void)
 {
     if (!s_adc)
         return 0;
     int sum = 0;
     for (int i = 0; i < 8; i++) {
         int raw = 0, mv = 0;
-        adc_oneshot_read(s_adc, ADC_CH_VBAT, &raw);
+        adc_oneshot_read(s_adc, ADC_CH_5V, &raw);
         if (s_cali)
             adc_cali_raw_to_voltage(s_cali, raw, &mv);
         else
             mv = raw * 2500 / 4095;
         sum += mv;
     }
-    return sum / 8 * 2; /* 1M/1M divider */
+    return sum / 8 * V5_DIV_NUM / V5_DIV_DEN;
 }
 
-bool power_charging(void) { return gpio_get_level(PIN_CHG_N) == 0; }
-
-bool power_usb(void) { return gpio_get_level(PIN_VBUS_SENSE) == 1; }
+/* A computer sends a frame mark every millisecond; a charger or a power bank does not. */
+bool power_computer(void) { return usb_serial_jtag_is_connected(); }

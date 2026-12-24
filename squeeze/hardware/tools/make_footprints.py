@@ -7,7 +7,7 @@ Pad geometry is taken from Espressif's official KiCad library (github.com/espres
 footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod, which is KiCad 10 format and does not load in 7).
 The numbers below are copied from that file; the module body is 13.2 x 12.5 mm.
 
-Wire_1xN_*: through-hole pads for hand-soldered wires (coil, battery, servo, LED).
+Wire_1xN_*: through-hole pads for hand-soldered wires (USB tail, servo, LED).
 
     python3 squeeze/hardware/tools/make_footprints.py
 """
@@ -54,8 +54,8 @@ print("wrote", os.path.relpath(OUT), len(pads), "pads")
 
 
 WIRES = [  # (name, pins, pitch, drill, pad)
-    ("Wire_1x02_P3.6mm_D0.8mm", 2, 3.6, 0.8, 1.6),    # Qi coil leads
-    ("Wire_1x02_P3.0mm_D1.2mm", 2, 3.0, 1.2, 2.4),    # battery (0.6 / 1.6 was too small on brim)
+    ("Wire_1x02_P3.6mm_D0.8mm", 2, 3.6, 0.8, 1.6),    # USB tail, data pair
+    ("Wire_1x02_P3.0mm_D1.2mm", 2, 3.0, 1.2, 2.4),    # USB tail, 5 V and GND
     ("Wire_1x03_P2.2mm_D0.9mm", 3, 2.2, 0.9, 1.5),    # servo
     ("Wire_1x04_P1.6mm_D0.6mm", 4, 1.6, 0.6, 1.2),    # LED tab
 ]

@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Widen the power tracks after routing, wherever the copper around them allows.
 
-Freerouting routes everything at the default width. The servo boost draws ~1 A peaks from VBAT and its
-switch node carries ~2 A; the Qi AC nets carry ~0.5 A. Each track of those nets is tried at
-0.5 / 0.4 / 0.3 mm and keeps the widest that stays 0.15 mm from other-net copper and 0.3 mm from
+The servo and the ESP32 together draw up to ~1.5 A from the 5 V input. Each track of the power nets is tried at
+the widths in POWER and keeps the widest that stays 0.15 mm from other-net copper and 0.3 mm from
 the board edge. Pads are not changed.
 
     python3 squeeze/hardware/tools/widen.py      (after route.py)
@@ -13,26 +12,17 @@ import sys
 
 import pcbnew
 
+sys.path.insert(0, os.path.dirname(__file__))
+import gen_pcb as G  # noqa: E402
+
 HW = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 PCB = os.path.join(HW, "kicad", "squeeze.kicad_pcb")
-POWER = {"SW": (0.5, 0.4, 0.3), "VBAT": (0.5, 0.4, 0.3), "+5V": (0.5, 0.4, 0.3), "RECT": (0.4, 0.3),
-         "AC1": (0.4, 0.3), "AC2": (0.4, 0.3), "COIL_A": (0.4, 0.3), "+3V3": (0.3,), "GND": (0.4, 0.3)}
+POWER = {"VBUS": (1.0, 0.8, 0.5), "+5V": (0.8, 0.5, 0.4), "VSERVO": (0.8, 0.5, 0.4), "+3V3": (0.5, 0.4, 0.3), "GND": (0.4, 0.3)}
 CLR, EDGE = 0.15, 0.3
 
 
 def mm(v):
     return int(round(v * 1e6))
-
-
-def shell_legs(b):
-    """A GND track along one relief spoke of the two long USB shell legs: the pour does reach them, but KiCad does not see it."""
-    gnd = b.FindNet("GND")
-    for p in b.FindFootprintByReference("J3").Pads():
-        if p.GetNumber() == "S1" and p.GetSize().y > mm(2):
-            c, e = p.GetPosition(), pcbnew.VECTOR2I(p.GetPosition().x, p.GetPosition().y + mm(1.6))
-            if not any(t.GetStart() == c and t.GetEnd() == e for t in b.GetTracks()):
-                t = pcbnew.PCB_TRACK(b)
-                t.SetStart(c); t.SetEnd(e); t.SetWidth(mm(0.3)); t.SetLayer(pcbnew.F_Cu); t.SetNet(gnd); b.Add(t)
 
 
 def main():
@@ -77,7 +67,10 @@ def main():
                 t.SetWidth(mm(w))
                 stats.setdefault(n, []).append(w)
                 break
-    shell_legs(b)
+    have = {z.GetNetname() for z in b.Zones() if not z.GetIsRuleArea()}
+    for n, pts in G.POURS:
+        if n not in have:
+            G.zone(b, b.FindNet(n), pcbnew.F_Cu, pts, prio=1)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(PCB)
     for n, ws in sorted(stats.items()):

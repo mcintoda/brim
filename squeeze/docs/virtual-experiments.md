@@ -11,6 +11,9 @@ python3 experiments.py --tag before --sim sim_before    # the firmware as it was
 python3 ../../hardware/tools/erc.py                     # static electrical checks
 ```
 
+**Rev B (2026-12-24):** the board now runs from USB ([power.md](power.md)). Sections 1 to 7 describe rev A, with its battery and Qi charging, and
+are kept as a record. What was run again for rev B is in [section 8](#8-round-5-usb-power).
+
 **Sensor change (2026-12-21):** the experiments below ran with the BMP280, which can no longer be bought. With the BMP581 and its
 new driver all of round 3's scenarios were run again, in live and pattern mode: every squeeze still arrives, and delays
 and battery use are the same to within the runs' own scatter.
@@ -255,3 +258,28 @@ python3 ../../hardware/tools/power_sim.py                    # battery sag, 20 0
   shell with one screw, failed badly in the stress test (factor 0.12 at 100 N, 3 mm of movement). The solid one reaches 2.8 and moves 0.12 mm.
 - **Resin:** the strength figures came from general values for printed resin. With the strength of a tough resin (8001, 48 MPa) the frame
   drops to 1.5 and the cam to 1.8, so only the guards are printed in it, and the frame in the stronger 8228. See "Strength" in design.md.
+
+## 8. Round 5: USB power
+
+Rev B's firmware on a simulated 5 V source and cable. All figures are simulated.
+
+| Run | Result |
+|---|---|
+| **B1** first power-up on a computer | Self-test: 5 V, pressure, LED, servo sweep, two quick pushes. All pass |
+| **B1b** the same through a thin cable (1.2 Ω) | The self-test **fails and names the cable** |
+| **B6** wall adapter (no computer) | No self-test; awake in under 2 s |
+| Game, live, 5 seeds | 9 of 9 squeezes felt each way, every time |
+| Quick squeezes on a dozing unit | 30 of 30 |
+| Weak supply, 4.4 V at rest | Red blink on both units; every squeeze still delivered |
+| Very weak supply, 4.1 V | Plates stay still, light only |
+| Cable up to 1.8 Ω in all | 14 of 14 felt, no restarts |
+| Cable of 2.5 Ω | 2 restarts, then gentler pushes: 13 of 14 felt |
+| Current at 5 V | 2.3 mA dozing, 1.5 mA after 10 min; 9.9 mAh per 5-minute session; about 66 mAh a day |
+| Random abuse (`fuzz.py`) | 30 runs of the final firmware in both modes with memory-error checks: no memory errors, nothing stuck |
+
+`power_sim.py` covers the electrical side: 20 000 random units per cable, results in [power.md](power.md). `erc.py`: 34 checks, all pass.
+
+**Changed because of it:** the self-test no longer needs a USB voltage pin: it looks for a computer on the data wires. The battery rules became
+supply rules (`supply.c`), with the same protection against judging the voltage during a servo push. Charging, deep sleep at an empty battery and the charge monitor are gone.
+
+**Not covered:** a real power bank's switch-off at small loads, real cables and contacts, and the servo's real current. See the bring-up list in design.md.

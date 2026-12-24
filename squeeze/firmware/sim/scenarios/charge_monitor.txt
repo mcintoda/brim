@@ -1,6 +1,0 @@
-# B7 bench: USB and a Qi pad together, the self-test and the console show the charge current
-duration 8
-A start 0
-A usb 1
-A charging 1
-B start 1e6
