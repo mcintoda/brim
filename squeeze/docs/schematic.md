@@ -24,10 +24,10 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | D3 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DN; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D4 | SMF5.0A | C151296 | 1: +5V; 2: GND | surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more |
 | D5 | BAV99 | C2500 | 1: +5V; 2: LED_A; 3: — | two diodes in series: 5 V - 1.4 V = 3.6 V for the LED. An LED that is off must not lift its GPIO above 3.6 V |
-| F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or a reversed tail (through D4) cannot burn |
-| J1 | USB tail power *(hand)* |  | 1: VBUS; 2: GND | 4-wire USB-C socket (female) pigtail, 2 A or more, with the two 5.1k CC resistors built in: red to 1 (5V), black to 2 (GND) |
+| F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or swapped wires (through D4) cannot burn |
+| J1 | USB-C socket, power *(hand)* |  | 1: VBUS; 2: GND | Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 60 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND) |
 | J2 | Servo MG90S *(hand)* |  | 1: VSERVO; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
-| J3 | USB tail data *(hand)* |  | 1: USB_DN; 2: USB_DP | the same pigtail: white to 1 (D-), green to 2 (D+). For flashing and the log; a power bank ignores them |
+| J3 | USB-C socket, data *(hand)* |  | 1: USB_DN; 2: USB_DP | the same socket board, 60 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them |
 | J4 | LED wires *(hand)* |  | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab. Common anode |
 | J5 | LED tab wires *(hand)* |  | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B |  |
 | R4 | 100k 1% 0402 | C25741 | 1: +5V; 2: V5_SENSE | +5V x 56/156: 5.5 V reads 1.97 V. Shows a weak supply or cable |

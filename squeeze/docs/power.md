@@ -1,14 +1,14 @@
 # squeeze: power (USB)
 
-Rev B runs from a USB cable: **no battery, no charger, no coil**. Each unit needs its own 5 V source. What was tried before
+Each unit has a **USB-C socket in its base** and runs from a small power bank: **no battery, no charger, no coil** inside. Each unit needs its own 5 V source. What was tried before
 and why it was dropped is at the end.
 
 ## The chain
 
 ```
- 5 V source ──► USB cable ──► USB-C socket ══ tail, about 15 cm ══► sealed exit in the base ──► board
- (power bank     (up to 2 m)   (pulls apart                                                      │
-  or wall adapter)              if tugged)                          fuse 2 A ─► surge clamp ─► 5 V rail
+ power bank ──► USB cable ──► USB-C socket in the base's foot ══ 4 short wires, sealed slot ══► board
+ (or wall         (short)      (the plug pulls out                                                 │
+  adapter)                      if tugged)                          fuse 2 A ─► surge clamp ─► 5 V rail
                                                                         ├─► 3.3 V regulator ─► radio, sensor
                                                                         ├─► switch, off at rest ─► servo
                                                                         └─► two diodes ─► LED
@@ -18,13 +18,14 @@ and why it was dropped is at the end.
 
 | Part | It must have | Why |
 |---|---|---|
-| **5 V source** | A **USB-A or USB-C port rated 5 V, 2 A or more**. Either a wall adapter with a safety mark for your country (UL or ETL in the US), or a power bank that **stays on at a very small load** ("always on" / "trickle" mode) | A squeeze peaks at about 1.2 A (1.4 A at worst). At rest the unit takes only about 2 mA. **Most power banks switch off below 50–100 mA**: the unit then goes dark after a few seconds or minutes |
-| **USB cable** to USB-C, up to **2 m** | Sold for 3 A or for 15 W and more. USB **data** wires too if you also use it for flashing | A long thin cable loses voltage when the servo starts (table below) |
-| **Tail:** USB-C **female** pigtail, 4 wires, about 15 cm | Bare ends red, black, white, green; rated 2 A or more; **5.1 kΩ resistors on CC1 and CC2 built in** (the listing should say "5.1k" or "works with C to C cables"); **round jacket, 3.0–4.0 mm** thick | Without the resistors a USB-C charger gives no power at all. Two-wire tails give power but can't be used to flash |
+| **Small power bank** | A **USB-A or USB-C port rated 5 V, 2 A or more**, 5000 mAh or so, UL 2056 or IEC 62133 mark. (A wall adapter with a safety mark works too) | A squeeze peaks at about 1.2 A (1.4 A at worst) |
+| **USB cable** to USB-C, **0.3–1 m** | Sold for 3 A or for 15 W and more; plug grip no bigger than 12.35 × 6.5 mm (the USB-C standard's limit). USB **data** wires too if you also use it for flashing | A long thin cable loses voltage when the servo starts (table below) |
+| **Socket board: [Adafruit 4090](https://www.adafruit.com/product/4090)** | 20.3 × 14.0 mm, with VBUS, GND, D+ and D− pads and two 2.5 mm holes. The foot is made for exactly this board | It has the **5.1 kΩ CC resistors** that a USB-C charger or a C-to-C cable needs. Adafruit rates it "up to 1.5 A"; the unit's 1.4 A lasts a moment |
 
-**Power bank example:** the Voltaic V25 has an always-on mode on its USB-A port. That comes from search results, not from the maker's page:
-check it before buying. Or keep the bank awake from the firmware: `SQZ_STAY_AWAKE` never dozes and draws about 90 mA all the time.
-That satisfies many ordinary banks, but it drains a 10 000 mAh bank in roughly 3 days instead of weeks.
+**Banks that switch themselves off.** Most power banks switch off below 50–100 mA, and a dozing unit takes only 2 mA. So the firmware for this
+prototype **never dozes** (`CONFIG_SQZ_STAY_AWAKE=y` in `firmware/sdkconfig.defaults`) and draws about 90 mA. That should keep many ordinary banks on, but
+not all: try yours for ten minutes. A 5000 mAh bank then lasts roughly a day and a half, so **unplug the unit after play**. With a wall adapter or an "always
+on" bank, delete that line: the unit dozes at 2 mA.
 
 A power bank contains the battery that this design no longer has. Buy one with a UL 2056 or IEC 62133 mark, and charge it away from play.
 
@@ -37,7 +38,7 @@ A power bank contains the battery that this design no longer has. Buy one with a
 | Awake | about 90 mA |
 | Servo starting while the radio sends | 1.2 A, 1.4 A at worst |
 | 5 minutes of play | 10 mAh |
-| A day with three sessions | about 66 mAh |
+| A day with three sessions | about 66 mAh if it dozes; about 2200 mAh if it never does and stays plugged in |
 
 The clamp diode may leak up to 0.4 mA more, by its data sheet.
 
@@ -46,7 +47,7 @@ maximum-hold display. Everything the unit draws goes through it.
 
 ## Which cable (`hardware/tools/power_sim.py`)
 
-20 000 random units with the servo starting while the radio sends:
+20 000 random units (with the earlier 15 cm tail; today's wires are shorter) with the servo starting while the radio sends:
 
 | Cable | 5 V at the board, typical / worst 1 % | Restarts |
 |---|---|---|
@@ -61,7 +62,7 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 
 ## What protects it
 
-- **Fuse F1:** resets itself. Holds 2 A, trips at 3.5 A. It protects the wiring behind it; the tail before it relies on the source's own limit.
+- **Fuse F1:** resets itself. Holds 2 A, trips at 3.5 A. It protects the wiring behind it; the socket and wires before it rely on the source's own limit.
   Silicone oil can harm this type of fuse, so keep RTV sealant and mold release off the board.
 - **Surge clamp D4:** plugging in a live cable can ring up to about twice 5 V. The clamp holds it to 9.2 V at most, and every part on
   the 5 V rail is rated for more. If red and black are swapped, the clamp conducts and the fuse trips.
@@ -73,9 +74,9 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 ## The cord
 
 - It carries 5 V, but a cord is still a **strangling and tripping hazard**. Use it with an adult present, keep it short, and don't use it in bed.
-- The tail's socket is meant to pull apart when the cable is tugged. Never tape or lock the two together.
-- Don't use it wet or near water: the socket on the tail is open.
-- If the tail's jacket is cut, or it gets warm: unplug it and replace the tail.
+- The plug is meant to pull out of the socket when the cable is tugged. Never tape or lock it in.
+- Don't use it wet or near water: the socket is open.
+- If the cable is damaged, or the plug or socket gets warm: unplug it.
 
 ## Why not a battery (24 December 2026)
 

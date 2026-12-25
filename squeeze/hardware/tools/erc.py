@@ -56,13 +56,13 @@ check("USB D+/D- straight to GPIO19/18", ("U1", "27") in NETS["USB_DP"] and ("U1
       "USB-Serial/JTAG: flashing needs no buttons")
 check("USB D+/D- each have a static protector to GND", all({r for r, _ in NETS[n]} & {"D2", "D3"} for n in ("USB_DP", "USB_DN"))
       and all((r, "2") in NETS["GND"] for r in ("D2", "D3")), "TPD1E10B06: 12 pF, 5.5 V working voltage")
-check("USB-C CC resistors: in the tail, not on the board", "built in" in BY["J1"]["note"], "a female pigtail needs its two 5.1k built in, or a USB-C source gives no power")
+check("USB-C CC resistors: on the socket board, not on the main board", "5.1k CC resistors on it" in BY["J1"]["note"], "the socket board needs its two 5.1k, or a USB-C source gives no power")
 
 # 3. 5 V input: Vmax 5.5 V steady (USB-C), D4 clamps a plugged-in cable's ringing to 9.2 V
 CLAMP = 9.2
 check("+5V comes only through the fuse", {r for r, _ in NETS["VBUS"]} == {"J1", "F1"} and ("F1", "2") in NETS["+5V"], "J1 -> F1 -> +5V")
 check("surge clamp on +5V, behind the fuse (cathode to +5V)", ("D4", "1") in NETS["+5V"] and ("D4", "2") in NETS["GND"],
-      f"SMF5.0A: works at 5 V, clamps at {CLAMP} V. A reversed tail: D4 conducts, F1 trips")
+      f"SMF5.0A: works at 5 V, clamps at {CLAMP} V. Swapped wires: D4 conducts, F1 trips")
 RATED = {"U3": 18, "U5": 20, "C14": 25, "C16": 50, "F1": 12, "D5": 100}
 check("everything on +5V survives the clamp voltage", all(v > CLAMP for v in RATED.values())
       and {r for r, _ in NETS["+5V"]} == set(RATED) | {"D4", "R4", "TP6"}, ", ".join(f"{k} {v} V" for k, v in RATED.items()))

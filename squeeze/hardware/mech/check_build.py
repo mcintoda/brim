@@ -46,7 +46,7 @@ def solid(w, x, y, z):
     return c.State() == TopAbs_State.TopAbs_IN
 
 
-NAMES = ("base", "chassis", "cable_clamp", "servo_bar", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
+NAMES = ("base", "chassis", "bottom", "servo_bar", "plate_pos", "plate_neg", "cam", "skin", "mold_half_a", "mold_half_b", "mold_core")
 P = {n: load(n) for n in NAMES}
 E = U.electronics()
 E["servo"], E["horn"], E["screws"] = U.servo_body(), U.horn(), U.screws()
@@ -76,11 +76,11 @@ def group_0():
         check(f"screw at x = {x}: pilot deeper than the tip", U.PILOT_TOP > tip + 0.5, f"tip {tip:.2f}, pilot {U.PILOT_TOP}")
         seat = all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7)))
         check(f"screw at x = {x}: O-ring seat all round", seat)
-    (x, y), tip = U.NOSE_SCREW, U.SEAL_SEAT - U.SEAL_H + U.NOSE_SCREW_L
+    (x, y), tip = U.FRONT_SCREW, U.SEAL_SEAT - U.SEAL_H + U.FRONT_SCREW_L
     bite = [z / 10 for z in range(85, 125) if all(solid(P["chassis"], x + dx, y, z / 10) for dx in (-1.2, 1.2)) and not solid(P["chassis"], x, y, z / 10)
             and z / 10 <= tip]
-    check("third screw: thread in the chassis >= 2.7 mm", len(bite) / 10 >= 2.7 and U.NOSE_PILOT > tip + 0.3, f"{len(bite) / 10:.1f} mm")
-    check("third screw: O-ring seat all round", all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7))))
+    check("front screw: thread in the chassis >= 2.7 mm", len(bite) / 10 >= 2.7 and U.FRONT_PILOT > tip + 0.3, f"{len(bite) / 10:.1f} mm")
+    check("front screw: O-ring seat all round", all(solid(P["base"], x + dx, y + dy, U.SEAL_SEAT + 0.1) for dx, dy in ((1.7, 0), (-1.7, 0), (0, 1.7), (0, -1.7))))
     g = min(U.plate(-1, l).val().distance(P["chassis"].intersect(U.box(x, -16.8, 11.9, 5.4, 4.4, 2)).val()) for l in (0.0, 3.0))
     check("front plate passes over the third screw's boss", g > 0.25, f"{g:.2f} mm")
     check("screw heads below the flat bottom", U.SEAL_SEAT - U.SEAL_H - U.SCREW_HEAD_H > 0.2,
@@ -168,43 +168,53 @@ def group_7():
 
 
 def group_8():
-    # USB tail: the jacket is held by the clamp, the wires go on through a sealed slot
-    base, z1 = P["base"], U.Z_PCB + U.PCB_T
-    for d in (3.0, 3.5, 4.0):
-        c = U.cable_clamp(d)
-        hit, low = vol(c, base), c.val().BoundingBox().zmin
-        tip = U.clamp_z(d) + U.HEAD_SEAT + U.CLAMP_SCREW_L
-        roof = U.CLAMP_Z[1]
-        check(f"{d} mm jacket: clamp fits its pocket, above the table", hit < 0.01 and low > 0.2, f"overlap {hit:.2f} mm^3, {low:.2f} mm up")
-        check(f"{d} mm jacket: M2 x 8 bite >= 3.5 mm, not at the end of the pilot", tip - roof >= 3.5 and tip < U.CLAMP_PILOT - 0.2, f"{tip - roof:.1f} mm, {U.CLAMP_PILOT - tip:.2f} mm left")
-        out = cq.Workplane("XZ").center(U.NOSE_X, U.CABLE_ROOF - d / 2).circle(d / 2).extrude(12).translate((0, U.CLAMP_Y[1], 0))
-        check(f"{d} mm jacket goes in through the mouth", vol(out, base) < 0.01, f"overlap {vol(out, base):.2f} mm^3")
-    check("clamp screws go up into solid nose", all(solid(base, U.NOSE_X + sx * U.CLAMP_SCREW_X + dx, U.CLAMP_SCREW_Y, z)
-                                                   for sx in (-1, 1) for dx in (-1.6, 1.6) for z in (6.0, 8.0, 10.5)))
+    # USB-C socket board: trapped between the foot's front wall and the rear stops, held up by the bottom plate
+    base, plate, sock = P["base"], P["bottom"], E["socket"]
+    s, zu = U.SOCK, U.SOCK_Z
+    check("socket board clear of the base and the bottom plate", vol(sock, base) < 0.01 and vol(sock, plate) < 0.01,
+          f"{vol(sock, base):.2f}, {vol(sock, plate):.2f} mm^3")
+    check("socket board goes in from below", max(vol(sock.translate((0, 0, -z)), base) for z in (0.5, 2, 4, 6)) < 0.01)
+    check("bottom plate goes in from below, 0.1 mm or more off the table", max(vol(plate.translate((0, 0, -z)), base) for z in (0, 1, 3)) < 0.01
+          and plate.val().BoundingBox().zmin > U.FOOT_Z + 0.1, f"overlap {vol(plate, base):.2f} mm^3")
+    for what, dy in (("pushed in: the board meets the rear stops", 0.3), ("pulled out: the board meets the front wall", -0.3)):
+        a = vol(sock.translate((0, dy, 0)), base) / (0.3 - U.SOCK_PLAY)
+        check(what, a > 4, f"over {a:.0f} mm^2")
+    hold = [vol(sock.translate((0, 0, dz)), p) / 0.1 for dz, p in ((0.2, base), (-0.1, plate))]
+    check("board held between the pillars and the plate's bosses", min(hold) > 10, f"{hold[0]:.0f} and {hold[1]:.0f} mm^2")
+    zc = zu + s["t"] + s["shell"][2] / 2
+    grip = U.box(0, U.SOCK_Y - 10, zc - 3.25, 12.35, 20, 6.5).edges("|Y").fillet(3.0)
+    check("largest USB-C plug grip reaches the socket's mouth", vol(grip, base) < 0.01 and grip.val().distance(base.val()) > 0.2,
+          f"{grip.val().distance(base.val()):.2f} mm round it, mouth {U.SOCK_Y + U.B:.1f} mm deep")
+    tip = U.PLATE_B[0] + U.HEAD_SEAT + U.FOOT_SCREW_L
+    for x, y in U.FOOT_SCREWS:
+        bite = [z / 10 for z in range(-75, 10) if all(solid(base, x + d, y, z / 10) for d in (-1.2, 1.2)) and not solid(base, x, y, z / 10) and z / 10 <= tip]
+        check(f"bottom screw at ({x}, {y}): M2 x 6 bites >= 3 mm", len(bite) / 10 >= 3.0 and tip < U.FOOT_PILOT - 0.2, f"{len(bite) / 10:.1f} mm")
+        check(f"bottom screw at ({x}, {y}): hole ends in the floor", all(solid(base, x, y, U.FOOT_PILOT + z) for z in (0.1, 0.6, 1.1)))
     # slot: open right through, closed all round over the seal length
-    w, z0, z2 = U.WIRE_SLOT
-    ys = [-23.2 + 0.1 * i for i in range(92)]
-    xs = [U.NOSE_X + k for k in (-3.0, -1.5, 0, 1.5, 3.0)]
-    zm = (z0 + z2) / 2
-    check("wire slot 7 x 2 mm open from the well to the inside", all(not solid(base, x, y, zm) for x in xs for y in ys))
-    ring = [(x, z) for x in xs for z in (z0 - 0.4, z2 + 0.4)] + [(U.NOSE_X + s * (w / 2 + 0.6), zm) for s in (-1, 1)]
-    seal = sum(all(solid(base, x, y, z) for x, z in ring) for y in ys) / 10
+    x0, y0, w, d, z0 = U.WIRE_SLOT
+    zs = [z0 + 0.05 + 0.1 * i for i in range(int((U.BASE_FLOOR - z0) * 10))]
+    xs = [x0 + k for k in (-3.0, -1.5, 0, 1.5, 3.0)]
+    check("wire slot 7 x 2.2 mm open from the foot to the board", all(not solid(base, x, y0, z) for x in xs for z in zs))
+    ring = [(x, y0 + s_ * (d / 2 + 0.5)) for x in xs for s_ in (-1, 1)] + [(x0 + s_ * (w / 2 + 0.5), y0) for s_ in (-1, 1)]
+    seal = sum(all(solid(base, x, y, z) for x, y in ring) for z in zs) / 10
     check("wire slot walled all round for >= 4 mm (silicone plug)", seal >= 4.0, f"{seal:.1f} mm")
+    # nothing else opens the sealed air into the foot: the floor is whole apart from the slot and the three sealed screws
+    leaks = [(x, y) for x in range(-21, 22) for y in range(-16, 17) if (x / 21.5) ** 2 + (y / 16.5) ** 2 < 1
+             and abs(x - x0) > w / 2 + 0.3 or abs(y - y0) > d / 2 + 0.3 and (x / 21.5) ** 2 + (y / 16.5) ** 2 < 1]
+    leaks = [(x, y) for x, y in leaks if min(math.hypot(x - a, y - b) for a, b in U.SCREWS + [U.FRONT_SCREW]) > 2.6 and not solid(base, x, y, 0.8)]
+    check("floor closed everywhere else", not leaks, f"{leaks[:3] if leaks else ''}")
     # room for the board, its solder and the wires
-    for i, (x, y) in enumerate(U.TAIL_PADS):
+    for i, (x, y) in enumerate(U.USB_PADS):
         joint = cq.Workplane("XY").center(x, y).circle(1.2).extrude(2 * U.SOLDER + U.PCB_T).translate((0, 0, U.Z_PCB - U.SOLDER))
         g = min(joint.val().distance(P[n].val()) for n in ("base", "chassis"))
-        check(f"solder joint {i + 1} of the tail clear of the case", g > 0.3, f"{g:.2f} mm")
-    lead = max(vol(E["wires"], P[n]) for n in ("base", "chassis", "cable_clamp"))
+        check(f"USB wire joint {i + 1} clear of the case", g > 0.3, f"{g:.2f} mm")
+    lead = max(vol(E["wires"], P[n]) for n in ("base", "chassis", "bottom"))
     check("wires reach their pads clear of the case", lead < 0.01, f"overlap {lead:.2f} mm^3")
     board = E["pcb"]
     under = [vol(board.translate((0, 0, -0.1)).intersect(cq.Workplane(o)), base) / 0.1 for o in
              (U.box(sx * 30, sy * 30, 0, 60, 60, 20).val() for sx in (-1, 1) for sy in (-1, 1))]
     check("board rests on all four ledges", vol(board, base) < 0.01 and min(under) > 2.0, f"{min(under):.1f} mm^2 each or more")
     check("board drops in from above", max(vol(board.translate((0, 0, z)), base) for z in (0.5, 1.5, 3, 5)) < 0.01)
-    # skin goes on past the nose
-    g = P["skin"].val().distance(base.intersect(U.box(U.NOSE_X, -30, 5.2, 40, 16.5, 20)).val())
-    check("skin 0.9 mm or more off the nose (its bead is 0.8)", g > 0.9, f"{g:.2f} mm")
 
 
 def group_5():

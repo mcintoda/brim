@@ -6,7 +6,7 @@ Everything for **one pair** (a parent's unit and a child's unit). Prices are rou
 |---|---|---|---|---|
 | 1 | Main board, assembled (all parts on top) | **JLCPCB** PCB + PCBA | `hardware/fab/squeeze-gerbers.zip`, `bom_jlc.csv`, `cpl_jlc.csv` | 60–90 for 2 assembled (5 bare) |
 | 2 | Printed parts for both units + the skin mold | **JLC3DP** | `hardware/mech/out/*.stl` | 40–60 |
-| 3 | Parts JLC does not mount (USB tail, servo, antenna, O-rings, screws) | Amazon / DigiKey | `hardware/fab/hand_parts.csv`, list below | 40–60 |
+| 3 | Parts JLC does not mount (USB-C socket board, servo, antenna, O-rings, screws) | Amazon / DigiKey | `hardware/fab/hand_parts.csv`, list below | 40–60 |
 | – | Two 5 V sources and USB cables, a USB power meter | [power.md](power.md) | | 30–90 |
 | 4 | Silicone for the skins | Smooth-On dealer / Amazon | the mold from #2 | 70–80 |
 
@@ -22,7 +22,7 @@ The mechanics have never been built, so prove them on **one unit** before paying
 1. **First:** one set of printed parts with the mold and `cam_gauge.stl` (section 2), one servo, O-rings, screws and the
    silicone. Fit the horn, cast a skin, assemble it without electronics and turn the servo with a cheap servo tester.
    Check that it closes, the plates move freely, and a push against your hand feels right.
-   Fix a tail in the cable clamp too, and do the pull test (section 5, step 10).
+   Fit the USB-C socket board in the foot too, and plug your real cable in and out a few times (section 5, step 11).
 2. **Then:** the boards, the second set of prints and the remaining hand parts.
 
 ---
@@ -71,9 +71,9 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
-  D2 and D3 (next to the tail's data wires) work either way round, and so does the fuse F1. If C2987697 is out of stock, C48260 is the same part from TI.
+  D2 and D3 (next to the USB data wires) work either way round, and so does the fuse F1. If C2987697 is out of stock, C48260 is the same part from TI.
   **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side.
-- The USB tail, servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
+- The USB, servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
 
 ## 2. JLC3DP: the printed parts
 
@@ -81,11 +81,11 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 
 | File | Qty | Material | Notes |
 |---|---|---|---|
-| `base.stl` | 2 | SLA resin, white (standard resin) | With the housing for the USB tail at the back |
+| `base.stl` | 2 | SLA resin, white (standard resin) | With the hollow foot for the USB-C socket |
 | `chassis.stl` | 2 | SLA **8228** | Carries every load. See "Which resin" below |
 | `plate_pos.stl` | 2 | SLA **8228** | Smooth surface: the bosses slide in the chassis tunnels |
 | `plate_neg.stl` | 2 | SLA **8228** | |
-| `cable_clamp.stl` | 2 | SLA **8228** | Holds the tail's jacket in the base |
+| `bottom.stl` | 2 | SLA **8228** | Closes the foot and holds the USB-C socket board up |
 | `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle |
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
@@ -108,20 +108,18 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 
 | Qty | Part | Where | Notes |
 |---|---|---|---|
-| 2 | **USB-C female pigtail, 4 wires** (red, black, white, green), about 15 cm, **round jacket 3.0–4.0 mm** | Amazon / AliExpress: search "USB C female pigtail 4 wire 5.1k" | Rated 2 A or more, with the **5.1 kΩ CC resistors built in**. Buy a spare. Full specification: [power.md](power.md) |
-| 2 | **5 V, 2 A source** and a **USB-C cable** up to 2 m | see [power.md](power.md) | A certified wall adapter, or a power bank that stays on at a small load |
+| 2 | **Adafruit 4090**, USB Type C Breakout Board, *Downstream Connection* | [adafruit.com/product/4090](https://www.adafruit.com/product/4090), about $3 | Not the plug version, and not another maker's board: the foot is made for this outline and these holes. Buy a spare. Leave the pin header off |
+| 2 | **Small power bank**, 5 V 2 A or more, and a **short USB-C cable** | see [power.md](power.md) | |
 | 1 | **USB power meter** with maximum hold | Amazon | For the current checks at bring-up |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
 | 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach |
-| 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, beside the nose |
-| 4 | the same, **M2 × 8** | | 2 per unit, cable clamp |
-| 4 | the same, **M2 × 6** | | 2 per unit, servo bar |
+| 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, above the USB-C socket |
+| 12 | the same, **M2 × 6** | | 6 per unit: 4 for the bottom plate, 2 for the servo bar |
 | 6 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under the heads of the three base screws: seals the air volume |
-| 1 | Luggage scale | Amazon | For the pull test |
 | — | 5-minute epoxy | | Fixes the horn in the cam |
-| — | 30 AWG silicone wire, thin foam tape, **neutral-cure** RTV silicone | | For the LED wires; RTV seals the tail's wires in the base. Not the kind that smells of vinegar: it corrodes copper |
+| — | Silicone wire: **24 AWG** (at most 1.6 mm thick) red and black, **28 AWG** white and green, 30 AWG; thin foam tape, **neutral-cure** RTV silicone | | 24 and 28 AWG for the USB-C socket, 30 AWG for the LED. RTV seals the wires' slot in the base. Not the kind that smells of vinegar: it corrodes copper |
 
 ## 4. Skins (the only home process)
 
@@ -138,18 +136,18 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 ## 5. Assembly and first flash (per unit)
 
-1. **Check the tail before anything else.** Plug it into the source with the bare ends apart, and measure: red to black must be **+5 V** (4.75–5.25 V).
-   With a USB-C charger and a C-to-C cable you must also get 5 V; if not, the tail has no CC resistors: don't use it. Unplug it.
-   Wire colours are not guaranteed: trust the meter.
-2. **Tail into the base, before soldering.** Strip about 25 mm of its jacket and cut back any shield. Feed the cable in through the mouth of the nose
-   and the four wires on through the slot. They cannot be passed through later. Solder them **from under the board**:
-   red to **5V**, black to **GND**, white to **D−**, green to **D+**. Trim the ends short. Measure: 5V and GND must not be joined.
+1. **USB-C socket board first, on its own.** Solder 60 mm wires into its pads **from the top** (the side with the socket) and trim them to 1 mm underneath: red 24 AWG to
+   **VBUS**, black 24 AWG to **GND**, white 28 AWG to **D−**, green 28 AWG to **D+**. Keep the free ends apart, plug it into the power bank and
+   measure: red to black must be **+5 V** (4.75–5.25 V). Unplug it.
+2. **Wires up through the slot, before soldering the other end.** Feed the four wires from below through the slot in the base's floor. They cannot be passed through
+   later. Solder them **from under the main board**: red to **5V**, black to **GND**, white to **D−**, green to **D+**. Trim the ends short.
+   Measure: 5V and GND must not be joined.
 3. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base. Solder 4 thin wires, about 70 mm long, to **A R G B** on the
    tab.
 4. **Thread the chassis, before soldering:** the servo (plug cut off), LED and antenna wires go from above down through the openings in its floor. They
    cannot be passed through later. Then solder the servo's red / brown / orange to **5V / GND / SIG** and the LED wires to **A R G B** on the board, and
    click the antenna's U.FL onto the module. Leave board, base and chassis lying loose side by side.
-5. **Flash** through the tail, from a computer:
+5. **Flash** through the socket, from a computer:
    ```
    cd squeeze/firmware
    . ~/esp/esp-idf/export.sh
@@ -158,7 +156,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    ```
    The script makes one shared pair secret (`sdkconfig.pair`, keep it), and stops if a build has the wrong role. The first
    log lines name the unit, and the self-test runs at once: follow the bring-up list in [design.md](design.md) §9. (If the computer doesn't see the
-   unit, swap white and green.) It stays awake while a computer is attached. Later you can flash again through the same tail, with the unit closed.
+   unit, swap white and green.) It stays awake while a computer is attached. Later you can flash again through the same socket, with the unit closed.
 6. **Horn and cam, on the bench:**
    - Leave the unit plugged in so the servo goes to rest (45°), then unplug it.
    - Trim the two-arm horn to 10 mm overall. Try it in `cam_gauge.stl`; if only the 1- or 3-notch pocket fits, change
@@ -167,10 +165,9 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Push the horn onto the shaft so that the cam's **short axis** points front and back (toward the plates), as close as
      the spline teeth allow. Fit the horn screw now: it can't be reached later.
    - Turn the cam a quarter by hand, slowly, so its long axis points front and back.
-7. **Board into the base** (unplugged): set it on its four ledges with a small dab of neutral-cure silicone on each, and leave some slack in the tail's wires.
+7. **Board into the base** (unplugged): set it on its four ledges with a small dab of neutral-cure silicone on each, and pull the USB wires' slack down into the foot.
    Keep silicone off the parts on the board: it can harm the fuse.
-8. **Cable clamp and seal:** push the clamp up from below, with the end of the jacket just past it. Tighten its two M2 × 8 screws evenly until the ribs bite, no further.
-   Fill the slot and the well behind it with silicone from below, working it in between the wires. Leave it for 24 hours.
+8. **Seal the slot:** fill it with silicone from below, working it in between the wires. Leave it for 24 hours.
 9. **Mechanics:**
    - Slide the servo, with its cam, into the cradle from the open side, its cable in the slot of the cradle wall. Screw on the **servo bar** (two M2 × 6).
    - Plug the unit in: the servo returns to rest. Unplug it. Slide the plates' bosses into the tunnels and stretch the two
@@ -178,20 +175,19 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Press the bottom of each plate inwards: its foot must touch the post on the floor.
    - Stick the antenna to the outer face of the tall side column and
      the LED tab to the post (LED facing up).
-10. **Pull test, on every unit:** hold the base in one hand and pull the tail **straight** out with a luggage scale, steadily, to **6 kg** for 10 seconds. The jacket must not
-    move. If it slips, tighten the clamp a little and test again. If it still slips, don't use the unit. Never pull this hard downwards or sideways: the base can break.
-11. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Lower the chassis until it stands on the base rim, and drive the three
+10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. The socket board must still hang loose: it covers the front screw. Lower the chassis until it stands on the base rim, and drive the three
     screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the base groove.
-    Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks: check the cable exit, then add a thin
+    Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks: check the wire slot, then add a thin
     bead of RTV in the groove.
-12. **Before anyone plays:** no sharp edges, no warm spots after 10 minutes, the plug pulls out of the tail's socket easily, and the rules for the cord in
+11. **Socket and bottom plate:** push the socket board up into the foot with its mouth at the opening, fold the wires behind it, and put the bottom plate on. Drive its four
+    M2 × 6 screws until they just stop: the front two go through the socket board. Plug the cable in and out ten times: the board must not move.
+12. **Before anyone plays:** no sharp edges, no warm spots after 10 minutes, the plug pulls out easily, and the rules for the cord in
     [power.md](power.md). Someone qualified should check the design and the first unit.
 
 ## Order checklist
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.0 mm, ENIG, Standard PCBA with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
-- [ ] USB-C female pigtails (4 wires, 5.1 kΩ built in, round 3–4 mm jacket, 2 A), two 5 V 2 A sources that stay on, two cables, a USB power meter
+- [ ] Two Adafruit 4090 USB-C socket boards (and a spare), two small power banks (5 V, 2 A or more), two short cables, a USB power meter
 - [ ] JLC3DP: one set of 7 parts + mold set + cam gauge first; the second set after the trial build
-- [ ] MG90S servos, antennas, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10, 8 and 6 screws, luggage scale, epoxy, RTV
-- [ ] Tail measured (5 V, right polarity) before it is soldered
-- [ ] Pull test of the tail passed
+- [ ] MG90S servos, antennas, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, silicone wire
+- [ ] Socket board measured (5 V, right polarity) before it is joined to the main board
 - [ ] Dragon Skin 10 MEDIUM, Silc Pig, Ease Release 200, clear acrylic

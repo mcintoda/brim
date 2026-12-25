@@ -5,3 +5,6 @@ CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE=y
 CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
 CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# First prototype: runs from a small power bank, and most of those switch off when a unit dozes. About 90 mA all the time.
+# With a wall adapter or an always-on bank, delete this line: the unit then dozes at about 2 mA.
+CONFIG_SQZ_STAY_AWAKE=y

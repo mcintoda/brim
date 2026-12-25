@@ -12,16 +12,16 @@ It doesn't judge or score; it just passes squeezes back and forth.
   fingers, in proportion to the partner's squeeze.
 - **Link:** ESP-NOW between the two units' ESP32-C3 modules: no router, no app, ~5 ms. Turn-taking: whoever squeezes first
   has the floor, and a squeeze back during the partner's still gets through (duplex sensing).
-- **Power:** a USB cable to any 5 V, 2 A source that stays on: a wall adapter or an "always on" power bank
+- **Power:** a USB-C socket in the base; a small power bank (5 V, 2 A) or a wall adapter
   ([`docs/power.md`](docs/power.md)). No battery inside. Sleeps by itself and wakes on a squeeze or when the partner calls.
-- **Enclosure:** 52 × 42 × 70 mm, plus a small nose for the cable. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
+- **Enclosure:** 52 × 42 × 80 mm, smooth all round. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
   mold is included.
 
 | | |
 |---|---|
 | [`docs/design.md`](docs/design.md) | Requirements, sensing, mechanism, electronics, radio, behaviour and LED legend, enclosure and casting, build plan, safety, risks |
 | [`docs/ordering.md`](docs/ordering.md) | **What to order where** (JLCPCB board + assembly, JLC3DP prints, hand parts), skin casting, assembly and first flash |
-| [`docs/power.md`](docs/power.md) | **USB power:** what source, cable and tail to buy, currents, protection, and why there is no battery |
+| [`docs/power.md`](docs/power.md) | **USB power:** what socket board, power bank and cable to buy, currents, protection, and why there is no battery |
 | [`docs/schematic.md`](docs/schematic.md) | The board's netlist, part by part (generated from `hardware/tools/parts.py`) |
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
 | [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
