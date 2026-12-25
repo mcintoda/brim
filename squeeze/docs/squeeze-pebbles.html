@@ -244,7 +244,7 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
   <section aria-labelledby="facts">
     <h2 id="facts">Little facts</h2>
     <div class="facts">
-      <div class="fact"><strong>52 × 42 × 86 mm</strong><span>a bit bigger than an egg</span></div>
+      <div class="fact"><strong>76 × 42 × 86 mm</strong><span>a big smooth pebble</span></div>
       <div class="fact"><strong>3 mm</strong><span>how far the plates push out (a bit less on the orange one, so it is gentle)</span></div>
       <div class="fact"><strong>5 volts</strong><span>from a USB cable: a small power bank</span></div>
       <div class="fact"><strong>0 batteries</strong><span>inside, so nothing to charge</span></div>
@@ -324,9 +324,9 @@ footer { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--li
 
   /* ---------- pebble drawing ---------- */
   const S = 3, CX = 110, Y0 = 245;           // 3 px per mm, z = 0 at y = 245
-  const A = 26, H_CYL = 44, H_DOME = 26, Z_SKIN = 5;
+  const A = 31, H_CYL = 44, H_DOME = 26, Z_SKIN = 5;
   const EXAG_OUT = 2.6, EXAG_IN = 2.2;
-  const halfW = (z) => z <= H_CYL ? A : A * Math.sqrt(Math.max(0, 1 - ((z - H_CYL) / H_DOME) ** 2));
+  const halfW = (z) => A * Math.sqrt(Math.max(0, 1 - ((z - 24) / (z > 24 ? 46 : 59.5)) ** 2));
   const bump = (z) => (z <= 16 || z >= 60) ? 0 : Math.pow(Math.sin(Math.PI * (z - 16) / 44), 0.9);
   const yOf = (z) => Y0 - z * S;
 

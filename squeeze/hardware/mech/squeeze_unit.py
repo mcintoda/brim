@@ -2,7 +2,8 @@
 """squeeze: one hand unit (both units are identical), CadQuery.
 
 How it works mechanically (docs/design.md section 4)
-  * A soft cast-silicone SKIN (2 mm, Shore 10A) is the whole outside except the flat base.
+  * A soft cast-silicone SKIN (Shore 10A) is the whole outside except the base. It is 2 mm thick front and back, over the
+    plates. Its outside is a wide pebble, its inside the narrower room for the mechanism, so the sides are thick and soft.
     Its bottom lip has an inward bead that snaps into a groove in the rigid BASE; a bead of
     RTV makes it airtight. The whole inside is then one sealed air volume.
   * SENSING: squeezing pushes the skin into a 1 mm air gap over the two PLATES; the
@@ -16,23 +17,32 @@ How it works mechanically (docs/design.md section 4)
     floor. Four wires go up through a slot filled with silicone. The main board (ESP32-C3-MINI-1U,
     hardware/tools/gen_pcb.py) stands on four ledges of the base. A screwed SERVO BAR keeps the servo in its cradle.
 
-Coordinates: X = width (52), Y = thickness (42, palm <-> fingers, the plates move along Y),
+Coordinates: X = width (76), Y = thickness (42, palm <-> fingers, the plates move along Y),
 Z = up, Z = 0 on the base's floor; the foot goes down to Z = -16.2 (overall height 86.2).
 
     python3 squeeze/hardware/mech/squeeze_unit.py   ->  out/*.step, *.stl, docs/img/unit_*.png
 """
+import functools
 import math
 import os
 
 import cadquery as cq
+import numpy as np
 import trimesh
+from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace
+from OCP.Geom import Geom_BSplineSurface
+from OCP.gp import gp_Pnt
+from OCP.TColgp import TColgp_Array2OfPnt
+from OCP.TColStd import TColStd_Array1OfInteger, TColStd_Array1OfReal, TColStd_Array2OfReal
+from scipy.interpolate import make_interp_spline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 IMG = os.path.join(HERE, "..", "..", "docs", "img")
 
 # ---------------- outer shape (mm) ----------------
-A, B = 26.0, 21.0          # semi-axes of the cross-section: 52 wide x 42 thick
+A, B = 26.0, 21.0          # semi-axes of the room for the mechanism (with 2 mm of skin round it): 52 wide x 42 thick
+OUT_A, OUT_Z, OUT_LOW = 38.0, 24.0, 59.5   # outside: half width at its widest, the height of that, and how slowly it narrows below
 H_CYL = 44.0               # straight part
 H_DOME = 26.0              # ellipsoidal top: overall height 70
 R_FOOT = 3.0               # fillet where the side meets the flat base
@@ -115,6 +125,7 @@ SOCK_SCREW_L, SOCK_PILOT = 6.0, 4.8          # 2 x M2 x 6 through the socket boa
 FOOT_SCREWS = [(-15.2, -10.2), (15.2, -10.2), (-15.2, 10.2), (15.2, 10.2)]    # M2 x 6 from below
 FOOT_SCREW_L, FOOT_PILOT = 6.0, -7.0         # the pilots end far below the floor: no leak
 HEAD_SEAT = 1.8                              # recess for an M2 pan head
+PLATE_BOSS = 3.8                             # height of the bottom plate's screw bosses: 2 mm under the head, for a levered plug
 WIRE_SLOT = (-4.8, -5.0, 7.0, 2.2, -4.4)     # the four wires go up: x, y, width, depth, lower end. Filled with silicone
 # bar over the servo's open side, 2 x M2 x 6 into the columns
 BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
@@ -122,8 +133,54 @@ BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
 SPARE_SLOT, SPARE_PILOT = (19.05, 7.9, 2.7, 3.4), (19.7, 46.6)
 
 
+def half_width(z):
+    """Outside, seen from the front: an egg curve, widest at OUT_Z."""
+    return OUT_A * math.sqrt(max(0.0, 1 - ((z - OUT_Z) / (H_CYL + H_DOME - OUT_Z if z > OUT_Z else OUT_LOW)) ** 2))
+
+
+def half_depth(z):
+    """Outside, seen from the side: the same as the mechanism's room, so the skin is 2 mm thick over the plates."""
+    return B * math.sqrt(max(0.0, 1 - (max(0.0, z - H_CYL) / H_DOME) ** 2))
+
+
+@functools.lru_cache(None)
+def _outside():
+    # one smooth surface: every level is an exact ellipse (rational quadratic round, cubic in height, pole at the top)
+    top, h, n = H_CYL + H_DOME, H_CYL + H_DOME - FOOT_Z, 33
+    s = np.linspace(0, 1, n)                                # z = top - h s^2, so that the pole comes out round
+    f = make_interp_spline(s, np.array([[half_width(top - h * q * q), half_depth(top - h * q * q), top - h * q * q] for q in s]), k=3)
+    c = f.c.copy()
+    c[0], c[1, 2] = (0, 0, top), top
+    ring = [(0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1)]           # starts at +Y: the seam is on X = 0
+    poles, wts = TColgp_Array2OfPnt(1, 9, 1, n), TColStd_Array2OfReal(1, 9, 1, n)
+    for i, (x, y) in enumerate(ring):
+        for j, (a, b, z) in enumerate(c):
+            poles.SetValue(i + 1, j + 1, gp_Pnt(x * a, y * b, z))
+            wts.SetValue(i + 1, j + 1, 1.0 if i % 2 == 0 else math.sqrt(0.5))
+    def knots(v, m):
+        kv, km = TColStd_Array1OfReal(1, len(v)), TColStd_Array1OfInteger(1, len(v))
+        for i, (q, w) in enumerate(zip(v, m)):
+            kv.SetValue(i + 1, float(q)); km.SetValue(i + 1, int(w))
+        return kv, km
+    ku, mu = knots([0, .25, .5, .75, 1], [3, 2, 2, 2, 3])
+    kv, mv = knots(*np.unique(f.t, return_counts=True))
+    face = cq.Face(BRepBuilderAPI_MakeFace(Geom_BSplineSurface(poles, wts, ku, kv, mu, mv, 2, 3), 1e-6).Face())
+    edge = [e for e in face.Edges() if e.geomType() != "OTHER" and abs(e.Center().z - FOOT_Z) < 1e-3 and e.Length() > 1]
+    lid = cq.Face.makeFromWires(cq.Wire.assembleEdges(edge))
+    body = cq.Solid.makeSolid(cq.Shell.makeShell([face, lid]))
+    if body.Volume() < 0:
+        body = cq.Solid(body.wrapped.Reversed())
+    assert body.isValid()
+    return body
+
+
+def outside():
+    """The whole unit's outer shape, foot included."""
+    return cq.Workplane().add(_outside())
+
+
 def pebble(t=0.0, foot=True):
-    """The outer shape shrunk by t on every side (semi-axes minus t: within ~0.1 mm of a true
+    """The mechanism's room with 2 mm of skin round it, shrunk by t on every side (semi-axes minus t: within ~0.1 mm of a true
     offset for these proportions)."""
     a, b = A - t, B - t
     # seams on the X = 0 plane (ellipse drawn rotated, sphere turned 90 deg): the mold parts on Y = 0,
@@ -159,11 +216,11 @@ def tube(t, z0, z1):
 
 def skin():
     bead = pebble(SKIN).intersect(slab(*BEAD_Z)).cut(pebble(SKIN + BEAD_D))
-    return pebble(0).cut(pebble(SKIN)).intersect(slab(Z_SKIN, 100)).union(bead)
+    return outside().intersect(slab(Z_SKIN, 100)).cut(pebble(SKIN)).union(bead)
 
 
 def base():
-    outer = pebble(0, foot=False).intersect(slab(0, Z_SKIN)).union(pebble(SKIN).intersect(slab(Z_SKIN, BASE_TOP)))
+    outer = outside().intersect(slab(0, Z_SKIN)).union(pebble(SKIN).intersect(slab(Z_SKIN, BASE_TOP)))
     inner = cq.Workplane("XY").ellipse(A - SKIN - BASE_WALL, B - SKIN - BASE_WALL) \
         .extrude(BASE_TOP + 1 - BASE_FLOOR).translate((0, 0, BASE_FLOOR))
     # wider below z = 5, where the wall is thick: room round the board's edge
@@ -201,10 +258,10 @@ def add_foot(b):
                .intersect(cq.Workplane("XY").ellipse(22.9, 17.9).extrude(20)))       # solid up to the wall
     # foot: a ring under the floor
     h = -FOOT_Z
-    ring = cq.Workplane("XY").ellipse(B, A, rotation_angle=90).extrude(h).faces("<Z").edges().fillet(FOOT_R).translate((0, 0, FOOT_Z))
+    ring = outside().intersect(slab(FOOT_Z - 1, 0)).faces("<Z").edges().fillet(FOOT_R)
     ring = ring.cut(foot_room(FOOT_Z, h))
     for (x, y) in FOOT_SCREWS:                             # posts for the bottom plate, each with a web to the wall
-        zb, a = PLATE_B[0] + 2.8 + 0.1, math.degrees(math.atan2(y, x))
+        zb, a = PLATE_B[0] + PLATE_BOSS + 0.1, math.degrees(math.atan2(y, x))
         web = box(4.0, 0, 0, 8.0, 3.0, 0.2 - zb).rotate((0, 0, 0), (0, 0, 1), a).translate((x, y, zb))
         ring = ring.union(cq.Workplane("XY").center(x, y).circle(2.4).extrude(0.2 - zb).translate((0, 0, zb))) \
             .union(web.intersect(cq.Workplane("XY").ellipse(A - 1, B - 1).extrude(40, both=True)))
@@ -250,17 +307,24 @@ def socket():
 def bottom():
     """Plate that closes the foot, with the opening for the plug and the bracket that carries the socket board."""
     z, t, p = PLATE_B
-    room, zi, s = foot_room(z, 2.8, p), z + t, SOCK
+    room, zi, s = foot_room(z, PLATE_BOSS, p), z + t, SOCK
     c = foot_room(z, t, p)
     for (x, y) in FOOT_SCREWS:
-        c = c.union(cq.Workplane("XY").center(x, y).circle(2.6).extrude(2.8)
+        c = c.union(cq.Workplane("XY").center(x, y).circle(2.6).extrude(PLATE_BOSS)
                     .union(cq.Workplane("XY").center(x, y).circle(3.2).extrude(HEAD_SEAT)).translate((0, 0, z)).intersect(room))
     y0, d = SOCK_BACK + 0.05, BRACKET_D
     for sx in (-1, 1):                                     # behind the board, and round its lower corners
-        c = c.union(box(sx * 9.0, y0 + d / 2, zi - 0.5, 7.0, d, BRACKET_H + 0.5))
+        c = c.union(box(sx * 8.25, y0 + d / 2, zi - 0.5, 5.5, d, BRACKET_H + 0.5))
         c = c.union(box(sx * 11.25, y0 - 0.6, zi - 0.5, 2.5, 3.2, 5.5))
         c = c.union(box(sx * 9.6, y0 - 0.8, zi - 0.5, 3.0, 1.6, 1.8))
     c = c.union(box(0, y0 + d - 1.5, zi - 0.5, 14, 3.0, BRACKET_H + 0.5))
+    for sx in (-1, 1):                                     # ties the bracket to the two screws beside it: a levered plug bends the plate there
+        c = c.union(box(sx * 13.6, 9.7, z, 5.2, 5.4, PLATE_BOSS).edges("|Z").fillet(1.0).intersect(room))
+        zb = z + PLATE_BOSS                                # sloped, no sharp corner: beside the bracket, and a gusset behind it
+        c = c.union(cq.Workplane("XZ").polyline([(sx * 10.5, zi - 0.5), (sx * 12.5, zi - 0.5), (sx * 12.5, zb - 0.2), (sx * 11.0, zb + 3.0), (sx * 10.5, zb + 3.0)])
+                    .close().extrude(-9.0).translate((0, y0, 0)).intersect(foot_room(z, 20, p)))
+        c = c.union(cq.Workplane("YZ").polyline([(y0 + 1, zi - 0.5), (16.4, zi - 0.5), (16.4, zi + 0.6), (y0 + d, zi + BRACKET_H), (y0 + 1, zi + BRACKET_H)])
+                    .close().extrude(2.25, both=True).translate((sx * 8.75, 0, 0)).intersect(foot_room(z, 20, p)))
     seat = box(0, s["l"] / 2 + 0.0, -0.15, s["w"] + 0.4, s["l"] + 0.04, s["t"] + 1.0).edges("|Z").fillet(s["r"])
     c = c.cut(upright(seat).intersect(box(0, 0, -100, 100, 2 * y0, 200)))
     for sx in (-1, 1):
@@ -503,10 +567,10 @@ def mold():
     """Skin mold: two outer halves split on Y = 0 plus a core plug (3D-print in resin for a
     smooth skin). Fill the outer mold dome-down, lower the core in, and the excess leaves through
     the vent holes over the base ring."""
-    cavity = pebble(0).intersect(slab(Z_SKIN, 100))
-    blk = box(0, 0, Z_SKIN, 2 * A + 12, 2 * B + 12, H_CYL + H_DOME - Z_SKIN + 6)
+    cavity = outside().intersect(slab(Z_SKIN, 100))
+    blk = box(0, 0, Z_SKIN, 2 * OUT_A + 12, 2 * B + 12, H_CYL + H_DOME - Z_SKIN + 6)
     outer = blk.cut(cavity)
-    keys = [cq.Workplane("XY").sphere(1.9).translate((sx * (A + 3), 0, z)) for sx in (-1, 1) for z in (20, 50)]
+    keys = [cq.Workplane("XY").sphere(1.9).translate((sx * (OUT_A + 3), 0, z)) for sx in (-1, 1) for z in (20, 50)]
     a, b = outer.intersect(half_y(+1)), outer.intersect(half_y(-1))
     for k in keys:
         c = k.val().Center()
@@ -514,11 +578,11 @@ def mold():
     core = pebble(SKIN, foot=False).intersect(slab(Z_SKIN, 100)) \
         .cut(pebble(SKIN).intersect(slab(*BEAD_Z)).cut(pebble(SKIN + BEAD_D)))
     core = core.cut(pebble(SKIN + 4, foot=False))         # hollow, open at the lid: less resin
-    lid = box(0, 0, Z_SKIN - 4, 2 * A + 12, 2 * B + 12, 4)
+    lid = box(0, 0, Z_SKIN - 4, 2 * OUT_A + 12, 2 * B + 12, 4)
     # 4 tapered pins centre the core: they set the 2 mm wall and clamp the halves in line
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x, y = sx * (A + 1.5), sy * (B + 1.0)
+            x, y = sx * (OUT_A + 1.5), sy * (B + 1.0)
             lid = lid.union(cq.Workplane("XY").center(x, y).circle(2.5).workplane(offset=6).circle(2.0).loft()
                             .translate((0, 0, Z_SKIN)))
             hole = cq.Workplane("XY").center(x, y).circle(2.7).workplane(offset=6.5).circle(2.16).loft() \
@@ -526,7 +590,7 @@ def mold():
             a, b = a.cut(hole), b.cut(hole)
     for i in range(8):
         t = 2 * math.pi * (i + 0.5) / 8
-        lid = lid.cut(cq.Workplane("XY").center((A - SKIN / 2) * math.cos(t), (B - SKIN / 2) * math.sin(t))
+        lid = lid.cut(cq.Workplane("XY").center((A - SKIN + half_width(Z_SKIN)) / 2 * math.cos(t), (B - SKIN / 2) * math.sin(t))
                       .circle(1.6).extrude(5).translate((0, 0, Z_SKIN - 4.5)))
     # the hollow must be open through the lid, or the printer seals liquid resin inside
     drain = cq.Workplane("XY").ellipse(A - SKIN - 4, B - SKIN - 4).extrude(Z_SKIN + 5)

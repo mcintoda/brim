@@ -124,12 +124,12 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 ## 4. Skins (the only home process)
 
 Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigment (blue and orange) +
-**Ease Release 200** + clear acrylic spray. About 25 g of silicone per skin.
+**Ease Release 200** + clear acrylic spray. About 65 g of silicone per skin.
 
 1. **Seal the mold first.** Many SLA resins stop platinum silicone from curing. Post-cure the mold parts fully in
    sunlight or UV, spray two coats of clear acrylic, and **test-cure a dab of silicone on the mold** before the real pour.
 2. Spray release on the cavity and the core. Bolt or tape the two halves together, cavity up. Try the core dry: its four pins must drop into the halves.
-3. Mix 25 g (1A:1B by weight) with a few drops of pigment. Pour it into the cavity until it is about 60 % full.
+3. Mix 65 g (1A:1B by weight) with a few drops of pigment. Pour it into the cavity until it is about half full.
 4. Slowly push the core in. Excess silicone leaves through the 8 vent holes in its lid. Weight it down.
 5. Wait 5 h (MEDIUM), then demold and trim the vents. Post-bake at 60 °C for 2 h for full cure (skin-safe).
 6. Repeat with the other colour.

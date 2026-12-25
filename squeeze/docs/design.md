@@ -299,15 +299,15 @@ to red.
 
 ## 8. Enclosure
 
-**Shape:** a pebble 52 × 42 × 86 mm. The cross-section is an ellipse, the top an ellipsoidal dome, and the base flat
-(50 × 40 mm) so it stands up when nothing is plugged in. Its lowest 16 mm are a hollow foot with the USB-C socket inside, mouth down. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
+**Shape:** a pebble 76 × 42 × 86 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
+(54 × 40 mm) so it stands up when nothing is plugged in. Its lowest 16 mm are a hollow foot with the USB-C socket inside, mouth down. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
 egg) and an adult's.
 
 **Parts** (`hardware/mech/squeeze_unit.py` → `out/*.step, *.stl`):
 
 | Part | Make | Notes |
 |---|---|---|
-| Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall, 18 cm³ per unit. A translucent tint lets the LED glow through |
+| Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall over the plates, up to 14 mm of soft silicone at the sides; 52 cm³ (56 g) per unit. The room inside is unchanged by the wide outside, so the air volume is too. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
 | Base | SLA (JLC3DP), white | Flat bottom, four ledges for the board, groove for the skin bead, three screw holes with O-ring seats, hollow foot for the USB-C socket |
 | Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
@@ -330,8 +330,8 @@ plate and socket come off as one piece. A pull on the plug is meant to load the 
 Only four wires go up into the sealed space, through a 7 × 2.2 mm slot filled with silicone over about 6 mm.
 **None of this has been built or tested.**
 
-**Casting the skin** (per unit): spray mold release (Ease Release 200). Mix about 25 g of Dragon Skin 10 with
-pigment and degas if possible. Close the two halves, then pour into the cavity dome-down until it is about 60 % full. Lower the
+**Casting the skin** (per unit): spray mold release (Ease Release 200). Mix about 65 g of Dragon Skin 10 with
+pigment and degas if possible. Close the two halves, then pour into the cavity dome-down until it is about half full. Lower the
 core plug in slowly: the excess leaves through the 8 vent holes in its lid. Demold after 5 h (Dragon Skin 10 FAST:
 75 min). Trim the vent sprues.
 
