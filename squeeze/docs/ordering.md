@@ -96,6 +96,8 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 - Units are **mm**. All files pass `hardware/mech/check_print.py`: closed surfaces, no sealed hollows, walls ≥ 0.8 mm, and
   room for JLC's ±0.2 mm tolerance in every fit.
 - Ask for **no support marks inside the mold cavity or on the core's dome** (order remark): they would show on the skin.
+- **Print direction** (order remark): "chassis upright, plates standing on their long edge". The strength figures assume this: lying the other way, the chassis came out
+  at 1.3 instead of about 2 in the hard-grip calculation.
 - Expect to sand support marks off the plates' bosses. If a screw is hard to start, clear its hole in the chassis with a
   1.7 mm drill: resin can crack.
 - **Which resin:** "tough" resins bend further before they break, but most are *weaker* under a steady load. JLC's data sheets give 8228

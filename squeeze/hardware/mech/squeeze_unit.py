@@ -83,13 +83,13 @@ HOUSING_W = 26.0                             # cam housing: 3.4 mm of wall besid
 STOP_X, STOP_W = 9.25, 4.5                   # plate stops: centre, width
 # lower stops: a grip pushes below the housing, so each plate would tip inwards at the bottom. A foot on the plate meets
 # a post on the chassis floor. The posts stay below the servo, which slides in over the back one
-POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.85, 14.4), 11.5, 15.7, 1.85
+POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.35, 14.15), 11.5, 15.7, 1.85
 FOOT_GAP, FOOT_HW, FOOT_Z0 = 0.15, 8.5, 13.4
 PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
 # openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED, antenna) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
-FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3), (-2.5, -9.7, 11.0, 3.4)]
+FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3)]
 SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
 
 # ---------------- electronics (placeholders for fit) ----------------
@@ -116,7 +116,7 @@ USB = dict(h=6.0, body=(9.70, 4.20), nose=(8.94, 3.16, 0.4), plug=(8.34, 2.56), 
 USB_LIP = (8.6, 2.8, 0.1)                   # opening in the floor for the plug's shell (y, x), and the gap behind it to the socket's mouth
 USB_RING = (9.95, 4.4, 1.8)                  # pocket round the sealing ring (10.38 x 4.59 when free): y, x, height
 USB_FIT = (10.3, 4.8)                        # pocket above it; thin ribs in it hold the housing
-USB_RIB, USB_RIB_W = 0.0, 0.9                # play of the ribs per side (scrape them until the socket goes in firmly), their width
+USB_RIB, USB_RIB_W, USB_RIB_END = 0.0, 0.9, 2.8    # play of the ribs per side (scrape them until the socket goes in firmly), their width: sides, ends
 # parts under the board (x, y, length in x, length in y, height): fuse, two resistors, two protectors
 UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (3.8, -0.65, 1.1, 0.6, 0.45), (-3.8, 0.85, 1.1, 0.6, 0.45), (-6.4, 0.6, 0.7, 1.1, 0.55), (-7.6, -0.6, 0.7, 1.1, 0.55)]
 PINS, PIN_R, PIN_GAP = [(3.4, 3.6), (-6.4, -5.4), (7.6, -5.3)], 1.2, 0.1    # chassis pins just above the board: a plug pushed in ends here
@@ -263,7 +263,8 @@ def finish_base(b):
     for q in (-1, 1):
         for y in (-2.4, 2.4):
             fit = fit.cut(box(q * (xb + 1), y, zr, 2.0, USB_RIB_W, BASE_FLOOR - 0.5 - zr))
-        fit = fit.cut(box(0, q * (yb + 1), zr, USB_RIB_W, 2.0, BASE_FLOOR - 0.5 - zr))
+        fit = fit.cut(box(0, q * yb, zr, USB_RIB_END, 2.0, BASE_FLOOR - 0.5 - zr)             # the round ends: ribs that follow them
+                      .cut(slot(2 * yb, 2 * xb, zr - 1, BASE_FLOOR + 1)))
     return b.cut(fit)
 
 
@@ -408,8 +409,12 @@ def chassis():
         .union(box(0, POST_Y[0] + 2.5, Z_FLOOR[1] - 2, 2 * POST_HW + 8, 5.0, 2))
     posts = posts.edges(cq.selectors.BoxSelector((-50, POST_Y[0] + 0.1, Z_FLOOR[1] - 0.1), (50, POST_Y[1] + 0.1, Z_FLOOR[1] + 0.1))) \
         .fillet(POST_ROOT)
-    # thicker floor under the root, 0.4 clear of the board's parts
-    posts = posts.union(box(1.2, POST_Y[0] + 0.1, Z_FLOOR[0] - 0.8, 21.6, 6.8, 1.8).intersect(pebble(SKIN + BASE_WALL + 0.5, foot=False)))
+    # thicker floor under the root, 0.3 clear of the board's parts, its edges tapered so that nothing starts a crack
+    (x0, x1, y0, y1), t = (-11.0, 12.0, 6.0, 15.35), 2.5
+    pad = cq.Workplane("XY").workplane(offset=Z_FLOOR[0] - 0.8).center((x0 + t + x1) / 2, (y0 + t + y1) / 2).rect(x1 - x0 - t, y1 - y0 - t) \
+        .workplane(offset=0.8).center(-t / 2, -t / 2).rect(x1 - x0, y1 - y0).loft()
+    pad = pad.union(box((x0 + x1) / 2, (y0 + y1) / 2, Z_FLOOR[0] - 0.01, x1 - x0, y1 - y0, 1.01))
+    posts = posts.union(pad.intersect(pebble(SKIN + BASE_WALL + 0.5, foot=False)))
     posts = posts.union(posts.mirror("XZ"))
     blunt = cq.Workplane("XY").polyline([(-17.4, 3.4), (-20.5, 6.4), (-20.5, 9.0), (-17.4, 9.0)]).close().extrude(16.0)
     cradle, cols = cradle.cut(blunt), cols.cut(blunt)                          # no sharp corner on the floor at the other end
@@ -445,8 +450,9 @@ def chassis():
         c = c.cut(box(sx * x, y, 10.2, w, d, 2.6).edges("|Z").fillet(0.7).intersect(tube(SKIN + 1.2, 9.0, 14.0)))
         for (x, z) in (BAR_SCREW, SPARE_PILOT):
             c = c.cut(cq.Workplane("XZ").center(sx * x, z).circle(SCREW_PILOT_R).extrude(5.3).translate((0, 4.3, 0)))
+    boss = at.circle(2.6).extrude(13.0).cut(slab(-1, 10.0)).intersect(pebble(SKIN + GAP, foot=False)).cut(at.circle(SCREW_PILOT_R).extrude(FRONT_PILOT))
     body = pebble(SKIN + GAP + 0.2, foot=False).union(pebble(SKIN + 0.35, foot=False).intersect(slab(0, Z_FLOOR[1])))
-    return c.intersect(body)
+    return c.intersect(body).union(boss)                   # the front boss keeps 0.9 mm of wall outside its screw
 
 
 def screws():

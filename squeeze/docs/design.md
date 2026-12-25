@@ -108,19 +108,23 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
   | Load | Factor |
   |---|---|
-  | 300 N hand grip: plate | 2.36 |
-  | 300 N hand grip: chassis | 2.14 |
-  | 200 N low on a plate | 2.01 |
-  | 60 N sideways on the housing | 2.42 |
-  | Servo stalled: cam | 2.51 |
+  | 300 N hand grip: plate | 2.13 |
+  | 300 N hand grip: chassis | 2.18 |
+  | 200 N low on a plate | 2.14 |
+  | 60 N sideways on the housing | 2.21 |
+  | Servo stalled: cam | 2.21 |
+  | Plug pushed in, 40 N: chassis pins | 4.7 |
+  | Plug pulled, 40 N: base | 4.7 |
+  | Plug knocked sideways, 20 N at 12 mm out: base's pocket | 3.9 one way, 3.0 the other |
 
-  **Plug pushed in** (hand estimate): the board bends between the chassis pins by about 700 microstrain at 20 N, a plug's usual limit, and 1400 at 40 N. Small
+  These are for resin parts printed upright (the plates on their long edge), and a solver that also counts weaker layers, so they are lower than the figures given for rev B.
+  Rev C's chassis has a tapered pad under its floor and thicker plate stops to stay above 2.
+
+  **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 700 microstrain at 20 N, a plug's usual limit, and 1400 at 40 N. Small
   ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.
 
-  With the plain strength of JLC's 8228 resin (62 MPa) at the sharpest corner, rev A's chassis gave 1.9 at the hard grip, just below target;
-  rev B's is nearly the same part and was not calculated that way again.
-  **Not met:** 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4); about 440 N on a
-  plate (0.6); 3.5 N·m on the cam (0.15).
+  **Not met:** 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4, rev B's figures); harder cases of your own on the 3D page: about 440 N on a
+  plate (0.5), the same grip on the chassis (1.9), 3.5 N·m on the cam (0.13).
   **Not calculated:** the solder joints when someone levers on the plug. The floor's pocket is meant to take that, if its ribs fit the socket closely. Don't stand the unit on its plug, and don't pick it up by the plug.
   Drops, wear, screws and glue are not covered.
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
