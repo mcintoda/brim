@@ -1,6 +1,6 @@
 # squeeze: power (USB)
 
-Each unit has a **USB-C socket in its base** and runs from a small power bank: **no battery, no charger, no coil** inside. Each unit needs its own 5 V source. What was tried before
+Each unit has a **USB-C socket in its bottom** and runs from a small power bank: **no battery, no charger, no coil** inside. Each unit needs its own 5 V source. What was tried before
 and why it was dropped is at the end.
 
 ## The chain
@@ -73,6 +73,7 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 
 ## The cord
 
+- **Plugged in, the unit can't stand on a table.** Lay it on its side. Don't stand it on the plug: that can break the socket.
 - It carries 5 V, but a cord is still a **strangling and tripping hazard**. Use it with an adult present, keep it short, and don't use it in bed.
 - The plug is meant to pull out of the socket when the cable is tugged. Never tape or lock it in.
 - Don't use it wet or near water: the socket is open.

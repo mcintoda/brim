@@ -168,28 +168,37 @@ def group_7():
 
 
 def group_8():
-    # USB-C socket board: trapped between the foot's front wall and the rear stops, held up by the bottom plate
+    # USB-C socket board, upright: screwed to the bottom plate's bracket, mouth at the bottom
     base, plate, sock = P["base"], P["bottom"], E["socket"]
-    s, zu = U.SOCK, U.SOCK_Z
+    s = U.SOCK
     check("socket board clear of the base and the bottom plate", vol(sock, base) < 0.01 and vol(sock, plate) < 0.01,
           f"{vol(sock, base):.2f}, {vol(sock, plate):.2f} mm^3")
-    check("socket board goes in from below", max(vol(sock.translate((0, 0, -z)), base) for z in (0.5, 2, 4, 6)) < 0.01)
-    check("bottom plate goes in from below, 0.1 mm or more off the table", max(vol(plate.translate((0, 0, -z)), base) for z in (0, 1, 3)) < 0.01
+    check("socket board goes onto its bracket from the front", max(vol(sock.translate((0, -d, 0)), plate) for d in (0.5, 1.5, 3, 6)) < 0.01)
+    unit = plate.union(sock)
+    check("bottom plate and socket go in from below, 0.1 mm or more off the table", max(vol(unit.translate((0, 0, -z)), base) for z in (0, 1, 3, 6, 10)) < 0.01
           and plate.val().BoundingBox().zmin > U.FOOT_Z + 0.1, f"overlap {vol(plate, base):.2f} mm^3")
-    for what, dy in (("pushed in: the board meets the rear stops", 0.3), ("pulled out: the board meets the front wall", -0.3)):
-        a = vol(sock.translate((0, dy, 0)), base) / (0.3 - U.SOCK_PLAY)
-        check(what, a > 4, f"over {a:.0f} mm^2")
-    hold = [vol(sock.translate((0, 0, dz)), p) / 0.1 for dz, p in ((0.2, base), (-0.1, plate))]
-    check("board held between the pillars and the plate's bosses", min(hold) > 10, f"{hold[0]:.0f} and {hold[1]:.0f} mm^2")
-    zc = zu + s["t"] + s["shell"][2] / 2
-    grip = U.box(0, U.SOCK_Y - 10, zc - 3.25, 12.35, 20, 6.5).edges("|Y").fillet(3.0)
-    check("largest USB-C plug grip reaches the socket's mouth", vol(grip, base) < 0.01 and grip.val().distance(base.val()) > 0.2,
-          f"{grip.val().distance(base.val()):.2f} mm round it, mouth {U.SOCK_Y + U.B:.1f} mm deep")
+    a = vol(sock.translate((0, 0, 0.4)), base) / (0.4 - (0 - U.SOCK_Z - s["l"]))
+    check("plug pushed in: the board ends on the base's floor", a > 15, f"over {a:.0f} mm^2")
+    a = vol(sock.translate((0, 0, -0.3)), plate) / 0.3
+    check("plug pulled out: the board sits on the plate, beside its screws", a > 4, f"over {a:.0f} mm^2")
+    a = vol(sock.translate((0, 0.15, 0)), plate) / 0.1
+    check("board lies flat against the bracket", a > 40, f"{a:.0f} mm^2")
+    grip = U.box(0, 0, U.SOCK_Z - 20, 12.35, 6.5, 20).edges("|Z").fillet(3.0)
+    g = min(grip.val().distance(base.val()), grip.val().distance(plate.val()))
+    check("largest USB-C plug grip reaches the socket's mouth", vol(grip, base) + vol(grip, plate) < 0.01 and g > 0.3,
+          f"{g:.2f} mm round it, mouth {U.SOCK_Z - U.FOOT_Z:.1f} mm deep")
+    zh, ye = U.SOCK_Z + s["hole"][1], U.SOCK_BACK - s["t"] + U.SOCK_SCREW_L
+    for sx in (-1, 1):
+        x = sx * s["hole"][0]
+        bite = [y / 10 for y in range(33, 90) if all(solid(plate, x + d, y / 10, zh) for d in (-1.2, 1.2)) and not solid(plate, x, y / 10, zh) and y / 10 <= ye]
+        check(f"socket screw at x = {x}: M2 x 6 bites >= 3.5 mm", len(bite) / 10 >= 3.5 and U.SOCK_BACK + U.SOCK_PILOT > ye + 0.2, f"{len(bite) / 10:.1f} mm")
+        tool = cq.Workplane("XZ").center(x, zh).circle(2.0).extrude(40).translate((0, U.SOCK_BACK - s["t"], 0))
+        check(f"socket screw at x = {x}: head and screwdriver get there", vol(tool, plate) + vol(tool, sock) < 0.01, f"{vol(tool, plate):.2f}, {vol(tool, sock):.2f} mm^3")
     tip = U.PLATE_B[0] + U.HEAD_SEAT + U.FOOT_SCREW_L
     for x, y in U.FOOT_SCREWS:
-        bite = [z / 10 for z in range(-75, 10) if all(solid(base, x + d, y, z / 10) for d in (-1.2, 1.2)) and not solid(base, x, y, z / 10) and z / 10 <= tip]
+        bite = [z / 10 for z in range(-150, 0) if all(solid(base, x + d, y, z / 10) for d in (-1.2, 1.2)) and not solid(base, x, y, z / 10) and z / 10 <= tip]
         check(f"bottom screw at ({x}, {y}): M2 x 6 bites >= 3 mm", len(bite) / 10 >= 3.0 and tip < U.FOOT_PILOT - 0.2, f"{len(bite) / 10:.1f} mm")
-        check(f"bottom screw at ({x}, {y}): hole ends in the floor", all(solid(base, x, y, U.FOOT_PILOT + z) for z in (0.1, 0.6, 1.1)))
+        check(f"bottom screw at ({x}, {y}): hole ends below the floor", all(solid(base, x, y, z) for z in (U.FOOT_PILOT + 0.2, -1.0, 0.5, 1.1)))
     # slot: open right through, closed all round over the seal length
     x0, y0, w, d, z0 = U.WIRE_SLOT
     zs = [z0 + 0.05 + 0.1 * i for i in range(int((U.BASE_FLOOR - z0) * 10))]

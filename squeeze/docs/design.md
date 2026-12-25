@@ -20,7 +20,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
 | R2 | Reproduce it as a squeeze in the other hand, not a buzz | Servo and oval cam push two curved plates 3 mm outward into the palm and the fingers, in proportion to the partner's squeeze |
 | R3 | Work apart (different rooms) | ESP-NOW radio between the two ESP32-C3s: no router, no app, no pairing step, about 5 ms latency. Section 6 covers range and the option of working across the internet |
 | R4 | Pass back and forth, no judging | Turn-taking: whoever squeezes first has the floor until they let go. No scoring logic exists |
-| R5 | Nice enclosure | Soft-touch cast silicone in each person's colour, glows from inside, no buttons, no seams on the grip. A USB-C socket sits in the base, and nothing sticks out |
+| R5 | Nice enclosure | Soft-touch cast silicone in each person's colour, glows from inside, no buttons, no seams on the grip. A USB-C socket sits in the bottom, and nothing sticks out |
 | R6 | Safe for a 6-year-old | Travel-limited actuator (3 mm, under 2 mm of silicone). No pinch points: the skin covers every moving part. No battery inside: 5 V only, with a fuse and a surge clamp. Child's unit squeezes more gently. **A cord is a hazard of its own: supervised use only** (section 10) |
 | R7 | Easy to live with | Runs from any 5 V, 2 A USB source, never needs charging ([power.md](power.md)). Sleeps by itself and wakes when squeezed or when the partner squeezes |
 
@@ -113,13 +113,13 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
   | 200 N low on a plate | 2.01 |
   | 60 N sideways on the housing | 2.42 |
   | Servo stalled: cam | 2.51 |
-  | Plug pushed in, 20 N / 40 N: rear stops of the socket (by hand, standard resin taken as 40 MPa) | 3.4 / 1.7 |
+  | Plug pushed in, 20 N / 40 N: floor of the base (rough hand estimate, standard resin taken as 40 MPa) | about 6 / 3 |
 
   With the plain strength of JLC's 8228 resin (62 MPa) at the sharpest corner, rev A's chassis gave 1.9 at the hard grip, just below target;
   rev B's is nearly the same part and was not calculated that way again.
   **Not met:** 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4); about 440 N on a
   plate (0.6); 3.5 N·m on the cam (0.15).
-  **Not calculated:** the new foot when someone levers on the plug. Don't pick the unit up by its plug.
+  **Not calculated:** the bottom plate when someone levers on the plug. Don't stand the unit on its plug, and don't pick it up by the plug.
   Drops, wear, screws and glue are not covered.
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
   plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
@@ -299,8 +299,8 @@ to red.
 
 ## 8. Enclosure
 
-**Shape:** a pebble 52 × 42 × 80 mm. The cross-section is an ellipse, the top an ellipsoidal dome, and the base flat
-(50 × 40 mm) so it stands up. Its lowest 10 mm are a hollow foot with the USB-C socket inside; the outside is smooth all round. A 42 mm grip suits a 6-year-old's hand (about the size of a large
+**Shape:** a pebble 52 × 42 × 86 mm. The cross-section is an ellipse, the top an ellipsoidal dome, and the base flat
+(50 × 40 mm) so it stands up when nothing is plugged in. Its lowest 16 mm are a hollow foot with the USB-C socket inside, mouth down. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
 egg) and an adult's.
 
 **Parts** (`hardware/mech/squeeze_unit.py` → `out/*.step, *.stl`):
@@ -325,8 +325,8 @@ on the stops, everything can be slid into place, and the mold core is located by
 
 ![mold](img/unit_mold.png)
 
-**USB-C socket.** A ready-made board (Adafruit 4090) lies in the hollow foot, **outside** the sealed air. The foot's front wall and two stops behind the board are meant to
-take the push and pull of the plug, so the solder joints don't. The bottom plate presses the board up; its two front screws pass through the board's holes.
+**USB-C socket.** A ready-made board (Adafruit 4090) stands upright in the hollow foot, **outside** the sealed air. Two screws hold it to a bracket on the bottom plate, so
+plate and socket come off as one piece. A pull on the plug is meant to load the plate, and a push the floor of the base, not the solder joints.
 Only four wires go up into the sealed space, through a 7 × 2.2 mm slot filled with silicone over about 6 mm.
 **None of this has been built or tested.**
 
@@ -341,7 +341,7 @@ core plug in slowly: the excess leaves through the 8 vent holes in its lid. Demo
 OTA updates over ESP-NOW or Wi-Fi are possible later.
 
 **Finishing touches (optional):** a turned-wood or printed "nest" that holds the pebble
-upright, with a gap for the cable. Deboss initials on the base.
+upright while it is plugged in, with room for the plug and cable underneath (not designed yet). Deboss initials on the base.
 
 ---
 

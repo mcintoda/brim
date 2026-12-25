@@ -11,13 +11,13 @@ How it works mechanically (docs/design.md section 4)
     bosses. 90 deg of cam pushes each plate out 3 mm into the palm and the fingers. An O-ring band
     pulls the plates back; at rest they sit on stops on the housing, so a hard grip bypasses the
     servo gears. Each boss slides in a tunnel in the CAM HOUSING, so the plates translate (no hinge).
-  * POWER: a USB-C socket board (Adafruit 4090) sits in the hollow FOOT of the base, below the sealed air; its mouth opens in
-    the -Y side. The foot's front wall and two ribs trap it, so plugging in and out loads the base and not the solder joints; the
-    BOTTOM plate holds it up. Four wires go up through a slot filled with silicone. The main board (ESP32-C3-MINI-1U,
+  * POWER: a USB-C socket board (Adafruit 4090) stands upright in the hollow FOOT of the base, below the sealed air, with its mouth
+    at the bottom. It is screwed to a bracket on the BOTTOM plate: a pull on the plug loads the plate, a push ends on the base's
+    floor. Four wires go up through a slot filled with silicone. The main board (ESP32-C3-MINI-1U,
     hardware/tools/gen_pcb.py) stands on four ledges of the base. A screwed SERVO BAR keeps the servo in its cradle.
 
 Coordinates: X = width (52), Y = thickness (42, palm <-> fingers, the plates move along Y),
-Z = up, Z = 0 on the base's floor; the foot goes down to Z = -9.7 (overall height 79.7).
+Z = up, Z = 0 on the base's floor; the foot goes down to Z = -16.2 (overall height 86.2).
 
     python3 squeeze/hardware/mech/squeeze_unit.py   ->  out/*.step, *.stl, docs/img/unit_*.png
 """
@@ -104,17 +104,18 @@ SOLDER = 1.5                                 # solder and wire ends, proud of ei
 # USB-C socket board, Adafruit 4090 rev B, from its EAGLE file: outline, thickness, corner radius; holes and pads from its
 # front edge and centre line; the socket's shell (its mouth is level with the front edge)
 SOCK = dict(w=20.32, l=13.97, t=1.6, r=2.54, hole=(7.62, 2.54), hole_r=1.25, shell=(8.94, 7.35, 3.2),
-            pads=(1.27, 3.81, -6.35, -8.89), pad_l=11.43)            # D-, D+, VBUS, GND, seen from above, plug side in front
-FOOT_Z, FOOT_WALL, FOOT_R = -9.7, 2.2, 1.0   # hollow foot under the base: bottom, wall, edge fillet
-SOCK_Y, SOCK_Z = -18.0, -6.7                 # front edge and underside of the socket board
-SOCK_PLAY = 0.2
-MOUTH = (13.4, 7.0)                          # opening for the plug's grip (USB-C: at most 12.35 x 6.5)
-PLATE_B = (-9.5, 1.2, 0.25)                  # bottom plate: underside, thickness, play
-FOOT_SCREWS = [(-7.62, -15.46), (7.62, -15.46), (-13.0, 9.5), (13.0, 9.5)]    # M2 x 6 from below; the front two also hold the socket board
-FOOT_SCREW_L, FOOT_PILOT = 6.0, -1.0         # the pilots end below the floor: no leak
+            pads=(1.27, 3.81, -6.35, -8.89), pad_l=11.43)            # D-, D+, VBUS, GND, seen from the socket's side, mouth down
+FOOT_Z, FOOT_WALL, FOOT_R = -16.2, 2.2, 1.0  # hollow foot under the base: bottom, wall, edge fillet
+SOCK_Z = -14.2                               # mouth edge of the upright socket board; its top edge ends 0.23 under the floor
+SOCK_BACK = 3.2                              # y of its back; the shell's middle is then on y = 0
+MOUTH = (13.4, 7.6)                          # opening for the plug's grip (USB-C: at most 12.35 x 6.5)
+PLATE_B = (-16.0, 1.8, 0.25)                 # bottom plate: underside, thickness, play
+BRACKET_D, BRACKET_H = 6.2, 8.0              # bracket behind the socket board: depth, height above the plate
+SOCK_SCREW_L, SOCK_PILOT = 6.0, 4.8          # 2 x M2 x 6 through the socket board into the bracket; hole depth
+FOOT_SCREWS = [(-15.2, -10.2), (15.2, -10.2), (-15.2, 10.2), (15.2, 10.2)]    # M2 x 6 from below
+FOOT_SCREW_L, FOOT_PILOT = 6.0, -7.0         # the pilots end far below the floor: no leak
 HEAD_SEAT = 1.8                              # recess for an M2 pan head
-REAR_STOPS = [(-3.0, 2.6), (8.0, 4.0)]       # behind the socket board, between its wires: x, width
-WIRE_SLOT = (-4.8, 1.4, 7.0, 2.2, -4.4)      # the four wires go up: x, y, width, depth, lower end. Filled with silicone
+WIRE_SLOT = (-4.8, -5.0, 7.0, 2.2, -4.4)     # the four wires go up: x, y, width, depth, lower end. Filled with silicone
 # bar over the servo's open side, 2 x M2 x 6 into the columns
 BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
 # spare holes in the chassis, from an earlier version with a battery: (x, y, w, d) and (x, z). Harmless, kept so that the part keeps its strength tests
@@ -196,24 +197,22 @@ def add_foot(b):
     at = cq.Workplane("XY").center(x, y)
     post = at.circle(2.4).extrude(FRONT_SCREW_TOP).cut(slab(-1, 0.5)).intersect(tube(SKIN + BEAD_D, 0, 20))
     b = b.union(post.cut(box(x, -8.95, Z_PCB, 9, 10, 20))).cut(at.circle(SCREW_CLEAR_R).extrude(FRONT_SCREW_TOP + 1)) \
-        .union(box(x, -15.3, 0.5, 9.0, 4.5, Z_PCB - 0.5).edges("|Z and >Y").fillet(0.8))
-    # foot: a ring under the floor, flat inside behind the opening
-    h, s = -FOOT_Z, SOCK
+        .union(box(x, -16.05, 0.5, 9.0, 6.0, Z_PCB - 0.5).edges("|Z and >Y").fillet(0.8)
+               .intersect(cq.Workplane("XY").ellipse(22.9, 17.9).extrude(20)))       # solid up to the wall
+    # foot: a ring under the floor
+    h = -FOOT_Z
     ring = cq.Workplane("XY").ellipse(B, A, rotation_angle=90).extrude(h).faces("<Z").edges().fillet(FOOT_R).translate((0, 0, FOOT_Z))
     ring = ring.cut(foot_room(FOOT_Z, h))
-    zt, rear = SOCK_Z + s["t"] + 0.1, SOCK_Y + s["l"]
-    for i, (x, y) in enumerate(FOOT_SCREWS):
-        zb = zt if i < 2 else PLATE_B[0] + 2.8 + 0.1
-        ring = ring.union(cq.Workplane("XY").center(x, y).circle(2.3).extrude(0.2 - zb).translate((0, 0, zb)))
-    for x, w in REAR_STOPS:                                # behind the socket board and over its edge
-        ring = ring.union(box(x, rear + SOCK_PLAY + 1.5, SOCK_Z, w, 3.0, 0.2 - SOCK_Z)) \
-            .union(box(x, rear - 0.5, zt, w, 1.6, 0.2 - zt))
+    for (x, y) in FOOT_SCREWS:                             # posts for the bottom plate, each with a web to the wall
+        zb, a = PLATE_B[0] + 2.8 + 0.1, math.degrees(math.atan2(y, x))
+        web = box(4.0, 0, 0, 8.0, 3.0, 0.2 - zb).rotate((0, 0, 0), (0, 0, 1), a).translate((x, y, zb))
+        ring = ring.union(cq.Workplane("XY").center(x, y).circle(2.4).extrude(0.2 - zb).translate((0, 0, zb))) \
+            .union(web.intersect(cq.Workplane("XY").ellipse(A - 1, B - 1).extrude(40, both=True)))
+    ring = ring.union(box(0, SOCK_BACK + 2.8, -5.0, 30, 2.0, 5.2))      # stiffens the floor where a pushed plug ends
     x, y, w, d, z = WIRE_SLOT
     ring = ring.union(box(x, y, z, w + 2.4, d + 2.4, 0.2 - z).edges("|Z").fillet(1.0))
     b = b.union(ring)
     b = b.cut(box(x, y, z, w, d, BASE_FLOOR + 1 - z).edges("|Z").fillet(0.6))
-    zc = SOCK_Z + s["t"] + s["shell"][2] / 2
-    b = b.cut(box(0, SOCK_Y - SOCK_PLAY - 5 + 0.1, zc - MOUTH[1] / 2, MOUTH[0], 10, MOUTH[1]).edges("|Y").fillet(3.0))
     for (x, y) in FOOT_SCREWS:
         b = b.cut(cq.Workplane("XY").center(x, y).circle(SCREW_PILOT_R).extrude(FOOT_PILOT - FOOT_Z).translate((0, 0, FOOT_Z)))
     for (x, y) in SCREWS + [FRONT_SCREW]:                  # their counterbores open into the foot
@@ -224,13 +223,13 @@ def add_foot(b):
 
 
 def foot_room(z, h, inset=0.0):
-    """The foot's inside: an ellipse, flat at the front, plus the socket board's place."""
-    s, p = SOCK, SOCK_PLAY
-    front = SOCK_Y - p
-    e = cq.Workplane("XY").ellipse(B - FOOT_WALL - inset, A - FOOT_WALL - inset, rotation_angle=90).extrude(h) \
-        .cut(box(0, front + inset - 10, -1, 80, 20, h + 2))
-    w, l = s["w"] + 2 * (p - inset), s["l"] + 2 * (p - inset)
-    return e.union(box(0, SOCK_Y + s["l"] / 2, 0, w, l, h).edges("|Z").fillet(s["r"] + p - inset)).translate((0, 0, z))
+    """The foot's inside."""
+    return cq.Workplane("XY").ellipse(B - FOOT_WALL - inset, A - FOOT_WALL - inset, rotation_angle=90).extrude(h).translate((0, 0, z))
+
+
+def upright(w):
+    """From the socket board's own frame (x, distance from the mouth, height) to its place in the foot."""
+    return w.rotate((0, 0, 0), (1, 0, 0), 90).translate((0, SOCK_BACK, SOCK_Z))
 
 
 def socket():
@@ -245,26 +244,31 @@ def socket():
     for x in (-4.32, 4.32):
         for y in (2.6, 6.78):
             c = c.union(cq.Workplane("XY").center(x, y).circle(0.5).extrude(0.8).translate((0, 0, -0.8)))
-    return c.translate((0, SOCK_Y, SOCK_Z))
+    return upright(c)
 
 
 def bottom():
-    """Plate that closes the foot. Its front bosses press the socket board against the pillars; ribs carry the board's rear edge."""
+    """Plate that closes the foot, with the opening for the plug and the bracket that carries the socket board."""
     z, t, p = PLATE_B
-    room = foot_room(z, 2.8, p)
+    room, zi, s = foot_room(z, 2.8, p), z + t, SOCK
     c = foot_room(z, t, p)
     for (x, y) in FOOT_SCREWS:
         c = c.union(cq.Workplane("XY").center(x, y).circle(2.6).extrude(2.8)
                     .union(cq.Workplane("XY").center(x, y).circle(3.2).extrude(HEAD_SEAT)).translate((0, 0, z)).intersect(room))
+    y0, d = SOCK_BACK + 0.05, BRACKET_D
+    for sx in (-1, 1):                                     # behind the board, and round its lower corners
+        c = c.union(box(sx * 9.0, y0 + d / 2, zi - 0.5, 7.0, d, BRACKET_H + 0.5))
+        c = c.union(box(sx * 11.25, y0 - 0.6, zi - 0.5, 2.5, 3.2, 5.5))
+        c = c.union(box(sx * 9.6, y0 - 0.8, zi - 0.5, 3.0, 1.6, 1.8))
+    c = c.union(box(0, y0 + d - 1.5, zi - 0.5, 14, 3.0, BRACKET_H + 0.5))
+    seat = box(0, s["l"] / 2 + 0.0, -0.15, s["w"] + 0.4, s["l"] + 0.04, s["t"] + 1.0).edges("|Z").fillet(s["r"])
+    c = c.cut(upright(seat).intersect(box(0, 0, -100, 100, 2 * y0, 200)))
     for sx in (-1, 1):
-        c = c.union(box(sx * 8.0, SOCK_Y + SOCK["l"] - 0.7, z, 3.6, 1.2, SOCK_Z - z - 0.1))
+        c = c.cut(cq.Workplane("XZ").center(sx * s["hole"][0], SOCK_Z + s["hole"][1]).circle(SCREW_PILOT_R).extrude(-SOCK_PILOT).translate((0, y0, 0)))
+    c = c.cut(box(0, 0, z, MOUTH[0], MOUTH[1], t).edges("|Z").fillet(3.0))
     for (x, y) in FOOT_SCREWS:
         c = c.cut(cq.Workplane("XY").center(x, y).circle(1.15).extrude(4).translate((0, 0, z))) \
             .cut(cq.Workplane("XY").center(x, y).circle(SCREW_HEAD_D / 2 + 0.15).extrude(HEAD_SEAT).translate((0, 0, z)))
-        if y < -10:                                        # recess open to the front: no thin web there
-            c = c.union(box(x, y - 5, z, 6.4, 10, HEAD_SEAT).intersect(room)) \
-                .cut(cq.Workplane("XY").center(x, y).circle(SCREW_HEAD_D / 2 + 0.15).extrude(HEAD_SEAT).translate((0, 0, z))) \
-                .cut(box(x, y - 5, z, SCREW_HEAD_D + 0.3, 10, HEAD_SEAT))
     return c
 
 
@@ -431,7 +435,7 @@ def chassis():
 
 
 def screws():
-    """The three base screws with their sealing rings, two for the servo bar, four for the bottom plate (placeholders)."""
+    """The three base screws with their sealing rings, two for the servo bar, four for the bottom plate, two for the socket board (placeholders)."""
     out = None
     zh = SEAL_SEAT - SEAL_H                                # underside of the head
     for (x, y), l in [(q, SCREW_L) for q in SCREWS] + [(FRONT_SCREW, FRONT_SCREW_L)]:
@@ -446,6 +450,8 @@ def screws():
         out = out.union(m2(cq.Workplane("XZ", origin=(0, BAR_SEAT, 0)).center(sx * BAR_SCREW[0], BAR_SCREW[1]), 1))
     for (x, y) in FOOT_SCREWS:
         out = out.union(m2(cq.Workplane("XY", origin=(0, 0, PLATE_B[0] + HEAD_SEAT)).center(x, y), 1, FOOT_SCREW_L))
+    for sx in (-1, 1):
+        out = out.union(m2(cq.Workplane("XZ", origin=(0, SOCK_BACK - SOCK["t"], 0)).center(sx * SOCK["hole"][0], SOCK_Z + SOCK["hole"][1]), -1, SOCK_SCREW_L))
     return out
 
 
@@ -460,13 +466,14 @@ def wire(pts, r):
 
 def usb_wires():
     """The four wires: from the socket board's pads up through the slot, under the main board and up through its pads."""
-    wires, top = None, SOCK_Z + SOCK["t"]
+    wires, yf, zp = None, SOCK_BACK - SOCK["t"], SOCK_Z + SOCK["pad_l"]
     x0, ys, _, _, z0 = WIRE_SLOT
     for i, (x, y) in enumerate(USB_PADS):
-        r, px, py = (0.45, 0.6)[i > 1], SOCK["pads"][i], SOCK_Y + SOCK["pad_l"]
-        xs, zc, yc = x0 + (-2.7, -1.5, 0.2, 2.1)[i], z0 - (2.6, 2.6, 0.9, 0.9)[i], (-0.1, 1.4, -0.1, 1.4)[i]     # they cross under the slot
-        w = wire([(px, py, top - 1.0), (px, py, top + 0.9)], 0.4).union(
-            wire([(px, py, top + 0.9), (px, -3.4, top + 0.9), (px, -1.7, zc), (px, yc, zc), (xs, yc, zc), (xs, ys, z0 - 0.2), (xs, ys, 2.2), (x, y + 1.0, 2.2), (x, y, 2.4)], r)) \
+        r, px = (0.45, 0.6)[i > 1], SOCK["pads"][i]
+        xs, zc = x0 + (-2.7, -1.5, 0.2, 2.1)[i], z0 - (0.7, 1.9, 0.9, 2.3)[i]
+        yc = (-1.4, -1.4, -2.9, -2.9)[i]                                                                         # they cross under the slot
+        w = wire([(px, yf + 1.0, zp), (px, yf - 0.8, zp)], 0.4).union(
+            wire([(px, yf - 0.8, zp), (px, yc if i < 2 else -0.6, zc), (xs, yc, zc), (xs, ys, z0 - 0.6), (xs, ys, 2.2), (x, y + 1.0, 2.2), (x, y, 2.4)], r)) \
             .union(wire([(x, y, 2.4), (x, y, Z_PCB + PCB_T + 1.0)], 0.35))
         wires = w if wires is None else wires.union(w)
     return wires.cut(socket())

@@ -85,7 +85,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `chassis.stl` | 2 | SLA **8228** | Carries every load. See "Which resin" below |
 | `plate_pos.stl` | 2 | SLA **8228** | Smooth surface: the bosses slide in the chassis tunnels |
 | `plate_neg.stl` | 2 | SLA **8228** | |
-| `bottom.stl` | 2 | SLA **8228** | Closes the foot and holds the USB-C socket board up |
+| `bottom.stl` | 2 | SLA **8228** | Closes the foot and carries the USB-C socket board on its bracket |
 | `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle |
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
@@ -115,8 +115,8 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
 | 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach |
-| 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, above the USB-C socket |
-| 12 | the same, **M2 × 6** | | 6 per unit: 4 for the bottom plate, 2 for the servo bar |
+| 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, at the front |
+| 16 | the same, **M2 × 6** | | 8 per unit: 4 for the bottom plate, 2 for the USB-C socket board, 2 for the servo bar |
 | 6 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under the heads of the three base screws: seals the air volume |
 | — | 5-minute epoxy | | Fixes the horn in the cam |
 | — | Silicone wire: **24 AWG** (at most 1.6 mm thick) red and black, **28 AWG** white and green, 30 AWG; thin foam tape, **neutral-cure** RTV silicone | | 24 and 28 AWG for the USB-C socket, 30 AWG for the LED. RTV seals the wires' slot in the base. Not the kind that smells of vinegar: it corrodes copper |
@@ -136,7 +136,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 
 ## 5. Assembly and first flash (per unit)
 
-1. **USB-C socket board first, on its own.** Solder 60 mm wires into its pads **from the top** (the side with the socket) and trim them to 1 mm underneath: red 24 AWG to
+1. **USB-C socket board first, on its own.** Solder 80 mm wires into its pads **from the top** (the side with the socket) and trim them to 1 mm underneath: red 24 AWG to
    **VBUS**, black 24 AWG to **GND**, white 28 AWG to **D−**, green 28 AWG to **D+**. Keep the free ends apart, plug it into the power bank and
    measure: red to black must be **+5 V** (4.75–5.25 V). Unplug it.
 2. **Wires up through the slot, before soldering the other end.** Feed the four wires from below through the slot in the base's floor. They cannot be passed through
@@ -175,12 +175,12 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Press the bottom of each plate inwards: its foot must touch the post on the floor.
    - Stick the antenna to the outer face of the tall side column and
      the LED tab to the post (LED facing up).
-10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. The socket board must still hang loose: it covers the front screw. Lower the chassis until it stands on the base rim, and drive the three
+10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Let the socket board hang out of the foot on its wires, out of the way of the screws. Lower the chassis until it stands on the base rim, and drive the three
     screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the base groove.
     Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks: check the wire slot, then add a thin
     bead of RTV in the groove.
-11. **Socket and bottom plate:** push the socket board up into the foot with its mouth at the opening, fold the wires behind it, and put the bottom plate on. Drive its four
-    M2 × 6 screws until they just stop: the front two go through the socket board. Plug the cable in and out ten times: the board must not move.
+11. **Socket and bottom plate:** set the socket board on the bottom plate, mouth down in the opening, back against the bracket, and fix it with two M2 × 6 screws. Fold the
+    wires into the foot, push the plate in and drive its four M2 × 6 screws until they just stop. No wire may be pinched. Plug the cable in and out ten times: the board must not move.
 12. **Before anyone plays:** no sharp edges, no warm spots after 10 minutes, the plug pulls out easily, and the rules for the cord in
     [power.md](power.md). Someone qualified should check the design and the first unit.
 

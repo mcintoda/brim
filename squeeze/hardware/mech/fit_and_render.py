@@ -130,7 +130,7 @@ def main():
     ax = fig.add_subplot(1, 3, 3, projection="3d")
     ex = {}
     for n, w in rest.items():
-        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, servo_bar=12, pcb=5, parts=5, bottom=-24, socket=-12, led=12).get(n, 0)
+        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, servo_bar=12, pcb=5, parts=5, bottom=-24, socket=-24, led=12).get(n, 0)
         dy = dict(plate_pos=24, plate_neg=-18, servo_bar=14).get(n, 0)
         ex[n] = w.translate((0, dy, dz))
     draw(ax, ex, lim=55, elev=12, azim=-35); ax.set_title("exploded", fontsize=10)

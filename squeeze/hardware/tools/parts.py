@@ -77,9 +77,9 @@ R("R32", "10k", "+3V3", "IO8")
 # ---------------------------------------------------------------- 5 V input: four wires from the USB-C socket board in the base's foot
 # USB-C socket (Adafruit 4090) -> J1 -> F1 -> +5V -> U3 (3.3 V) and U5 (servo switch). No battery, no charger, no connector on the board.
 P("J1", WIRE2_BIG, "USB-C socket, power", {"1": "VBUS", "2": GND}, placed=False,
-  note="Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 60 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND)")
+  note="Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 80 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND)")
 P("J3", WIRE2, "USB-C socket, data", {"1": "USB_DN", "2": "USB_DP"}, placed=False,
-  note="the same socket board, 60 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them")
+  note="the same socket board, 80 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them")
 P("F1", "Fuse:Fuse_1206_3216Metric", "nSMD200-12V", {"1": "VBUS", "2": "+5V"}, lcsc="C22436017",
   note="resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or swapped wires (through D4) cannot burn")
 P("D4", "Diode_SMD:D_SOD-123F", "SMF5.0A", {"1": "+5V", "2": GND}, lcsc="C151296",
