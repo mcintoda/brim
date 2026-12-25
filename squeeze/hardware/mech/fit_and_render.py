@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squeeze_unit as U  # noqa: E402
 
 COLORS = dict(skin="#f08a5d", base="#d9d4cc", chassis="#8f9bb3", plate_pos="#5b7db1", plate_neg="#5b7db1",
-              cam="#e8c547", bottom="#4fa39a", servo_bar="#4fa39a", socket="#2f6fb5", wires="#b5443c", pcb="#2f7d4f", parts="#333333",
+              cam="#e8c547", servo_bar="#4fa39a", socket="#2f6fb5", pcb="#2f7d4f", parts="#333333",
               servo="#3a6fd8", led="#ffffff", horn="#f4f4f4", screws="#777777")
 # parts that are meant to touch: the cam rides on the plate bosses
 TOUCH = {frozenset(("cam", "plate_pos")), frozenset(("cam", "plate_neg"))}
@@ -108,8 +108,8 @@ def main():
                               "; ".join(f"{a}/{b} {v:.1f} mm^3" for a, b, v in bad)))
 
     # air volume inside the skin and base, and the squeeze stroke
-    inside = U.pebble(U.SKIN)
-    solids = sum(vol(inside, w) for n, w in rest.items() if n not in ("skin", "socket", "bottom"))
+    inside = U.pebble(U.SKIN).union(cq.Workplane("XY").ellipse(22.7, 17.7).extrude(3 - U.BASE_FLOOR).translate((0, 0, U.BASE_FLOOR)))
+    solids = sum(vol(inside, w) for n, w in rest.items() if n != "skin")
     air = inside.val().Volume() - solids
     plate_area = 2 * 2 * U.PLATE_HALF_W * (U.PLATE_Z[1] - U.PLATE_Z[0]) * 0.85   # both plates, curved
     print(f"  air inside: {air / 1000:.1f} cm^3; plate area {plate_area / 100:.0f} cm^2")
@@ -130,7 +130,7 @@ def main():
     ax = fig.add_subplot(1, 3, 3, projection="3d")
     ex = {}
     for n, w in rest.items():
-        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, servo_bar=12, pcb=5, parts=5, bottom=-24, socket=-24, led=12).get(n, 0)
+        dz = dict(skin=45, chassis=12, plate_pos=12, plate_neg=12, cam=12, servo=12, servo_bar=12, pcb=5, parts=5, socket=-3, led=12).get(n, 0)
         dy = dict(plate_pos=24, plate_neg=-18, servo_bar=14).get(n, 0)
         ex[n] = w.translate((0, dy, dz))
     draw(ax, ex, lim=55, elev=12, azim=-35); ax.set_title("exploded", fontsize=10)

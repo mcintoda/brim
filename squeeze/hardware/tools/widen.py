@@ -68,9 +68,9 @@ def main():
                 stats.setdefault(n, []).append(w)
                 break
     have = {z.GetNetname() for z in b.Zones() if not z.GetIsRuleArea()}
-    for n, pts in G.POURS:
+    for n, pts, *lay in G.POURS:
         if n not in have:
-            G.zone(b, b.FindNet(n), pcbnew.F_Cu, pts, prio=1)
+            G.zone(b, b.FindNet(n), *(lay or [pcbnew.F_Cu]), pts, prio=1)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     b.Save(PCB)
     for n, ws in sorted(stats.items()):

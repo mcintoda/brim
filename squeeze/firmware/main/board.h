@@ -1,4 +1,4 @@
-/* squeeze main board rev B (USB powered): ESP32-C3-MINI-1U (hardware/tools/parts.py is the source of truth).
+/* squeeze main board rev C (USB powered; same pins as rev B): ESP32-C3-MINI-1U (hardware/tools/parts.py is the source of truth).
  * Strapping pins: GPIO2 and GPIO8 pulled up (unused), GPIO9 = BOOT test pad (internal pull-up). */
 #pragma once
 

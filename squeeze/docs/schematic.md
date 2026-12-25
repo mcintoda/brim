@@ -1,4 +1,4 @@
-# squeeze main board: netlist (rev B)
+# squeeze main board: netlist (rev C)
 
 Generated from `hardware/tools/parts.py` by `netlist_doc.py`: the board is built from the same data, so this
 is what is on the copper. The circuit blocks are explained in [design.md](design.md) section 5. The routed board:
@@ -24,10 +24,9 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | D3 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DN; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D4 | SMF5.0A | C151296 | 1: +5V; 2: GND | surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more |
 | D5 | BAV99 | C2500 | 1: +5V; 2: LED_A; 3: — | two diodes in series: 5 V - 1.4 V = 3.6 V for the LED. An LED that is off must not lift its GPIO above 3.6 V |
-| F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or swapped wires (through D4) cannot burn |
-| J1 | USB-C socket, power *(hand)* |  | 1: VBUS; 2: GND | Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 80 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND) |
+| F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board should not burn |
+| J1 | TYPE-C-31-E-17 | C7424785 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | upright USB-C socket with a rubber sealing ring, 6.0 mm high, IPX5, 5 A. Data for flashing and the log; a power bank ignores it |
 | J2 | Servo MG90S *(hand)* |  | 1: VSERVO; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
-| J3 | USB-C socket, data *(hand)* |  | 1: USB_DN; 2: USB_DP | the same socket board, 80 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them |
 | J4 | LED wires *(hand)* |  | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab. Common anode |
 | J5 | LED tab wires *(hand)* |  | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B |  |
 | R4 | 100k 1% 0402 | C25741 | 1: +5V; 2: V5_SENSE | +5V x 56/156: 5.5 V reads 1.97 V. Shows a weak supply or cable |
@@ -36,6 +35,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | R7 | 4.7k 1% 0402 | C25900 | 1: +3V3; 2: SCL |  |
 | R10 | 2.2k 1% 0402 | C25879 | 1: SERVO_EN; 2: GND | servo off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up after reset, so EN sits at 0.15 V (on above 1.13 V) |
 | R11 | 100 1% 0402 | C25076 | 1: SERVO_PWM; 2: SERVO_SIG |  |
+| R12 | 5.1k 1% 0402 | C25905 | 1: CC1; 2: GND | tells the USB-C source to give 5 V. One resistor per CC pin: a shared one fails with some cables |
+| R13 | 5.1k 1% 0402 | C25905 | 1: CC2; 2: GND |  |
 | R16 | 220 1% 0402 | C25091 | 1: LED_R; 2: LED_RK |  |
 | R17 | 100 1% 0402 | C25076 | 1: LED_G; 2: LED_GK |  |
 | R18 | 100 1% 0402 | C25076 | 1: LED_B; 2: LED_BK |  |
@@ -59,8 +60,10 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | +3V3 | C15.1 C25.1 C30.1 C31.1 R6.1 R7.1 R30.1 R31.1 R32.1 TP5.1 U1.3 U3.1 U3.2 U4.1 U4.6 U4.10 |
 | +5V | C14.1 C16.1 D4.1 D5.1 F1.2 R4.1 TP6.1 U3.4 U3.6 U5.1 |
 | BOOT | TP1.1 U1.23 |
+| CC1 | J1.A5 R12.1 |
+| CC2 | J1.B5 R13.1 |
 | EN | C32.1 R30.2 U1.8 |
-| GND | C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C24.2 C25.2 C30.2 C31.2 C32.2 D2.2 D3.2 D4.2 J1.2 J2.2 R5.2 R10.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U3.3 U3.5 U3.7 U4.3 U4.5 U4.7 U4.8 U4.9 U5.2 |
+| GND | C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C24.2 C25.2 C30.2 C31.2 C32.2 D2.2 D3.2 D4.2 J1.A1 J1.A12 J1.B1 J1.B12 J1.S1 J2.2 R5.2 R10.2 R12.2 R13.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U3.3 U3.5 U3.7 U4.3 U4.5 U4.7 U4.8 U4.9 U5.2 |
 | IO2 | R31.2 U1.5 |
 | IO8 | R32.2 U1.22 |
 | LED_A | D5.2 J4.1 |
@@ -81,8 +84,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TAB_G | D1.3 J5.3 |
 | TAB_R | D1.2 J5.2 |
 | TXD | TP2.1 U1.31 |
-| USB_DN | D3.1 J3.1 U1.26 |
-| USB_DP | D2.1 J3.2 U1.27 |
+| USB_DN | D3.1 J1.A7 J1.B7 U1.26 |
+| USB_DP | D2.1 J1.A6 J1.B6 U1.27 |
 | V5_SENSE | C24.1 R4.2 R5.1 U1.12 |
-| VBUS | F1.1 J1.1 |
+| VBUS | F1.1 J1.A4 J1.A9 J1.B4 J1.B9 |
 | VSERVO | C17.1 C18.1 J2.1 U5.5 U5.6 |

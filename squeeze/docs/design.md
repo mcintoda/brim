@@ -1,4 +1,4 @@
-# squeeze: system design (rev B, USB powered)
+# squeeze: system design (rev C, USB powered)
 
 Two identical hand-held pebbles. Squeeze yours and the other one squeezes its holder's hand
 with the same rhythm and strength, live. It recreates a game: one person squeezes a pattern
@@ -113,13 +113,15 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
   | 200 N low on a plate | 2.01 |
   | 60 N sideways on the housing | 2.42 |
   | Servo stalled: cam | 2.51 |
-  | Plug pushed in, 20 N / 40 N: floor of the base (rough hand estimate, standard resin taken as 40 MPa) | about 6 / 3 |
+
+  **Plug pushed in** (hand estimate): the board bends between the chassis pins by about 700 microstrain at 20 N, a plug's usual limit, and 1400 at 40 N. Small
+  ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.
 
   With the plain strength of JLC's 8228 resin (62 MPa) at the sharpest corner, rev A's chassis gave 1.9 at the hard grip, just below target;
   rev B's is nearly the same part and was not calculated that way again.
   **Not met:** 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4); about 440 N on a
   plate (0.6); 3.5 N·m on the cam (0.15).
-  **Not calculated:** the bottom plate when someone levers on the plug. Don't stand the unit on its plug, and don't pick it up by the plug.
+  **Not calculated:** the solder joints when someone levers on the plug. The floor's pocket is meant to take that, if its ribs fit the socket closely. Don't stand the unit on its plug, and don't pick it up by the plug.
   Drops, wear, screws and glue are not covered.
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
   plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
@@ -148,33 +150,32 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
 ## 5. Electronics
 
-One custom board per unit, **assembled by JLC** (4 layers, 1.0 mm, all parts on top): an ellipse 43.2 × 33.2 mm that
+One custom board per unit, **assembled by JLC** (4 layers, 1.6 mm, parts on both sides): an ellipse 43.2 × 33.2 mm that
 sits in the base pocket, with notches for the two base screws and a break-off LED tab. The netlist, part by part,
 is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.py`, which also builds the board.
 
 ![board](img/pcb_layers.png)
 
-**Rev B layout:** 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-243 track segments and 104 vias, **DRC clean** (0 unconnected, 0 clearance / edge / hole errors; only notices about embedded footprints).
+**Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
+(only the socket had to move, so rev B's top side is nearly unchanged). 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
+272 track segments and 117 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; two ground pads (U1.11, C32.2) have one relief spoke instead of two, plus their own via.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
-every ground pad, and carries over rev A's finished tracks on the half of the board that did not change (`OLD_BOARD`); `route.py`
-draws the rest; `tidy.py` redraws every track (45° steps, no acute corners, square or corner entry into pads); `widen.py` widens the
-power tracks and adds copper areas on the 5 V path; `stitch.py` adds ground vias; `drc.py`, `check_tracks.py` and `check_dfm.py` measure the result. The last few corrections
-were made in the board file itself, so running the tools again gives a slightly different board: **the KiCad file is the one to order from**.
+every ground pad, the USB lines and what had to go round the socket, and carries over rev B's finished tracks elsewhere (`OLD_BOARD`); `tidy.py` redraws every track (45° steps, no acute corners, square or corner entry into pads); `widen.py` widens the
+power tracks and adds copper areas on the 5 V path; `stitch.py` adds ground vias; `drc.py`, `check_tracks.py` and `check_dfm.py` measure the result. **The KiCad file is the one to order from.**
 Ground pads have thermal reliefs (0.3 mm spokes, 0.25 mm gap), so small parts heat evenly and wires can be soldered. The exposed pads of
 U1 and U3 are solid on purpose: they carry heat.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
 | Radio + MCU | **ESP32-C3-MINI-1U-N4** (C2911374) | External antenna on its U.FL: an adhesive 45 × 7 mm FPC antenna on the outer face of the chassis's tall side column |
-| 5 V input | **USB-C socket board, Adafruit 4090** (hand part), wired to J1 and J3; fuse **nSMD200-12V** (C22436017: holds 2 A, trips at 3.5 A); surge clamp **SMF5.0A** (C151296: 9.2 V at most) | Plugging in a live cable rings up to about twice 5 V: everything on the 5 V rail is rated above the clamp. Only 10 µF at the plug, the USB limit |
+| 5 V input | **HRO TYPE-C-31-E-17** (C7424785): upright 16-pin USB-C socket, 6.0 mm high, with a rubber sealing ring, 5 A; 5.1 k from each CC pin to ground, so a USB-C source gives 5 V; fuse **nSMD200-12V** (C22436017: holds 2 A, trips at 3.5 A); surge clamp **SMF5.0A** (C151296: 9.2 V at most) | Plugging in a live cable rings up to about twice 5 V: everything on the 5 V rail is rated above the clamp. Only 10 µF at the plug, the USB limit |
 | 3.3 V | **TI TLV767-33** (C2848334), 1 A, 16 V input | Takes the clamp voltage without help, which most small regulators don't. 80 µA at rest: irrelevant on USB |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF behind it | Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit colour would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
-| USB data | On the socket's D− and D+ | For flashing and the self-test. Straight to the module's own USB (no series resistors, as in Espressif's reference). D2 and D3 (TPD1E10B06, C2987697) lead static to ground. The CC resistors are on the socket board |
+| USB data | On the socket's D− and D+ | For flashing and the self-test. Straight to the module's own USB (no series resistors, as in Espressif's reference). D2 and D3 (TPD1E10B06, C2987697) lead static to ground. D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
 
 ### Pins (`firmware/main/board.h`)
 | GPIO | Use |
@@ -299,35 +300,39 @@ to red.
 
 ## 8. Enclosure
 
-**Shape:** a pebble 76 × 42 × 86 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
-(54 × 40 mm) so it stands up when nothing is plugged in. Its lowest 16 mm are a hollow foot with the USB-C socket inside, mouth down. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
+**Shape:** a pebble 76 × 42 × 75 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
+(52 × 38 mm) so it stands up when nothing is plugged in. The USB-C opening is in the middle of the flat bottom. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
 egg) and an adult's.
 
 **Parts** (`hardware/mech/squeeze_unit.py` → `out/*.step, *.stl`):
 
 | Part | Make | Notes |
 |---|---|---|
-| Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall over the plates, up to 14 mm of soft silicone at the sides; 52 cm³ (56 g) per unit. The room inside is unchanged by the wide outside, so the air volume is too. A translucent tint lets the LED glow through |
+| Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall over the plates, up to 14 mm of soft silicone at the sides; 51 cm³ (55 g) per unit. The room inside is unchanged by the wide outside, so the air volume is too. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
-| Base | SLA (JLC3DP), white | Flat bottom, four ledges for the board, groove for the skin bead, three screw holes with O-ring seats, hollow foot for the USB-C socket |
-| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
-| Bottom plate, servo bar | SLA (JLC3DP), 8228 | Four and two M2 × 6 screws |
+| Base | SLA (JLC3DP), white | Flat bottom, four ledges for the board, groove for the skin bead, three screw holes with O-ring seats. The floor is solid, 5.7 mm thick, with the pocket and the opening for the USB-C socket |
+| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Three pins hold the board down over the USB-C socket. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
+| Servo bar | SLA (JLC3DP), 8228 | Two M2 × 6 screws |
 | Plates ×2, cam | SLA (JLC3DP), 8228 | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
 
 ![base with the USB-C socket](img/unit_base.png)
 
 ![screws, seals, cam and stops](img/unit_joints.png)
 
-(The second picture is from rev A: battery coil still under the board, no foot. Screws, seals and cam work the same way.)
+(The second picture is from rev A: battery coil still under the board. Screws, seals and cam work the same way.)
 
 `check_print.py` checks the STL files against JLC3DP's SLA limits. `check_board_fit.py` puts the real board outline and parts into the case. `check_build.py` checks that the parts can be built: each is one solid, the screws reach, the horn is keyed, the plates rest
 on the stops, everything can be slid into place, and the mold core is located by four pins.
 
 ![mold](img/unit_mold.png)
 
-**USB-C socket.** A ready-made board (Adafruit 4090) stands upright in the hollow foot, **outside** the sealed air. Two screws hold it to a bracket on the bottom plate, so
-plate and socket come off as one piece. A pull on the plug is meant to load the plate, and a push the floor of the base, not the solder joints.
-Only four wires go up into the sealed space, through a 7 × 2.2 mm slot filled with silicone over about 6 mm.
+**USB-C socket.** It is soldered under the main board and reaches through a pocket in the base's solid floor: no socket board, no bottom plate, no wires. How it is held:
+- **Knocks sideways:** six thin ribs in the pocket hold the socket's housing, so the floor should take the knock before the solder joints do.
+- **Pull:** the socket lands on the 1.5 mm edge of the opening, and the board on its four ledges.
+- **Push:** three pins on the chassis stop the board from bending up.
+- **Air:** the rubber ring round the socket is squeezed in the pocket by about 0.1–0.2 mm. The socket itself is sealed (IPX5 by its drawing).
+
+The floor in front of the socket is thin enough for a plug to go fully in: 6.1 mm to the end stop, and the drawing allows 6.2 mm.
 **None of this has been built or tested.**
 
 **Casting the skin** (per unit): spray mold release (Ease Release 200). Mix about 65 g of Dragon Skin 10 with
@@ -388,7 +393,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 - **Pinch points:** the skin covers every moving part. With the skin peeled off, a finger can reach the cam and the plates.
 - **The cord** is a strangling and tripping hazard for a child: an adult is present whenever it is used, the cable is as short as the game allows, and it
   is not used in bed. The plug is meant to pull out when the cable is tugged.
-- **Electricity:** 5 V only. A fuse and a surge clamp sit right behind the socket's wires, and nothing in the unit stores energy. **The skin still peels off without
+- **Electricity:** 5 V only. A fuse and a surge clamp sit right behind the socket, and nothing in the unit stores energy. **The skin still peels off without
   tools.** Which source and cable to use, and what not to plug in: [power.md](power.md).
 - **Small parts can come off.** Once the skin is off, the plates come out (O-rings hold them), and the O-rings and small screws are a choking hazard.
 - **Supervised use only.** An adult is present while a child uses it, and it is kept out of reach otherwise: not in bed, not left lying about, not on
@@ -406,11 +411,11 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 | **Servo noise.** Gear whine near the ear at bedtime | Listen on the first unit. Fallbacks: a coreless metal-gear micro servo of the same size, or a lower slew rate |
 | **Servo current is assumed** (0.6–1.1 A) | Measure with a USB meter at bring-up. The fuse holds 2 A |
 | **Power banks that switch themselves off** | Test one overnight. The prototype never dozes (`SQZ_STAY_AWAKE`), which should keep most banks on. Fallback: another bank or a wall adapter |
-| USB-C socket: hold in the foot, seal of the wire slot | Never built. Plug in and out ten times, squeeze trace on the first unit |
+| USB-C socket: hold and air seal in the floor's pocket | Never built, and it depends on ±0.2 mm printing. Scrape the ribs to fit; plug in and out ten times; squeeze trace on the first unit. If it leaks: a thin ring of RTV in the pocket |
 | Firmware not yet run on the chip | Builds with ESP-IDF v5.3.6 for both roles, 0 warnings ([virtual-experiments.md](virtual-experiments.md) §4), and runs on the PC test bench. The light-sleep/Wi-Fi stop–start sequence and its timing need their first run on hardware |
 | Simulation models are assumptions | Squeeze pressure (72 Pa/N), the hand's stiffness, servo speed and the current figures are modelled, not measured: retune with the bring-up measurements |
 | Horn fit: stock horns differ between makers | Print `cam_gauge.stl` and try the real horn before printing the cams. The pocket is loose on purpose and filled with epoxy |
-| Air seal (skin bead, three screw holes, wire slot) | In simulation a leak slower than 0.5 s still works well. Check with the trace at bring-up |
+| Air seal (skin bead, three screw holes, USB-C socket) | In simulation a leak slower than 0.5 s still works well. Check with the trace at bring-up |
 | 1.5 kPa give-way limit | Set from the model. Retune `SQZ_YIELD_PA` to the measured squeezes |
 | Duplex margin | The plates' own pressure is learned per unit (Pa/mm of lift). Check with `SQZ_TRACE=y` that a still hand under playback is not sent as a squeeze; raise the margin in `main.c` if it is |
 | SLA resin vs platinum silicone | Test-cure a dab, or seal the mold |

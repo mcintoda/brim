@@ -31,8 +31,6 @@ PARTS = [
     ("D4", "SMF5.0A: pad 1 = cathode, bar mark, to 5 V", 2.5),
     ("D5", "BAV99: pin 1 (5 V) and 2 on one side, 3 alone", 2.5),
     ("D1", "RGB LED: footprint pad 2 (R) = part pin 1, dot mark", 2.0),
-    ("J1", "USB tail power: pad 1 square = 5V red, 2 GND black", 3.5),
-    ("J3", "USB tail data: pad 1 square = D- white, 2 D+ green", 3.5),
     ("J2", "Servo: 1 5V red, 2 GND brown, 3 SIG orange", 5.0),
     ("J4", "LED wires, board end: A R G B", 4.5),
     ("J5", "LED wires, tab end: A R G B", 4.5),

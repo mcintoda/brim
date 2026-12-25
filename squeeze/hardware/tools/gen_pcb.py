@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Build squeeze/hardware/kicad/squeeze.kicad_pcb from parts.py (KiCad 7 pcbnew API).
 
-Board: 4 layers, 1.0 mm, all parts on top (one-sided JLC assembly).
+Board: 4 layers, 1.6 mm. The USB-C socket and the parts of its input are on the underside, everything else on top (two-sided JLC assembly).
   * Outline: the base pocket's ellipse (43.2 x 33.2 mm) with notches for the two base screw bosses,
-    a flat at the USB tail, and a break-off LED tab (mouse bites) above the top edge.
+    a flat at the front, and a break-off LED tab (mouse bites) above the top edge.
   * In1 = solid GND, F.Cu / B.Cu GND pours, In2 = signals. Up to 1.5 A of 5 V runs on the top layer (POWER_TRACKS, POURS).
   * Placement and GND fan-out vias here; routing by autoroute.py (Freerouting) + route.py.
 
-    python3 squeeze/hardware/tools/gen_pcb.py
+Rev C was made like this (OLD_BOARD is rev B's board file, whose finished tracks are kept):
+    git show 86643be:squeeze/hardware/kicad/squeeze.kicad_pcb > /tmp/revB.kicad_pcb
+    OLD_BOARD=/tmp/revB.kicad_pcb python3 gen_pcb.py;  widen.py;  tidy.py (TIDY_ONLY = every net except USB_DP, USB_DN,
+    VBUS, CC1, CC2, SERVO_PWM);  widen.py;  stitch.py;  drc.py, check_tracks.py;  jlc_outputs.py;  check_dfm.py
 """
 import math
 import os
@@ -27,9 +30,9 @@ OX, OY = 100.0, 100.0                       # board centre on the sheet
 # outline (board frame: x right, y down, mm; same X as the CAD, Y = -CAD Y)
 EA, EB = 21.6, 16.6                         # base pocket ellipse 22.5 x 17.5 minus 0.9 clearance
 NOTCH_X, NOTCH_R = 19.5, 2.9                # screw bosses (r 2.4) + 0.5
-FLAT_Y = 13.5                               # bottom edge, where the USB tail's wires arrive
+FLAT_Y = 13.5                               # front edge
 TAB = (-4.0, -24.0, 4.0, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
-THICK = 1.0
+THICK = 1.6                                 # stiff: a plug pushed in bends it between the chassis pins
 
 TRACK, CLEAR, VIA_D, VIA_H = 0.2, 0.15, 0.5, 0.25
 
@@ -54,9 +57,9 @@ PLACE = {
     "D5": (-4.6, -12.4, 0), "R16": (0.8, -10.2, 0), "R17": (0.8, -11.2, 0), "R18": (0.8, -12.2, 0), "J4": (0.6, -14.6, 0),
     # 5 V sense near GPIO0 (module pin at -4.6, -8.6)
     "R4": (-1.45, -7.2, 0), "R5": (-1.2, -8.2, 0), "C24": (-3.4, -10.0, 0),
-    # USB tail along the flat edge: D-, D+, 5V, GND; fuse and clamp right behind
-    "J3": (-10.8, 11.0, 0), "J1": (-4.5, 11.0, 0), "D3": (-14.6, 9.2, 0), "D2": (-9.0, 8.6, 90),
-    "F1": (-4.6, 6.2, 0), "D4": (0.4, 5.0, 0),
+    # underside ("B"): the USB-C socket in the middle of the unit, long side front to back; its CC resistors, protectors and fuse beside it
+    "J1": (0.0, 0.0, 90, "B"), "R13": (-3.8, -0.85, 180, "B"), "R12": (3.8, 0.65, 0, "B"), "D2": (-6.4, -0.6, 90, "B"), "D3": (-7.6, 0.6, 270, "B"),
+    "F1": (4.0, 4.6, 270, "B"), "D4": (0.4, 5.0, 0),
     # servo switch between the fuse and the servo wires
     "U5": (0.2, 8.3, 270), "C16": (2.6, 7.63, 270), "C19": (-2.15, 8.6, 90), "R10": (-3.95, 8.6, 0),
     "C17": (4.2, 8.5, 90), "C18": (6.3, 8.5, 90), "R11": (8.2, 9.4, 90), "J2": (2.4, 12.0, 0),
@@ -68,36 +71,44 @@ PLACE = {
     "D1": (0.0, -22.4, 0), "J5": (0.0, -19.6, 0),
 }
 SILK = [  # (text, x, y, size). Wire labels sit beside the pad they name (pad 1 is the square one).
-    ("D-", -12.4, 12.4, 0.8), ("D+", -9.0, 12.4, 0.8), ("5V", -6.0, 12.8, 0.8), ("GND", -3.0, 12.8, 0.8), ("USB", -11.6, 9.0, 0.8),
     # J2 pads at x 0.2 / 2.4 / 4.6: 1 5V (servo red), 2 GND (brown), 3 signal (orange)
     ("5V", 0.0, 10.75, 0.8), ("GND", 2.4, 10.75, 0.8), ("SIG", 4.7, 10.75, 0.8), ("SERVO", 7.9, 12.0, 0.8),
     # J4 (board) pads at x -1.8 / -0.2 / 1.4 / 3.0 and J5 (LED tab) pads at x -2.4 / -0.8 / 0.8 / 2.4: A R G B
     ("A", -1.8, -15.7, 0.8), ("R", -0.2, -13.4, 0.8), ("G", 1.4, -13.4, 0.8), ("B", 3.0, -13.4, 0.8),
     ("A", -2.4, -20.7, 0.8), ("R", -0.8, -20.7, 0.8), ("G", 0.8, -20.7, 0.8), ("B", 2.4, -20.7, 0.8),
-    ("rev B USB", 12.0, -5.0, 1.0),
+    ("rev C", 12.0, -5.0, 1.0),
 ]
 # 5 V, up to 1.5 A, and the regulator: tracks laid before the autorouter runs (net, width, points, layer), and the copper areas that widen.py
 # adds around them afterwards (net, corners)
+B = pcbnew.B_Cu
 POWER_TRACKS = [
-    ("VBUS", 1.0, [(-6.0, 11.0), (-6.0, 6.2)]),
-    ("+5V", 1.0, [(-3.2, 6.2), (-2.0, 5.0), (-1.0, 5.0)]),
-    ("+5V", 0.7, [(-1.0, 5.0), (-0.05, 5.95), (0.75, 5.95), (1.15, 6.35), (1.15, 7.15)]),
-    ("+5V", 0.8, [(1.15, 7.15), (2.6, 7.15), (6.5, 3.25), (6.5, 0.85)]),
-    ("+5V", 0.4, [(6.5, 0.85), (5.69, 0.85)]), ("+5V", 0.4, [(6.5, 2.15), (5.69, 2.15)]), ("+5V", 0.8, [(6.5, 2.65), (10.2, 2.65)]),
-    ("+3V3", 0.4, [(3.91, 1.5), (3.91, 0.85), (3.71, 0.65)]), ("+3V3", 0.5, [(3.71, 0.65), (2.0, 0.65), (1.575, 0.225), (-1.2, 0.225)]),
-    ("+3V3", 0.4, [(-1.2, 0.225), (-2.325, -0.9), (-3.5, -0.9)]),
     ("GND", 0.4, [(5.69, 1.5), (4.8, 1.5)]), ("GND", 0.4, [(3.91, 2.15), (4.8, 2.15)]),
-    ("SERVO_EN", 0.2, [(-0.75, 7.15), (-1.55, 7.15)]),
-    ("SERVO_EN", 0.2, [(-4.46, 8.6), (-3.36, 7.5), (-3.1, 7.5)]),
-    ("SERVO_EN", 0.2, [(-3.1, 7.5), (-2.75, 7.15), (-1.55, 7.15)], pcbnew.In2_Cu),
-    ("SERVO_EN", 0.2, [(-1.05, -5.325), (-1.05, -3.75), (-1.3, -3.5)], pcbnew.In2_Cu),
-    ("SERVO_EN", 0.2, [(-1.3, -3.5), (-1.9, -2.9), (-1.9, 6.8), (-1.55, 7.15)], pcbnew.B_Cu),
-    ("IO2", 0.2, [(-3.5, -2.5), (-1.71, -2.5)]),
-    ("VSERVO", 0.8, [(6.3, 9.45), (4.2, 9.45), (1.15, 9.45), (0.2, 9.45), (0.2, 12.0)]),
+    # USB-C socket. D+: straight across between the two rows; D-: across on In2. Both run side by side under the module to its pins
+    ("USB_DP", 0.2, [(0.805, 0.25), (0.25, 0.25), (-0.25, -0.25), (-13.4, -0.25), (-14.1, -0.95), (-14.1, -5.7)], B),
+    ("USB_DP", 0.2, [(-14.1, -5.7), (-15.3, -5.7)]),
+    ("USB_DN", 0.2, [(-0.805, 0.25), (-13.607, 0.25), (-14.6, -0.743), (-14.6, -6.5)], B), ("USB_DN", 0.2, [(-14.6, -6.5), (-15.3, -6.5)]),
+    ("USB_DN", 0.2, [(0.805, -0.25), (1.6, -0.25)], B), ("USB_DN", 0.2, [(1.6, -0.25), (1.1, 0.25), (-2.35, 0.25)], pcbnew.In2_Cu),
+    ("CC2", 0.2, [(-0.805, -0.85), (-3.29, -0.85)], B), ("CC1", 0.2, [(0.805, 0.65), (3.29, 0.65)], B),
+    ("VBUS", 0.3, [(-0.805, -1.25), (1.5, -1.25)], B), ("VBUS", 0.3, [(-0.805, 1.25), (1.5, 1.25)], B),
+    ("VBUS", 0.6, [(1.35, -1.45), (5.65, -1.45), (5.65, 2.6), (5.05, 3.2), (4.0, 3.2)], B),    # round the cooling vias of U3
+    ("VBUS", 0.6, [(1.35, 1.45), (2.8, 1.45), (3.7, 2.35), (3.7, 3.2)], B),
+    ("GND", 0.3, [(-15.35, -8.25), (-15.85, -8.75)]),                                       # a corner pad of the module
+    # round the socket's locating holes and over it
+    ("+3V3", 0.3, [(-0.69, -2.5), (-0.69, -4.55), (0.05, -4.55), (0.4, -4.9)]), ("+3V3", 0.4, [(0.4, -4.9), (0.63, -5.13), (0.63, -11.4)], pcbnew.In2_Cu),
+    ("+3V3", 0.4, [(-0.69, -2.5), (0.4, -2.5), (0.7, -2.2), (0.7, 0.42)]), ("GND", 0.3, [(-0.72, -1.55), (-0.4, -1.55), (-0.05, -1.9)]),
+    ("SERVO_EN", 0.2, [(-4.47, 7.5), (-6.2, 5.77), (-6.2, -5.07), (-5.42, -5.85)], pcbnew.In2_Cu),
+    ("SERVO_PWM", 0.2, [(-7.79, -7.4), (-4.9, -4.51), (-4.9, -3.6)], B),
+    ("SERVO_PWM", 0.2, [(-4.9, -3.6), (-4.2, -2.9), (4.0, -2.9), (7.48, 0.58), (7.48, 9.9)], pcbnew.In2_Cu),
+    ("GND", 0.3, [(-0.805, -2.75), (0.805, -2.75)], B), ("GND", 0.3, [(-0.805, 2.75), (0.805, 2.75)], B),
 ]
-POWER_VIAS = [("SERVO_EN", (-1.55, 7.15)), ("SERVO_EN", (-1.3, -3.5)), ("SERVO_EN", (-3.1, 7.5))]
-POURS = [("VBUS", [(-7.1, 4.9), (-5.1, 4.9), (-5.1, 12.1), (-7.1, 12.1)]),
-         ("+5V", [(-4.3, 4.1), (0.6, 4.1), (0.6, 5.5), (3.2, 6.3), (3.2, 7.7), (0.7, 7.7), (0.7, 6.4), (-1.4, 6.4), (-1.4, 7.4), (-4.3, 7.4)]),
+POWER_VIAS = [("GND", (-15.85, -8.75)), ("+3V3", (0.4, -4.9)), ("GND", (-0.05, -1.9)), ("SERVO_EN", (-4.47, 7.5)), ("SERVO_EN", (-5.42, -5.85)), ("SERVO_PWM", (-7.79, -7.4)), ("SERVO_PWM", (7.48, 9.9)), ("SERVO_PWM", (-4.9, -3.6)),
+              ("USB_DP", (-14.1, -5.7)), ("USB_DN", (-14.6, -6.5)), ("USB_DN", (1.6, -0.25)), ("USB_DN", (-2.35, 0.25)),
+              ("+5V", (5.3, 5.6)), ("+5V", (5.3, 6.3)), ("+5V", (6.0, 5.6)), ("+5V", (6.0, 6.3))]
+POURS = [("VBUS", [(1.0, -1.78), (6.0, -1.78), (6.0, 3.4), (5.2, 4.2), (3.1, 4.2), (3.1, 2.35), (2.55, 1.78), (1.0, 1.78), (1.0, 1.12), (2.9, 1.12),
+                   (4.3, 2.5), (5.3, 2.5), (5.3, -1.1), (1.0, -1.1)], B),
+         ("+5V", [(3.1, 5.0), (6.4, 5.0), (6.4, 6.7), (3.1, 6.7)], B),
+         ("+5V", [(-1.6, 4.1), (0.6, 4.1), (0.6, 5.5), (3.0, 5.6), (4.6, 3.9), (5.9, 2.9), (6.9, 2.9), (6.9, 5.4), (5.6, 6.8), (3.2, 6.8), (3.2, 7.7),
+                  (0.7, 7.7), (0.7, 6.4), (-1.6, 6.4)]),
          ("VSERVO", [(-0.2, 8.9), (7.2, 8.9), (7.2, 10.2), (1.2, 10.2), (1.2, 12.9), (-0.8, 12.9), (-0.8, 10.2), (-0.2, 10.2)])]
 
 
@@ -119,7 +130,8 @@ def no_outline(fp):
 
 
 # Pads that stay solid to the GND pour: they carry the chips' heat or the servo's and the clamp's current
-SOLID_PADS = {("U1", "49"), ("U3", "7"), ("U5", "2"), ("D4", "2"), ("C17", "2"), ("C18", "2")}
+SOLID_PADS = {("U1", "49"), ("U3", "7"), ("U5", "2"), ("D4", "2"), ("C17", "2"), ("C18", "2"),
+              *(("J1", n) for n in ("A4", "A9", "B4", "B9")), ("F1", "1"), ("F1", "2")}
 
 
 def set_reliefs(board):
@@ -149,7 +161,7 @@ NECK = 2.95                                 # half width of the tab neck
 
 
 def ellipse_points(n=720):
-    """The ellipse with a flat at the USB tail and a round-ended slot cut in at each screw boss."""
+    """The ellipse with a flat at the front and a round-ended slot cut in at each screw boss."""
     xe = EA * math.sqrt(1 - (NOTCH_R / EB) ** 2)                          # where the slot's sides meet the ellipse
     slot = [(xe, -NOTCH_R)] + [(NOTCH_X - NOTCH_R * math.sin(math.pi * k / 48), -NOTCH_R * math.cos(math.pi * k / 48))
                                for k in range(49)] + [(xe, NOTCH_R)]
@@ -215,8 +227,12 @@ def place(board):
         fp.SetReference(p["ref"])
         fp.SetValue(p["value"])
         board.Add(fp)
-        x, y, r = PLACE[p["ref"]]
+        x, y, r, *side = PLACE[p["ref"]]
+        if p["ref"] in ("D2", "D3"):
+            no_outline(fp)
         fp.SetPosition(V(x, y))
+        if side:
+            fp.Flip(V(x, y), False)
         fp.SetOrientationDegrees(r)
         for pad in fp.Pads():
             n = p["nets"].get(pad.GetName())
@@ -225,8 +241,6 @@ def place(board):
         fp.Reference().SetTextSize(pcbnew.VECTOR2I(mm(0.5), mm(0.5)))
         fp.Reference().SetTextThickness(mm(0.08))
         fp.Reference().SetVisible(False)                 # too dense for designators; see docs/pcb.png
-        if p["ref"] in ("D2", "D3"):
-            no_outline(fp)
         if not p["placed"]:
             fp.SetAttributes(fp.GetAttributes() | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
     return nets
@@ -267,13 +281,16 @@ def thermal_vias(board, nets):
         board.Add(v)
 
 
-KEEP = {"VBAT_SENSE": "V5_SENSE", "CHG_N": "IO8", **{n: n for n in (
-    "+3V3", "SDA", "SCL", "EN", "IO2", "BOOT", "TXD", "SERVO_EN", "SERVO_PWM", "USB_DP", "USB_DN", "LED_R", "LED_G", "LED_B",
-    "LED_RK", "LED_GK", "LED_BK", "TAB_A", "TAB_R", "TAB_G", "TAB_B")}}
+KEEP = {n: n for n in (
+    "+3V3", "+5V", "VSERVO", "SW_CT", "SDA", "SCL", "EN", "IO2", "IO8", "BOOT", "TXD", "SERVO_EN", "SERVO_PWM", "SERVO_SIG", "V5_SENSE", "LED_A", "LED_R",
+    "LED_G", "LED_B", "LED_RK", "LED_GK", "LED_BK", "TAB_A", "TAB_R", "TAB_G", "TAB_B")}
+
+
+RELAID = {"SERVO_PWM": ("In2.Cu",), "SERVO_EN": ("B.Cu",)}
 
 
 def keep_tracks(board, nets, old):
-    """Rev B: carry over rev A's finished tracks (ae1fd4b, git show) on the half of the board that did not change. Whatever
+    """Rev C: carry over rev B's finished tracks (86643be, git show) where nothing changed. Whatever
     touches something new, or then leads nowhere, is dropped; route.py draws the rest."""
     CU = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     pads = [q for f in board.GetFootprints() for q in f.Pads()]
@@ -284,7 +301,7 @@ def keep_tracks(board, nets, old):
         c = t.GetPosition()
         if t.GetNetname() == "GND" and abs(c.x - mm(OX - 11)) < mm(3.2) and c.y < mm(OY - 9.6):
             n = "GND"                                                 # around the pressure sensor: its vias stay clear of it
-        if not n or n == "SERVO_EN" and max(t.GetStart().y, t.GetEnd().y) > mm(OY - 5) and t.GetStart().x > mm(OX - 2):    # its end moved
+        if not n:
             continue
         new = pcbnew.PCB_VIA(board) if t.GetClass() == "PCB_VIA" else pcbnew.PCB_TRACK(board)
         if t.GetClass() == "PCB_VIA":
@@ -296,6 +313,10 @@ def keep_tracks(board, nets, old):
                and o.GetEffectiveShape(l).Collide(new.GetEffectiveShape(l), mm(CLEAR)) for o in pads + fixed for l in CU):
             continue
         if any(q.HasHole() and q.GetNetCode() != new.GetNetCode() and q.GetEffectiveHoleShape().Collide(new.GetEffectiveShape(new.GetLayer()), mm(0.25)) for q in pads):
+            continue
+        if t.GetClass() == "PCB_VIA" and any(o.GetClass() == "PCB_VIA" and (o.GetPosition() - new.GetPosition()).EuclideanNorm() < mm(0.5) for o in fixed):
+            continue                                                      # laid again above
+        if t.GetNetname() in RELAID and t.GetLayerName() in RELAID[t.GetNetname()]:
             continue
         kept.append(new)
     def ends(t):
@@ -332,20 +353,23 @@ def gnd_fanout(board, nets):
     board.GetBoardPolygonOutlines(edge)
     edge.Deflate(mm(0.5), 16)
     others = [q for f in board.GetFootprints() for q in f.Pads() if q.GetNetCode() != gc]
+    own = [q for f in board.GetFootprints() for q in f.Pads() if q.GetNetCode() == gc]
     others += [t for t in board.GetTracks() if t.GetNetCode() != gc]                      # POWER_TRACKS
     holes = [(q.GetPosition(), q.GetDrillSize().x / 2) for f in board.GetFootprints() for q in f.Pads() if q.HasHole()]
     holes += [(t.GetPosition(), t.GetDrillValue() / 2) for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
     CU = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     vias = [t.GetPosition() for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
 
-    def ok(pos, track_from):
+    def ok(pos, track_from, side):
         circ = pcbnew.SHAPE_CIRCLE(pos, mm(0.225 + 0.15))
         seg = pcbnew.SHAPE_SEGMENT(track_from, pos, mm(0.25))
+        if any(q.GetEffectiveShape(l).Collide(pcbnew.SHAPE_CIRCLE(pos, mm(0.225 + 0.05)), 0) for q in own for l in CU if q.IsOnLayer(l)):
+            return False                                                      # a hole in a solder pad drains it
         for q in others:
             for lay in CU:
                 if q.IsOnLayer(lay) and q.GetEffectiveShape(lay).Collide(circ, 0):
                     return False
-            if q.IsOnLayer(pcbnew.F_Cu) and q.GetEffectiveShape(pcbnew.F_Cu).Collide(seg, mm(0.15)):
+            if q.IsOnLayer(side) and q.GetEffectiveShape(side).Collide(seg, mm(0.15)):
                 return False
         if any((h - pos).EuclideanNorm() < r + mm(0.1 + 0.25) for h, r in holes):
             return False
@@ -356,11 +380,12 @@ def gnd_fanout(board, nets):
     skip = {("U1", "49"), ("U3", "7")}                   # exposed pads: thermal vias already
     added = 0
     for f in board.GetFootprints():
-        if f.GetReference().startswith(("TP", "J", "MB")):
+        if f.GetReference().startswith(("TP", "J2", "J4", "J5", "MB")):
             continue
         if f.GetReference() == "U4" and any(t.GetClass() == "PCB_VIA" and (t.GetPosition() - f.GetPosition()).EuclideanNorm() < mm(3) for t in board.GetTracks()):
             continue                                                       # carried over
         fc = f.GetPosition()
+        side = pcbnew.B_Cu if f.IsFlipped() else pcbnew.F_Cu
         for q in f.Pads():
             if q.GetNetCode() != gc or q.HasHole() or (f.GetReference(), q.GetName()) in skip:
                 continue
@@ -368,13 +393,13 @@ def gnd_fanout(board, nets):
             d = c - fc
             base = math.atan2(d.y, d.x) if (d.x or d.y) else 0.0
             done = False
-            for dist in (0.75, 0.9, 1.1, 1.3):
+            for dist in (0.75, 0.9, 1.1, 1.3, 1.6):
                 for k in (0, 1, -1, 2, -2, 3, -3, 4, -4, 6, -6, 8):
                     a = base + k * math.pi / 8
                     pos = pcbnew.VECTOR2I(c.x + mm(dist * math.cos(a)), c.y + mm(dist * math.sin(a)))
-                    if ok(pos, c):
+                    if ok(pos, c, side):
                         t = pcbnew.PCB_TRACK(board); t.SetStart(c); t.SetEnd(pos); t.SetWidth(mm(0.25))
-                        t.SetLayer(pcbnew.F_Cu); t.SetNet(gnd); board.Add(t)
+                        t.SetLayer(side); t.SetNet(gnd); board.Add(t)
                         v = pcbnew.PCB_VIA(board); v.SetPosition(pos); v.SetWidth(mm(0.45)); v.SetDrill(mm(0.2))
                         v.SetNet(gnd); board.Add(v)
                         vias.append(pos); holes.append((pos, mm(0.1)))
@@ -423,7 +448,7 @@ def main():
             t = pcbnew.PCB_TRACK(board); t.SetStart(V(*a)); t.SetEnd(V(*b)); t.SetWidth(mm(w))
             t.SetLayer(*(lay or [pcbnew.F_Cu])); t.SetNet(nets[n]); board.Add(t)
     for n, p in POWER_VIAS:
-        v = pcbnew.PCB_VIA(board); v.SetPosition(V(*p)); v.SetWidth(mm(VIA_D)); v.SetDrill(mm(VIA_H)); v.SetNet(nets[n]); board.Add(v)
+        v = pcbnew.PCB_VIA(board); v.SetPosition(V(*p)); v.SetWidth(mm(0.45 if n == "GND" else VIA_D)); v.SetDrill(mm(0.2 if n == "GND" else VIA_H)); v.SetNet(nets[n]); board.Add(v)
     thermal_vias(board, nets)
     if old:
         keep_tracks(board, nets, old)

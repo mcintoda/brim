@@ -1,7 +1,5 @@
 Designator,What,Notes
-J1,"USB-C socket, power","Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 80 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND)"
 J2,Servo MG90S,"metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3"
-J3,"USB-C socket, data","the same socket board, 80 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them"
 J4,LED wires,4 thin wires up the chassis post to J5 on the LED tab. Common anode
 J5,LED tab wires,
 TP1,BOOT,

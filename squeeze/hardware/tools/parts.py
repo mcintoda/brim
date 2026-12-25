@@ -12,8 +12,6 @@ R0402 = "Resistor_SMD:R_0402_1005Metric"
 C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
-WIRE2 = "Squeeze:Wire_1x02_P3.6mm_D0.8mm"
-WIRE2_BIG = "Squeeze:Wire_1x02_P3.0mm_D1.2mm"
 WIRE3 = "Squeeze:Wire_1x03_P2.2mm_D0.9mm"
 WIRE4 = "Squeeze:Wire_1x04_P1.6mm_D0.6mm"
 TP = "TestPoint:TestPoint_Pad_D1.0mm"
@@ -26,7 +24,7 @@ LCSC = {
     ("10uF", "25V X5R 0805"): "C15850",
     ("100nF", "50V X7R 0402"): "C307331", ("1uF", "10V X5R 0402"): "C52923", ("10uF", "10V X5R 0603"): "C19702",
     ("10nF", "50V X7R 0402"): "C15195", ("22uF", "10V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
-    ("10k", "1% 0402"): "C25744", ("4.7k", "1% 0402"): "C25900",
+    ("10k", "1% 0402"): "C25744", ("4.7k", "1% 0402"): "C25900", ("5.1k", "1% 0402"): "C25905",
     ("100k", "1% 0402"): "C25741", ("2.2k", "1% 0402"): "C25879", ("100", "1% 0402"): "C25076",
     ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
 }
@@ -74,14 +72,16 @@ C("C32", "1uF", "EN", GND, rating="10V X5R 0402")
 R("R31", "10k", "+3V3", "IO2")
 R("R32", "10k", "+3V3", "IO8")
 
-# ---------------------------------------------------------------- 5 V input: four wires from the USB-C socket board in the base's foot
-# USB-C socket (Adafruit 4090) -> J1 -> F1 -> +5V -> U3 (3.3 V) and U5 (servo switch). No battery, no charger, no connector on the board.
-P("J1", WIRE2_BIG, "USB-C socket, power", {"1": "VBUS", "2": GND}, placed=False,
-  note="Adafruit 4090 USB-C socket board (5.1k CC resistors on it), 80 mm of 24 AWG silicone wire: its VBUS to 1 (5V), GND to 2 (GND)")
-P("J3", WIRE2, "USB-C socket, data", {"1": "USB_DN", "2": "USB_DP"}, placed=False,
-  note="the same socket board, 80 mm of 28 AWG silicone wire: its D- to 1, D+ to 2. For flashing and the log; a power bank ignores them")
+# ---------------------------------------------------------------- 5 V input: an upright USB-C socket under the board, through the base's floor
+# J1 -> F1 -> +5V -> U3 (3.3 V) and U5 (servo switch). J1, R12, R13, D2, D3 and F1 are on the underside, everything else on top. No battery, no charger
+P("J1", "Squeeze:USB_C_HRO_TYPE-C-31-E-17", "TYPE-C-31-E-17",
+  {**{n: GND for n in ("A1", "A12", "B1", "B12", "S1")}, **{n: "VBUS" for n in ("A4", "A9", "B4", "B9")}, "A5": "CC1", "B5": "CC2",
+   "A6": "USB_DP", "B6": "USB_DP", "A7": "USB_DN", "B7": "USB_DN", "A8": None, "B8": None},
+  lcsc="C7424785", note="upright USB-C socket with a rubber sealing ring, 6.0 mm high, IPX5, 5 A. Data for flashing and the log; a power bank ignores it")
+R("R12", "5.1k", "CC1", GND, note="tells the USB-C source to give 5 V. One resistor per CC pin: a shared one fails with some cables")
+R("R13", "5.1k", "CC2", GND)
 P("F1", "Fuse:Fuse_1206_3216Metric", "nSMD200-12V", {"1": "VBUS", "2": "+5V"}, lcsc="C22436017",
-  note="resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board or swapped wires (through D4) cannot burn")
+  note="resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board should not burn")
 P("D4", "Diode_SMD:D_SOD-123F", "SMF5.0A", {"1": "+5V", "2": GND}, lcsc="C151296",
   note="surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more")
 C("C16", "100nF", "+5V", GND, rating="50V X7R 0402")

@@ -32,7 +32,8 @@ def check(what, ok, info=""):
 tracks = [t for t in b.GetTracks() if t.GetClass() != "PCB_VIA"]
 vias = [t for t in b.GetTracks() if t.GetClass() == "PCB_VIA"]
 pads = [(f.GetReference(), p) for f in b.GetFootprints() for p in f.Pads()]
-smd = [(r, p) for r, p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and p.IsOnLayer(pcbnew.F_Cu)]
+smd = [(r, p) for r, p in pads if p.GetAttribute() == pcbnew.PAD_ATTRIB_SMD and (p.IsOnLayer(pcbnew.F_Cu) or p.IsOnLayer(pcbnew.B_Cu))]
+side = lambda p: pcbnew.F_Cu if p.IsOnLayer(pcbnew.F_Cu) else pcbnew.B_Cu  # noqa: E731
 holes = [(r, p) for r, p in pads if p.GetDrillSize().x]
 
 
@@ -113,15 +114,15 @@ webs = [x1[0] - x0[0] - x0[1] for x0, x1 in zip(mb, mb[1:])]
 check("LED tab neck >= 5 mm, holes 0.5-0.8 mm with 0.2-0.3 mm between", len(xs) == 2 and xs[1] - xs[0] >= 5
       and all(0.19 < x < 0.31 for x in webs) and all(0.5 <= d <= 0.8 for _, d in mb), f"neck {xs[-1] - xs[0]:.1f} mm, {len(mb)} holes, webs {min(webs):.2f}-{max(webs):.2f}")
 
-wire = {"J1": (1.2, 2.4), "J3": (0.8, 1.6), "J2": (0.9, 1.5), "J4": (0.6, 1.2), "J5": (0.6, 1.2)}
+wire = {"J2": (0.9, 1.5), "J4": (0.6, 1.2), "J5": (0.6, 1.2)}
 small = [r for r, p in pads if r in wire and (p.GetDrillSize().x / MM < wire[r][0] - 1e-6 or p.GetSize().x / MM < wire[r][1] - 1e-6)]
-check("wire holes: 5 V 1.2, servo 0.9, USB data 0.8, LED 0.6 mm", not small, " ".join(small) or "pads 2.4 / 1.5 / 1.6 / 1.2 mm")
+check("wire holes: servo 0.9, LED 0.6 mm", not small, " ".join(small) or "pads 1.5 / 1.2 mm")
 
 # ---- soldering
 s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd)
 check("SMD pads >= 0.25 mm", s[0] >= 0.25, f"{s[0]:.2f} mm at {s[1]}")
-near = [(gap(p.GetEffectiveShape(pcbnew.F_Cu), q.GetEffectiveShape(pcbnew.F_Cu)), f"{r}.{p.GetNumber()} - {s_}.{q.GetNumber()}")
-        for (r, p), (s_, q) in itertools.combinations(smd, 2) if p.GetNetCode() != q.GetNetCode()
+near = [(gap(p.GetEffectiveShape(side(p)), q.GetEffectiveShape(side(q))), f"{r}.{p.GetNumber()} - {s_}.{q.GetNumber()}")
+        for (r, p), (s_, q) in itertools.combinations(smd, 2) if p.GetNetCode() != q.GetNetCode() and side(p) == side(q)
         and close(p, q, 0.4)]
 m = min(near)
 check("solder mask between pads >= 0.10 mm", m[0] >= 0.10, f"{m[0]:.2f} mm at {m[1]}")
@@ -129,18 +130,20 @@ bad = []
 for v in vias:
     c = pcbnew.SHAPE_CIRCLE(v.GetPosition(), v.GetDrillValue() // 2)
     for r, p in smd:
-        if (r, p.GetNumber()) != ("U3", "7") and p.GetSize().x * p.GetSize().y / MM ** 2 < 2.0 and hit(p.GetEffectiveShape(pcbnew.F_Cu), c, 0):
+        if (r, p.GetNumber()) != ("U3", "7") and p.GetSize().x * p.GetSize().y / MM ** 2 < 2.0 and hit(p.GetEffectiveShape(side(p)), c, 0):
             bad.append(f"{r}.{p.GetNumber()}")
 check("no open via holes in solder pads (thermal pads excepted)", not bad, " ".join(bad))
 fps = [f for f in b.GetFootprints() if any(r == f.GetReference() for r, _ in smd)]
 m = (9, "")
 for f, g in itertools.combinations(fps, 2):
-    if close(f, g, 0.5):
+    if f.IsFlipped() == g.IsFlipped() and close(f, g, 0.5):
         for p, q in itertools.product(f.Pads(), g.Pads()):
-            if p.IsOnLayer(pcbnew.F_Cu) and q.IsOnLayer(pcbnew.F_Cu) and close(p, q, 1):
-                m = min(m, (gap(p.GetEffectiveShape(pcbnew.F_Cu), q.GetEffectiveShape(pcbnew.F_Cu)), f"{f.GetReference()} - {g.GetReference()}"))
+            if p.IsOnLayer(side(q)) and p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH != q.GetAttribute() and close(p, q, 1):
+                m = min(m, (gap(p.GetEffectiveShape(side(q)), q.GetEffectiveShape(side(q))), f"{f.GetReference()} - {g.GetReference()}"))
 check("parts >= 0.25 mm apart (pad to pad)", m[0] >= 0.25, f"{m[0]:.2f} mm at {m[1]}")
-check("all placed parts on the top side", all(not f.IsFlipped() for f in fps), f"{len(fps)} parts")
+under = sorted(f.GetReference() for f in fps if f.IsFlipped())
+check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "R12", "R13"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
+check("board is 1.6 mm thick", b.GetDesignSettings().GetBoardThickness() == 1.6 * MM)
 txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
 check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")
 
@@ -189,7 +192,7 @@ check("relieved pads keep 0.2 mm or more of copper to ground", not loose, " ".jo
 
 # ---- the order files
 z = zipfile.ZipFile(os.path.join(HW, "fab", "squeeze-gerbers.zip")); names = z.namelist()
-want = ("F_Cu", "In1_Cu", "In2_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Silkscreen", "F_Paste", "Edge_Cuts", "-PTH.drl", "NPTH.drl")
+want = ("F_Cu", "In1_Cu", "In2_Cu", "B_Cu", "F_Mask", "B_Mask", "F_Silkscreen", "F_Paste", "B_Paste", "Edge_Cuts", "-PTH.drl", "NPTH.drl")
 check("gerber zip: all layers and both drill files", all(any(k in n and z.getinfo(n).file_size > 200 for n in names) for k in want), f"{len(names)} files")
 hits = {n: len(re.findall(r"^X[-\d.]+Y[-\d.]+", z.read(n).decode(), re.M)) for n in names if n.endswith(".drl")}
 exp = {"PTH": len(vias) + len(pth), "NPTH": len(holes) - len(pth)}

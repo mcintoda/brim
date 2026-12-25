@@ -15,7 +15,7 @@ import trimesh
 import squeeze_unit as U
 
 WALL = 0.8
-PRINTED = ("base", "bottom", "servo_bar", "chassis", "plate_pos", "plate_neg", "cam", "cam_gauge", "mold_half_a", "mold_half_b", "mold_core")
+PRINTED = ("base", "servo_bar", "chassis", "plate_pos", "plate_neg", "cam", "cam_gauge", "mold_half_a", "mold_half_b", "mold_core")
 
 
 def line(ok, what, info):
@@ -55,8 +55,6 @@ def fit(what):
         hit = nudge(U.chassis(), U.base(), [(a, 0, 0.01), (-a, 0, 0.01), (0, a, 0.01), (0, -a, 0.01)])
         e = U.electronics()["pcb"]
         h2 = nudge(e, U.base(), [(0.4, 0, 0), (-0.4, 0, 0), (0, 0.4, 0), (0, -0.4, 0)])
-        g = nudge(U.bottom(), U.base(), [(0.18, 0, 0), (-0.18, 0, 0), (0, 0.18, 0), (0, -0.18, 0)])
-        print(line(g < 0.01, "bottom plate fits the foot", f"0.18 mm play: overlap {g:.2f} mm^3"), flush=True)
         return line(hit < 0.01, "chassis fits into the base", f"{a} mm play: overlap {hit:.2f} mm^3") + "\n" + \
             line(h2 < 0.01, "circuit board fits into the base", f"0.4 mm play: overlap {h2:.2f} mm^3")
     a, b, core = U.mold()

@@ -14,7 +14,7 @@ All four apply to every chip revision (v0.0–v1.1) and none will be fixed in si
 
 Power-up glitches (ESP32-C3 datasheet v2.5, Table 2-2): GPIO6, 7, 10 and 20 go low for 5 ns, GPIO18 goes high for 50 us. Harmless:
 GPIO20 low means servo power off, and GPIO18 is a USB data line.
-New in rev B: that USB data line now leads to the USB-C socket. A 50 us pulse there before the USB port starts is normal for this chip.
+Since rev B: that USB data line now leads to the USB-C socket. A 50 us pulse there before the USB port starts is normal for this chip.
 
 ## Espressif notices for the C3 and ESP-IDF
 | Notice | What goes wrong | Here |

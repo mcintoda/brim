@@ -2,7 +2,7 @@
 """Does the servo pull the 5 V input down far enough to restart the ESP32? 20 000 random units per cable.
 
 A servo starting (or stalled) draws its stall current for tens of ms, far longer than the capacitors can help, so each case
-is a steady state: USB source -> cable, contacts, tail, fuse -> 5 V rail -> 3.3 V regulator -> ESP32, and -> load switch ->
+is a steady state: USB source -> cable, contacts, fuse -> 5 V rail -> 3.3 V regulator -> ESP32, and -> load switch ->
 servo. Taken from datasheets: TLV767 (1.4 V dropout at most at 1 A), TPS22810 (79 mohm), ESP32-C3-MINI-1U. The servo's
 current and the source's sag are assumptions: measure at bring-up (docs/design.md section 9).
 
@@ -28,7 +28,7 @@ if __name__ == "__main__":
     print(f"{'cable':>26} | ohm  | 5 V rail, median / worst 1 % | restarts | input current, median / 99 %")
     for name, r_cable in CABLES:
         src, sag = u(4.75, 5.25, n), u(0.02, 0.10, n)         # source: set point, and V lost per A inside it
-        r = r_cable + u(0.06, 0.20, n) + sag                  # + four USB contacts, 15 cm tail, solder, fuse (up to 50 mohm)
+        r = r_cable + u(0.06, 0.20, n) + sag                  # + four USB contacts, 15 cm tail (rev B; none now), solder, fuse (up to 50 mohm)
         stall = u(0.6, 1.1, n) / 5.0                          # A per V: a stalled motor is a resistor
         i33 = a.tx / 1000 + 0.03                              # + LED
         v = (src - r * i33) / (1 + r * stall)

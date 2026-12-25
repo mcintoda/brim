@@ -14,14 +14,14 @@ It doesn't judge or score; it just passes squeezes back and forth.
   has the floor, and a squeeze back during the partner's still gets through (duplex sensing).
 - **Power:** a USB-C socket in the bottom; a small power bank (5 V, 2 A) or a wall adapter
   ([`docs/power.md`](docs/power.md)). No battery inside. Sleeps by itself and wakes on a squeeze or when the partner calls.
-- **Enclosure:** 76 × 42 × 86 mm, a wide smooth pebble. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
+- **Enclosure:** 76 × 42 × 75 mm, a wide smooth pebble. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
   mold is included.
 
 | | |
 |---|---|
 | [`docs/design.md`](docs/design.md) | Requirements, sensing, mechanism, electronics, radio, behaviour and LED legend, enclosure and casting, build plan, safety, risks |
 | [`docs/ordering.md`](docs/ordering.md) | **What to order where** (JLCPCB board + assembly, JLC3DP prints, hand parts), skin casting, assembly and first flash |
-| [`docs/power.md`](docs/power.md) | **USB power:** what socket board, power bank and cable to buy, currents, protection, and why there is no battery |
+| [`docs/power.md`](docs/power.md) | **USB power:** what power bank and cable to buy, currents, protection, and why there is no battery |
 | [`docs/schematic.md`](docs/schematic.md) | The board's netlist, part by part (generated from `hardware/tools/parts.py`) |
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
 | [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
@@ -43,11 +43,12 @@ cd squeeze/firmware
 ./build.sh child pattern flash monitor             # pattern mode (sends the whole sequence once you pause)
 
 # main board (KiCad 7: apt install kicad kicad-footprints kicad-symbols)
-git show ae1fd4b:squeeze/hardware/kicad/squeeze.kicad_pcb > /tmp/revA.kicad_pcb    # rev A's finished tracks are reused
-OLD_BOARD=/tmp/revA.kicad_pcb python3 squeeze/hardware/tools/gen_pcb.py   # board from parts.py: outline, placement, 5 V path, planes
-python3 squeeze/hardware/tools/route.py           # the remaining connections (brim's fixroute.py, adapted)
-python3 squeeze/hardware/tools/tidy.py            # redraw the tracks neatly (minutes); check_tracks.py measures it
+git show 86643be:squeeze/hardware/kicad/squeeze.kicad_pcb > /tmp/revB.kicad_pcb    # rev B's finished tracks are reused
+OLD_BOARD=/tmp/revB.kicad_pcb python3 squeeze/hardware/tools/gen_pcb.py   # board from parts.py: outline, placement, 5 V path, planes
 python3 squeeze/hardware/tools/widen.py           # widen power tracks where the copper allows, add the 5 V copper areas
+python3 squeeze/hardware/tools/drc.py             # must say "unconnected: 0"; if not, route.py draws what is missing
+python3 squeeze/hardware/tools/tidy.py            # redraw the tracks neatly (minutes): set TIDY_ONLY to every net but USB, VBUS, CC1, CC2, SERVO_PWM
+python3 squeeze/hardware/tools/widen.py           # again, after tidy; check_tracks.py measures the result
 python3 squeeze/hardware/tools/stitch.py 4.5      # ground vias
 python3 squeeze/hardware/tools/render_pcb.py      # docs/img/pcb_layers.png
 python3 squeeze/hardware/tools/drc.py             # DRC summary
@@ -63,7 +64,7 @@ python3 squeeze/hardware/mech/check_board_fit.py  # does the real board (KiCad o
 python3 squeeze/hardware/mech/check_build.py      # can it be built: one-piece parts, screws, horn, assembly paths, mold
 ```
 
-Status: **rev B (USB powered), not yet built.** An independent review found faults that would have stopped the first units from working; they are
+Status: **rev C (USB-C socket on the main board, through the bottom), not yet built.** An independent review found faults that would have stopped the first units from working; they are
 fixed (docs/virtual-experiments.md §6). Order **one mechanical set first**, then the boards: [docs/ordering.md](docs/ordering.md).
 The firmware builds with ESP-IDF v5.3.6 and runs on the PC test bench, but has not run on the chip. The first boards need the checks in
 design.md §9.

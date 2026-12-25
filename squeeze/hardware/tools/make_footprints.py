@@ -7,7 +7,7 @@ Pad geometry is taken from Espressif's official KiCad library (github.com/espres
 footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod, which is KiCad 10 format and does not load in 7).
 The numbers below are copied from that file; the module body is 13.2 x 12.5 mm.
 
-Wire_1xN_*: through-hole pads for hand-soldered wires (USB tail, servo, LED).
+Wire_1xN_*: through-hole pads for hand-soldered wires (servo, LED).
 
     python3 squeeze/hardware/tools/make_footprints.py
 """
@@ -54,8 +54,6 @@ print("wrote", os.path.relpath(OUT), len(pads), "pads")
 
 
 WIRES = [  # (name, pins, pitch, drill, pad)
-    ("Wire_1x02_P3.6mm_D0.8mm", 2, 3.6, 0.8, 1.6),    # USB tail, data pair
-    ("Wire_1x02_P3.0mm_D1.2mm", 2, 3.0, 1.2, 2.4),    # USB tail, 5 V and GND
     ("Wire_1x03_P2.2mm_D0.9mm", 3, 2.2, 0.9, 1.5),    # servo
     ("Wire_1x04_P1.6mm_D0.6mm", 4, 1.6, 0.6, 1.2),    # LED tab
 ]
@@ -99,3 +97,23 @@ for r, tr, pour in ((0.5, "not_allowed", "not_allowed"), (1.0, "allowed", "not_a
              f' (polygon (pts (xy {-r} {-r}) (xy {r} {-r}) (xy {r} {r}) (xy {-r} {r}))))')
 s.append(')')
 open(os.path.join(LIB, "Bosch_LGA-10_2x2mm_BMP581.kicad_mod"), "w").write("\n".join(s) + "\n")
+
+# USB-C socket, upright, HRO TYPE-C-31-E-17 (drawing rev A, "recommended PCB layout (top view)"; the same numbers as JLC's own footprint)
+s = ['(footprint "USB_C_HRO_TYPE-C-31-E-17" (version 20221018) (generator make_footprints) (layer "F.Cu")',
+     '  (descr "HRO TYPE-C-31-E-17, upright USB-C socket with sealing ring, 9.7 x 4.2 mm, 6.0 mm high")', '  (attr smd)',
+     '  (fp_text reference "REF**" (at 0 -3.4) (layer "F.Fab") (effects (font (size 0.5 0.5) (thickness 0.08))))',
+     '  (fp_text value "TYPE-C-31-E-17" (at 0 3.4) (layer "F.Fab") (effects (font (size 0.5 0.5) (thickness 0.08))))',
+     '  (fp_rect (start -4.85 -2.1) (end 4.85 2.1) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
+     '  (fp_rect (start -5.2 -2.85) (end 5.2 2.85) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))']
+for sx in (-1, 1):
+    s.append(f'  (fp_line (start {sx * 4.98} -1.2) (end {sx * 4.98} 1.2) (stroke (width 0.15) (type solid)) (layer "F.SilkS"))')
+for row, y, names in (("A", -0.805, (1, 4, 5, 6, 7, 8, 9, 12)), ("B", 0.805, (12, 9, 8, 7, 6, 5, 4, 1))):
+    for n, x in zip(names, (-2.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 2.75)):
+        s.append(f'  (pad "{row}{n}" smd rect (at {x} {y}) (size 0.3 0.69) (layers "F.Cu" "F.Paste" "F.Mask"))')
+for x in (-2.29, 2.29):
+    for y in (-2.075, 2.075):
+        s.append(f'  (pad "S1" smd rect (at {x} {y}) (size 0.6 1.02) (layers "F.Cu" "F.Paste" "F.Mask"))')
+s.append('  (pad "" np_thru_hole circle (at -3.75 0) (size 0.5 0.5) (drill 0.5) (layers "*.Cu" "*.Mask"))')
+s.append('  (pad "" np_thru_hole oval (at 3.75 0) (size 0.7 0.5) (drill oval 0.7 0.5) (layers "*.Cu" "*.Mask"))')
+s.append(')')
+open(os.path.join(LIB, "USB_C_HRO_TYPE-C-31-E-17.kicad_mod"), "w").write("\n".join(s) + "\n")

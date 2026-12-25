@@ -6,7 +6,7 @@ and why it was dropped is at the end.
 ## The chain
 
 ```
- power bank ──► USB cable ──► USB-C socket in the base's foot ══ 4 short wires, sealed slot ══► board
+ power bank ──► USB cable ──► USB-C socket on the main board, through the bottom ─────────────────┐
  (or wall         (short)      (the plug pulls out                                                 │
   adapter)                      if tugged)                          fuse 2 A ─► surge clamp ─► 5 V rail
                                                                         ├─► 3.3 V regulator ─► radio, sensor
@@ -20,7 +20,6 @@ and why it was dropped is at the end.
 |---|---|---|
 | **Small power bank** | A **USB-A or USB-C port rated 5 V, 2 A or more**, 5000 mAh or so, UL 2056 or IEC 62133 mark. (A wall adapter with a safety mark works too) | A squeeze peaks at about 1.2 A (1.4 A at worst) |
 | **USB cable** to USB-C, **0.3–1 m** | Sold for 3 A or for 15 W and more; plug grip no bigger than 12.35 × 6.5 mm (the USB-C standard's limit). USB **data** wires too if you also use it for flashing | A long thin cable loses voltage when the servo starts (table below) |
-| **Socket board: [Adafruit 4090](https://www.adafruit.com/product/4090)** | 20.3 × 14.0 mm, with VBUS, GND, D+ and D− pads and two 2.5 mm holes. The foot is made for exactly this board | It has the **5.1 kΩ CC resistors** that a USB-C charger or a C-to-C cable needs. Adafruit rates it "up to 1.5 A"; the unit's 1.4 A lasts a moment |
 
 **Banks that switch themselves off.** Most power banks switch off below 50–100 mA, and a dozing unit takes only 2 mA. So the firmware for this
 prototype **never dozes** (`CONFIG_SQZ_STAY_AWAKE=y` in `firmware/sdkconfig.defaults`) and draws about 90 mA. That should keep many ordinary banks on, but
@@ -47,7 +46,7 @@ maximum-hold display. Everything the unit draws goes through it.
 
 ## Which cable (`hardware/tools/power_sim.py`)
 
-20 000 random units (with the earlier 15 cm tail; today's wires are shorter) with the servo starting while the radio sends:
+20 000 random units (with an earlier 15 cm tail; today there are no wires, so it is slightly better) with the servo starting while the radio sends:
 
 | Cable | 5 V at the board, typical / worst 1 % | Restarts |
 |---|---|---|
@@ -62,10 +61,10 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 
 ## What protects it
 
-- **Fuse F1:** resets itself. Holds 2 A, trips at 3.5 A. It protects the wiring behind it; the socket and wires before it rely on the source's own limit.
-  Silicone oil can harm this type of fuse, so keep RTV sealant and mold release off the board.
+- **Fuse F1:** resets itself. Holds 2 A, trips at 3.5 A. It protects everything behind it; the socket and 1 cm of copper before it rely on the source's own limit.
+  Silicone oil can harm this type of fuse, so keep RTV sealant and mold release off the board. The fuse is on the underside, beside the socket.
 - **Surge clamp D4:** plugging in a live cable can ring up to about twice 5 V. The clamp holds it to 9.2 V at most, and every part on
-  the 5 V rail is rated for more. If red and black are swapped, the clamp conducts and the fuse trips.
+  the 5 V rail is rated for more.
 - **Only 10 µF at the plug** (the USB limit). The servo's 44 µF charge slowly, at 0.2 A, when the servo is switched on.
 - **Data lines:** a static protector on each.
 - **5 V only.** Without a USB-C power negotiation chip the unit can only ever receive 5 V from a proper source. Don't use a "trigger"
@@ -76,7 +75,7 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 - **Plugged in, the unit can't stand on a table.** Lay it on its side. Don't stand it on the plug: that can break the socket.
 - It carries 5 V, but a cord is still a **strangling and tripping hazard**. Use it with an adult present, keep it short, and don't use it in bed.
 - The plug is meant to pull out of the socket when the cable is tugged. Never tape or lock it in.
-- Don't use it wet or near water: the socket is open.
+- Don't use it wet or near water.
 - If the cable is damaged, or the plug or socket gets warm: unplug it.
 
 ## Why not a battery (24 December 2026)

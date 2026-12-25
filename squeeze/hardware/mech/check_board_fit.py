@@ -4,6 +4,7 @@ squeeze_unit.py) and measures them against the base and the chassis. Exits 1 on 
 
     python3 squeeze/hardware/mech/check_board_fit.py [board.kicad_pcb]
 """
+import math
 import os
 import sys
 
@@ -15,7 +16,7 @@ sys.path.insert(0, HERE)
 import squeeze_unit as U  # noqa: E402
 
 GAP = 0.3                                                      # prints and the routed edge are each +-0.2 mm
-HIGH = {"U1": 2.4}                                             # everything else: LOW
+HIGH = {"U1": 2.4}                                             # everything else: LOW. J1 (USB-C) sits in its pocket: check_build.py
 LOW = 1.5
 b = pcbnew.LoadBoard(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "kicad", "squeeze.kicad_pcb"))
 bad = 0
@@ -58,13 +59,13 @@ for n, s in case.items():
 hit, n = [], 0
 for f in b.GetFootprints():
     r = f.GetReference()
-    if r in ("D1", "J5", "L1", "J1", "J2", "J4") or r.startswith("TP") or f.GetCourtyard(0).OutlineCount() == 0:
+    if r in ("D1", "J5", "J2", "J4", "J1") or r.startswith("TP") or f.GetCourtyard(pcbnew.B_Cu if f.IsFlipped() else 0).OutlineCount() == 0:
         continue
     n += 1
-    q = f.GetCourtyard(0).BBox(); g = 0.25 - GAP                 # courtyard margin -> part + GAP
+    q = f.GetCourtyard(pcbnew.B_Cu if f.IsFlipped() else 0).BBox(); g = 0.25 - GAP                 # courtyard margin -> part + GAP
     x0, x1, y0, y1 = q.GetLeft() / 1e6 - 100 + g, q.GetRight() / 1e6 - 100 - g, q.GetTop() / 1e6 - 100 + g, q.GetBottom() / 1e6 - 100 - g
     h = HIGH.get(r, LOW)
-    part = cq.Workplane("XY").box(x1 - x0, y1 - y0, h + GAP, centered=(True, True, False)).translate(((x0 + x1) / 2, -(y0 + y1) / 2, z1))
+    part = cq.Workplane("XY").box(x1 - x0, y1 - y0, h + GAP, centered=(True, True, False)).translate(((x0 + x1) / 2, -(y0 + y1) / 2, z0 - h - GAP if f.IsFlipped() else z1))
     for k, s in case.items():
         if common(s, part) > 0.001:
             hit.append(f"{r} at the {k}")
@@ -80,6 +81,12 @@ for f in b.GetFootprints():
         dot = cq.Workplane("XY").center(x, y).circle(r).extrude(U.SOLDER).translate((0, 0, z0 - U.SOLDER))
         if common(case["base"], dot) > 0.001:
             near.append(f"{f.GetReference()}.{p.GetNumber()}")
+j1 = b.FindFootprintByReference("J1").GetPosition()
+check("USB-C socket is in the middle, over its pocket", abs(j1.x / 1e6 - 100) < 0.005 and abs(j1.y / 1e6 - 100) < 0.005, "")
+want = {"F1": 0, "R12": 1, "R13": 2, "D2": 3, "D3": 4}
+off = [r for r, i in want.items() if math.hypot(b.FindFootprintByReference(r).GetPosition().x / 1e6 - 100 - U.UNDER[i][0],
+                                                100 - b.FindFootprintByReference(r).GetPosition().y / 1e6 - U.UNDER[i][1]) > 0.15]
+check("parts under the board are where the case design has them", not off, " ".join(off))
 check("solder under the board clear of the base", not near, ", ".join(near))
 print("\nthe board fits" if not bad else f"\n{bad} failure(s)")
 sys.exit(1 if bad else 0)

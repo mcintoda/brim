@@ -4,9 +4,9 @@
     python3 squeeze/hardware/tools/jlc_outputs.py      -> squeeze/hardware/fab/
 
 Writes:
-  squeeze-gerbers.zip   upload at jlcpcb.com (4 layers, 1.0 mm)
+  squeeze-gerbers.zip   upload at jlcpcb.com (4 layers, 1.6 mm)
   bom_jlc.csv           assembly BOM: Comment, Designator, Footprint, LCSC Part #
-  cpl_jlc.csv           placement, all parts on Top
+  cpl_jlc.csv           placement: the USB-C socket and five small parts on Bottom, the rest on Top
   hand_parts.csv        what JLC does not place (wired by hand)
 
 Values and LCSC numbers come from parts.py (the source of truth); the board's footprint values
