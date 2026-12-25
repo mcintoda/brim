@@ -44,14 +44,14 @@ def outer(f=0.0, top=SEAT + CUP):
 
 def stand():
     s = loft(outer())
-    cup = [(SEAT + h, pebble_half(max(h, 2.0))[0] + PLAY, pebble_half(max(h, 2.0))[1] + PLAY) for h in (0.0, 2.0, 5.0, CUP)]
-    s = s.cut(loft(cup, True)).cut(loft([(SEAT + CUP - 0.01, cup[-1][1], cup[-1][2]), (SEAT + CUP + 1, cup[-1][1], cup[-1][2])], True))
+    cup = [(SEAT + h, pebble_half(max(h, 2.0))[0] + PLAY, pebble_half(max(h, 2.0))[1] + PLAY) for h in (0.0, 2.0, 5.0, CUP + 1)]
+    s = s.cut(loft(cup, True))
     inner = outer(WALL)
     knee = 21.0
     a = [inner[0][i] + (inner[1][i] - inner[0][i]) for i in (1, 2)]
     k = (knee - 12) / 14
     kn = [inner[1][i] + (inner[2][i] - inner[1][i]) * k for i in (1, 2)]
-    s = s.cut(loft([(0, inner[0][1], inner[0][2]), (12, a[0] - 0.4, a[1] - 0.4), (knee, kn[0] - 0.4, kn[1] - 0.4), (SEAT - 1.6, *OPEN), (SEAT + 0.01, *OPEN)], True))
+    s = s.cut(loft([(-1, inner[0][1] + 0.4, inner[0][2] + 0.4), (12, a[0] - 0.4, a[1] - 0.4), (knee, kn[0] - 0.4, kn[1] - 0.4), (SEAT - 1.6, *OPEN), (SEAT + 1, *OPEN)], True))
     return s.cut(U.box(0, 40, -1, SLOT_W, 80, 100).edges("|Z").fillet(1.0))
 
 
@@ -79,6 +79,10 @@ def main():
     print(f"stand {ms:.0f} g; tips at {math.degrees(math.atan((FOOT[1] - abs(yc)) / zc)):.0f} deg; "
           f"sideways push at the top that tips it: {(ms + mu) * 9.81e-3 * (FOOT[1] - abs(yc)) / (SEAT + 74.7):.2f} N")
     cq.exporters.export(s, os.path.join(U.OUT, "stand.step")); cq.exporters.export(s, os.path.join(U.OUT, "stand.stl"), tolerance=0.02, angularTolerance=0.1)
+    import trimesh
+    tm = trimesh.load(os.path.join(U.OUT, "stand.stl"))
+    ok = tm.is_watertight and tm.is_winding_consistent and tm.volume > 0
+    print(f"print file: {'closed surface' if ok else 'NOT CLOSED'}, {tm.volume / 1000:.1f} cm^3")
     import numpy as np, pyvista as pv
     pv.OFF_SCREEN = True
 
