@@ -27,9 +27,11 @@
 #include "grip.h"
 #include "pattern.h"
 #include "hw.h"
+#include "ina226.h"
 #include "radio.h"
 #include "sdkconfig.h"
 #include "shaper.h"
+#include "stall.h"
 #include "supply.h"
 #include "turn.h"
 
@@ -81,6 +83,8 @@ static const char *TAG = "squeeze";
 #define PUSH_MIN_MV      4300   /* self-test: the 5 V may not drop below this while the plates move */
 #define SAGS_NO_SERVO    3      /* after this many supply-sag restarts: plates off, light only, until unplugged */
 #define HB_HOLD_MS       2000   /* a heartbeat waits at most this long for the plates to stop moving */
+#define SERVO_MIN_MA     20     /* self-test: a servo that moves draws more than this */
+#define RUN_DEG          5.0f   /* a step this large (250 deg/s): the servo may draw its running current. Near full squeeze a level wobble is 3 deg */
 #define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
 
 #if CONFIG_SQZ_ROLE_PARENT
@@ -94,6 +98,7 @@ static const char *TAG = "squeeze";
 
 typedef enum { WOKE_POWER_ON, WOKE_BY_SQUEEZE, WOKE_BY_PARTNER } woke_t;
 
+static bool ina_ok;       /* the servo current monitor answers */
 static float rest_pa;     /* resting pressure, tracked while dozing */
 static bool have_rest;
 static float noise_var = DOZE_NOISE_PA * DOZE_NOISE_PA;   /* doze samples: variance around rest_pa (Pa^2) */
@@ -131,6 +136,8 @@ static woke_t doze(bool sensor_ok)
     led_rgb(0, 0);
     if (sensor_ok)
         bmp581_sleep();
+    if (ina_ok)
+        ina226_sleep();
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
@@ -194,6 +201,10 @@ static void session(woke_t woke, bool sensor_ok)
     radio_resume();
     if (sensor_ok)
         bmp581_start_stream();
+    if (!ina_ok)
+        ina_ok = ina226_init() == ESP_OK;
+    if (ina_ok)
+        ina_ok = ina226_start() == ESP_OK;
 
     grip_cfg_t gc = grip_default_cfg();
     grip_t grip;
@@ -217,6 +228,12 @@ static void session(woke_t woke, bool sensor_ok)
     };
     shaper_t shaper;
     shaper_init(&shaper, &sc);
+    stall_cfg_t stc = stall_default_cfg(CONFIG_SQZ_STALL_MA);
+    stall_t stall;
+    stall_init(&stall, &stc);
+    float servo_ma = 0.0f, push_ma = 0.0f;   /* now, and the highest of this push */
+    bool hand_yield = false;
+    int ina_bad = 0;
     turn_t turn;
     turn_init(&turn, 150);
     static fifo_t outq, playq, staged;
@@ -246,7 +263,7 @@ static void session(woke_t woke, bool sensor_ok)
     supply_init(&supply, power_5v_mv());
     uint32_t last_push = t0 - SUPPLY_SETTLE_MS;
     int yield_ticks = 0;
-    bool plates_moving = false;
+    bool plates_moving = false, plates_running = false;
     bool stay = STAY_AWAKE || power_computer(); /* dozing would drop the USB console */
     float pa = rest_pa, raw_pa = 0.0f;
     int sensor_bad = 0;
@@ -310,9 +327,9 @@ static void session(woke_t woke, bool sensor_ok)
         bool hard = own && CONFIG_SQZ_YIELD_PA > 0 && pa - comp - grip.baseline > CONFIG_SQZ_YIELD_PA;
         yield_ticks = hard ? yield_ticks + 1 : 0;
         if (yield_ticks >= YIELD_TICKS)
-            shaper.yield = true;
+            hand_yield = true;
         else if (!grip.active)
-            shaper.yield = false;   /* only when the hand lets go, or the plates would push out again */
+            hand_yield = false;   /* only when the hand lets go, or the plates would push out again */
         (void)mask;
 #else
         (void)yield_ticks;
@@ -503,11 +520,32 @@ static void session(woke_t woke, bool sensor_ok)
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
         if (supply.no_servo || sags() >= SAGS_NO_SERVO)
             target = 0.0f;
+        /* the servo's current: close to stalling = give way, also when the pressure sensor or the skin fails */
+        if (ina_ok && ina226_read(&servo_ma) == ESP_OK) {
+            ina_bad = 0;
+        } else {
+            servo_ma = 0.0f;
+            if (++ina_bad % 50 == 0)   /* once a second: it may come back */
+                ina_ok = ina226_init() == ESP_OK && ina226_start() == ESP_OK;
+        }
+        push_ma = fmaxf(push_ma, servo_ma);
+        bool was_stalled = stall.tripped;
+        bool stalled = stall_update(&stall, servo_ma, plates_running, target > sc.on_level, shaper_busy(&shaper), DT);
+        if (stalled && !was_stalled)
+            ESP_LOGW(TAG, "servo near stall (%.0f mA): plates back", servo_ma);
+        shaper.yield = hand_yield || stalled;
+        bool was_busy = shaper_busy(&shaper);
         float was = shaper.angle, angle = shaper_update(&shaper, target, DT);
         plates_moving = angle != was;
+        plates_running = fabsf(angle - was) > RUN_DEG;
         servo_set(angle, !shaper_busy(&shaper), now);
-        if (shaper_busy(&shaper))
+        if (shaper_busy(&shaper)) {
             last_push = now;
+        } else if (was_busy) {
+            if (ina_ok)
+                ESP_LOGI(TAG, "push over: servo current up to %.0f mA", push_ma);
+            push_ma = 0.0f;
+        }
         /* Our own plates moving raise our own pressure: not the holder squeezing (when not compensating). */
         mask = o.mask || shaper_busy(&shaper);
 
@@ -541,8 +579,8 @@ static void session(woke_t woke, bool sensor_ok)
 #if CONFIG_SQZ_TRACE
         if (now - trace >= 200) {
             trace = now;
-            ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f | %s supply=%d",
-                     pa, grip.baseline, grip.range, level, turn.st, remote_level, playq.n, angle,
+            ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f servo=%.0f mA | %s supply=%d",
+                     pa, grip.baseline, grip.range, level, turn.st, remote_level, playq.n, angle, servo_ma,
                      partner_awake ? "partner" : "alone", supply.mv);
         }
 #else
@@ -603,10 +641,17 @@ static void selftest(bool sensor_ok)
     }
     ESP_LOGI(T, "servo: slowly out and back, then two quick pushes (watch the plates move 3 mm and back; no buzzing at the ends)");
     int v_min = v5;
+    float ma = 0.0f, ma_slow = 0.0f, ma_quick = 0.0f, ma_rest = 0.0f;
+    bool meter = ina_ok && ina226_start() == ESP_OK, trip = false;
+    stall_cfg_t stc = stall_default_cfg(CONFIG_SQZ_STALL_MA);
+    stall_t stall;
+    stall_init(&stall, &stc);
     for (int i = 0; i <= 40; i++) {
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG * f, false, now_ms());
         vTaskDelay(pdMS_TO_TICKS(30));
+        if (meter && ina226_read(&ma) == ESP_OK)
+            ma_slow = fmaxf(ma_slow, ma);
     }
     for (int i = 0; i < 60; i++) {   /* two sudden pushes, 0.3 s out and 0.3 s back: the servo's highest current */
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + ((i / 15) & 1 ? 0 : CONFIG_SQZ_SWELL_DEG), false, now_ms());
@@ -616,15 +661,32 @@ static void selftest(bool sensor_ok)
             if (v < v_min)
                 v_min = v;
         }
+        if (meter && ina226_read(&ma) == ESP_OK) {
+            ma_quick = fmaxf(ma_quick, ma);
+            trip |= stall_update(&stall, ma, i % 15 == 0, true, true, DT);
+        }
     }
     for (int i = 0; i < 40; i++) {   /* hold rest, then its 5 V switches off */
         servo_set(CONFIG_SQZ_SERVO_REST_DEG, true, now_ms());
         vTaskDelay(pdMS_TO_TICKS(20));
+        if (i == 19 && meter && ina226_read(&ma) == ESP_OK)
+            ma_rest = ma;
     }
     ok = v_min > PUSH_MIN_MV;
     fails += !ok;
     ESP_LOGI(T, "5 V input while the plates moved: %d mV at least: %s", v_min,
              ok ? "PASS" : "FAIL (expected more than 4.3 V: use a thicker or shorter cable, or a 2 A port)");
+    if (!meter) {
+        fails++;
+        ESP_LOGE(T, "servo current: FAIL (no INA226 at 0x40: check U6 soldering)");
+    } else {
+        ok = ma_quick > SERVO_MIN_MA && !trip;
+        fails += !ok;
+        ESP_LOGI(T, "servo current: at rest %.0f mA, slowly %.0f mA, quick pushes %.0f mA at most: %s", ma_rest, ma_slow, ma_quick,
+                 ok ? "PASS" : trip ? "FAIL (near stall without a hand: the mechanism rubs, or SQZ_STALL_MA is too low)"
+                                    : "FAIL (is the servo connected?)");
+        ESP_LOGI(T, "the plates go back above %d mA (SQZ_STALL_MA)", CONFIG_SQZ_STALL_MA);
+    }
     ESP_LOGI(T, "%s (%d failure%s). Next: the partner link, see docs/design.md section 9",
              fails ? "SELF-TEST FAILED" : "SELF-TEST PASSED", fails, fails == 1 ? "" : "s");
 }
@@ -648,6 +710,9 @@ void app_main(void)
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
+    ina_ok = ina226_init() == ESP_OK;
+    if (!ina_ok)
+        ESP_LOGE(TAG, "servo current monitor missing: only the pressure sensor protects the servo");
     servo_init(CONFIG_SQZ_SERVO_REST_DEG);
     led_init();
 

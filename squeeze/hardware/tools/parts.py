@@ -115,7 +115,13 @@ C("C18", "22uF", "VSERVO", GND, fp=C0805, rating="10V X5R 0805")
 R("R10", "2.2k", "SERVO_EN", GND, note="servo off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
   "after reset, so EN sits at 0.15 V (on above 1.13 V)")
 R("R11", "100", "SERVO_PWM", "SERVO_SIG")
-P("J2", WIRE3, "Servo MG90S", {"1": "VSERVO", "2": GND, "3": "SERVO_SIG"}, placed=False,
+P("R19", "Resistor_SMD:R_0805_2012Metric", "50m", {"1": "VSERVO", "2": "SERVO_5V"}, rating="1% 0805 750mW", lcsc="C42389461",
+  note="servo current sense: 1 A gives 50 mV and 50 mW. Behind C17 + C18, so it sees the servo alone")
+P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AIDGSR",
+  {"1": GND, "2": GND, "3": None, "4": "SDA", "5": "SCL", "6": "+3V3", "7": GND, "8": "SERVO_5V", "9": "SERVO_5V", "10": "VSERVO"},
+  lcsc="C49851", note="servo current and voltage monitor, I2C address 0x40. 0.05 mA per step, up to 1.64 A. ALERT (3) unused")
+C("C26", "100nF", "+3V3", GND, rating="16V X7R 0402")
+P("J2", WIRE3, "Servo MG90S", {"1": "SERVO_5V", "2": GND, "3": "SERVO_SIG"}, placed=False,
   note="metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3")
 
 # ---------------------------------------------------------------- USB data protection

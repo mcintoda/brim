@@ -58,7 +58,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   USB-C socket (970), the fuse (2,360) and the ESP32 module (2,372).
 - **Placement preview: check pin 1 of the polarised parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the corrections listed in the community's JLC rotation database:
-  U5 and D5 (SOT-23) +270°, U3 (WSON) +270°. The rest have no database entry. **Compare all of them** with
+  U5 and D5 (SOT-23) +270°, U3 (WSON) +270°, U6 (VSSOP) +270°. The rest have no database entry. **Compare all of them** with
   **[docs/img/pin1_check.png](img/pin1_check.png)** (red ring = pad 1):
 
   | Part | Pad 1 should be | Board mark |
@@ -67,6 +67,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | U3 TLV76733 | top-left (OUT) | silk triangle |
   | U4 BMP581 | right side, lower of the two pads (VDDIO) | silk triangle at the bottom-right corner |
   | U5 TPS22810 | top-right (VIN) | silk triangle |
+  | U6 INA226 | top-left (A1) | silk triangle |
   | D4 SMF5.0A | the band (cathode) on the left | silk bar at the left end |
   | D5 BAV99 | top-left of the two pads on the left side | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |

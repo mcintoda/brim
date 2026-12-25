@@ -59,6 +59,8 @@ typedef struct {
     int64_t conv_end;       /* forced: conversion done; normal: next sample */
     double last_p, i_ma, v_adc, leak_tau, leak;
     int overload;
+    int ina_on, ina, jam;   /* current monitor: running, fitted; mechanism jammed */
+    double ina_ma;          /* its average over 18 ms */
     /* physics */
     double angle, t_air, felt_n, sq_force;
     int felt_on;
@@ -109,6 +111,15 @@ static double lift_mm(double deg)
     return sqrt(36 * cos(t) * cos(t) + 81 * sin(t) * sin(t)) - 6;
 }
 
+static double servo_ma(unit_t *u, double ang_speed)
+{
+    double i = 8.0;                                      /* idle with pulses */
+    if (u->overload) i += 500.0;                         /* stalled against a strong hand */
+    else if (fabs(ang_speed) > 5) i += 180.0;            /* moving */
+    if (u->held_from <= now / 1e6 && now / 1e6 < u->held_to) i += 40.0 * lift_mm(u->angle);   /* pushing a hand */
+    return i;
+}
+
 static double current_ma(unit_t *u, double ang_speed)
 {
     /* everything is linear from 5 V: the 3.3 V current is drawn from the 5 V source one to one */
@@ -119,12 +130,9 @@ static double current_ma(unit_t *u, double ang_speed)
     if (u->odr & 3) i += 0.26;                           /* BMP581 converting (peak current) */
     i += 6.0 * u->led[0] + 5.0 * u->led[1] + 5.0 * u->led[2];
     if (u->servo_en) {
-        i += 8.0;                                        /* idle with pulses */
-        if (u->overload) i += 500.0;                     /* stalled against a strong hand */
-        else if (fabs(ang_speed) > 5) i += 180.0;        /* moving */
-        if (u->held_from <= now / 1e6 && now / 1e6 < u->held_to) i += 40.0 * lift_mm(u->angle);   /* pushing a hand */
+        i += servo_ma(u, ang_speed);
     }
-    return i;
+    return i + (u->ina_on ? 0.33 : 0.0005);
 }
 
 static void account(unit_t *u, double ang_speed)
@@ -232,6 +240,8 @@ static void changes(void)
         int v = (int)chg[i].v;
         account(u, 0);
         if (!strcmp(chg[i].what, "sensor")) { u->sensor = v; if (v) { u->osr = 0; u->odr = 0x70; u->last_p = 0; } }   /* back after a power glitch: reset */
+        else if (!strcmp(chg[i].what, "ina")) { u->ina = v; if (v) u->ina_on = 1; }   /* the current monitor; back = reset, running */
+        else if (!strcmp(chg[i].what, "jam")) u->jam = v;
         else if (!strcmp(chg[i].what, "host")) u->host = v;
         else if (!strcmp(chg[i].what, "supply")) u->volts = chg[i].v;
         else if (!strcmp(chg[i].what, "grip")) u->grip_n = chg[i].v;   /* holds it tighter or looser */
@@ -293,7 +303,7 @@ static void physics_step(void)
         double d = target - u->angle, step = speed * dt;
         /* an MG90S on a 3 mm cam lever stalls at ~26 N per plate; a stronger hand holds the plates still */
         double push = held(u) ? u->sq_force + 4.0 * lift_mm(u->angle) : 0;
-        int over = u->servo_en && !u->asleep && push > SERVO_STALL_N && lift_mm(u->angle) > 0.2 && d > -1;
+        int over = u->servo_en && !u->asleep && (push > SERVO_STALL_N || u->jam) && lift_mm(u->angle) > 0.2 && d > -1;
         if (over != u->overload) event(k, over ? "overload_start" : "overload_end", "%.0f", push);
         u->overload = over;
         if (over && d > 0) d = 0;
@@ -327,6 +337,9 @@ static void physics_step(void)
         if (u->leak_tau > 0) u->leak += (gauge(u) - u->leak) * dt / u->leak_tau;
         supply(k, target - prev);
         u->i_ma = current_ma(u, (u->angle - prev) / dt);
+        /* the monitor sees the starting surge too: 0.9 A when told to go 12 deg or more further, as in supply() */
+        double sv = u->servo_en && !u->asleep ? fmax(servo_ma(u, (u->angle - prev) / dt), 900 * fmin(1, fabs(target - prev) / 12)) : 0;
+        if (u->ina_on) u->ina_ma += (sv - u->ina_ma) * fmin(1, dt / 0.018);
         account(u, (u->angle - prev) / dt);
         people(k);
         /* LED as seen: colour name + brightness bucket, logged on change */
@@ -383,7 +396,7 @@ static void w_log(int k, char level, const char *tag, const char *msg)
         event(k, "log", "%c %s: %s", level, tag, msg);
 }
 
-static bool w_i2c_present(int k, uint8_t addr) { return U[k].sensor && addr == 0x46; }
+static bool w_i2c_present(int k, uint8_t addr) { return addr == 0x40 ? U[k].ina : U[k].sensor && addr == 0x46; }
 
 /* conversion time, us (datasheet table: pressure + temperature, typ) */
 static int64_t conv_us(uint8_t osr)
@@ -401,6 +414,17 @@ static void bmp_run(unit_t *u)
     if (u->osr & 0x40) u->last_p = pressure(u);
     if (mode == 2) u->odr &= ~3;                         /* forced -> standby */
     else u->conv_end += ((now - u->conv_end) / 10000 + 1) * 10000;
+}
+
+/* INA226: powers up running; the last result stays in the register when it is switched off */
+static void w_ina_write(int k, uint8_t reg, uint16_t val)
+{
+    account(&U[k], 0);
+    if (reg == 0) U[k].ina_on = (val & 1) && (val & 7);
+}
+static uint16_t w_ina_read(int k, uint8_t reg)
+{
+    return reg == 0xFE ? 0x5449 : reg == 1 ? (uint16_t)(int16_t)lround(fmin(U[k].ina_ma, 1638) * 20) : 0;   /* 50 mohm, 2.5 uV */
 }
 
 static void w_i2c_write(int k, uint8_t reg, uint8_t val)
@@ -507,7 +531,7 @@ static void w_light_sleep(int k, bool on)
 static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_browned_out, w_uptime,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_uptime,
                                  w_gpio_set, w_usb_host, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -533,7 +557,7 @@ static void parse(const char *path)
     if (!f) { perror(path); exit(1); }
     char line[512];
     for (int k = 0; k < NU; k++) {
-        U[k].sensor = 1; U[k].volts = 5.0; U[k].ohm = CABLE_R; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
+        U[k].sensor = 1; U[k].ina = U[k].ina_on = 1; U[k].volts = 5.0; U[k].ohm = CABLE_R; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
         U[k].agent_force = 15; U[k].agent_rounds = 3; U[k].channel = 1;
     }
     while (fgets(line, sizeof line, f)) {

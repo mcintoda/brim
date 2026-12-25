@@ -287,3 +287,19 @@ The missed overlap is on the edge of the detection margin, which has to be set f
 supply rules (`supply.c`), with the same protection against judging the voltage during a servo push. Charging, deep sleep at an empty battery and the charge monitor are gone.
 
 **Not covered:** a real power bank's switch-off at small loads, real cables and contacts, and the servo's real current. See the bring-up list in design.md.
+
+## 9. Round 6: the servo current monitor
+
+U6 (INA226) was added so that the unit notices a servo close to stalling by itself. The simulator now has the chip, a jammed mechanism (`B at 8 jam 1`) and
+the servo's starting surge (0.9 A), which must not count as a stall.
+
+| Run | Before | With the monitor |
+|---|---|---|
+| **R9** 35 N grip while the plates are out, 5 times, pressure sensor dead | Overloaded for up to 1.2 s, 6.0 s in total | At most **0.17 s**, 0.7 s in total |
+| **R9b** the same, sensor working but the skin torn | Up to 1.2 s, 6.0 s in total | At most 0.17 s, 0.7 s in total |
+| **R2** the same with a working sensor | The pressure rule gives way in 0.1 s | Unchanged: the monitor is only the backup |
+| **R10** jammed mechanism, 12 squeezes against it | Pushes against it every time: up to 1.6 s, 18.7 s in total | 6 attempts of at most 0.4 s, each after a longer wait. Freed: it plays again when the last wait is over (2 of 3 squeezes felt) |
+| All other runs (game, overlap, gentle, hug, sag, thin cable) | | Same results, and no false alarm |
+| Random abuse, now with jams and a current monitor that drops out | | 70 runs of the final firmware in both modes: no memory errors, nothing stuck |
+
+`erc.py`: 38 checks, all pass. **The limit of 400 mA is a guess**, because the model's servo figures (128 mA pushing, 500 mA and more stalled) are assumed: measure and set it at bring-up.

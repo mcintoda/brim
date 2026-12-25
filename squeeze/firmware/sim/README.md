@@ -38,6 +38,7 @@ python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.pn
 - **Supply sag:** 0.35 Ω (source, cable, contacts, fuse) times the current, seen by the ADC through its 50 ms filter. If the 3.3 V rail
   falls too far, the chip restarts.
 - **Overload:** above 26 N per plate the servo stalls (500 mA at 5 V) and the event log gets `overload_start` / `overload_end`.
+- **Current monitor** (INA226): the servo's current averaged over 18 ms, with a 0.9 A surge whenever the servo has 12° or more to go. `B at 8 jam 1`: the mechanism is stuck.
 - **Leak** (`A leak 0.5`): the pressure decays with that time constant, s.
 - **Radio:** ESP-NOW broadcast, delivered in ~2 ms only if the receiver's radio is on, on the same channel, in range, and
   not lost (`loss`).
@@ -58,7 +59,7 @@ out_of_range 20 60      # s
 A start 0               # power on (A = parent's build, B = child's)
 A host 1 | A leak 0.5 | A sensor 0 | A supply 4.4 | A held 155 1e9      # host: a computer on the data wires; supply: V
 A uptime_days 30 | A cable_ohm 1.2    # switched on 30 days ago | a thin cable: the servo's start can restart the chip
-A at 20 sensor 0        # a change at a given time: sensor, host, supply, cable_ohm, grip
+A at 20 sensor 0        # a change at a given time: sensor, ina (current monitor), jam, host, supply, cable_ohm, grip
 junk 40                 # damaged and fake radio frames per second (until: junk_until 60, loss_until 60)
 A grip 4 | A tremor 0.5   # while held: a steady grip and a tremor, N
 B squeeze 130.0 0.3 8   # t, duration s, force N

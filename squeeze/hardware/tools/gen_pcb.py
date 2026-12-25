@@ -63,6 +63,8 @@ PLACE = {
     # servo switch between the fuse and the servo wires
     "U5": (0.2, 8.3, 270), "C16": (2.6, 7.63, 270), "C19": (-2.15, 8.6, 90), "R10": (-3.95, 8.6, 0),
     "C17": (4.2, 8.5, 90), "C18": (6.3, 8.5, 90), "R11": (8.2, 9.4, 90), "J2": (2.4, 12.0, 0),
+    # servo current: sense resistor beside the servo wires, monitor next to it
+    "R19": (-2.6, 11.5, 270), "U6": (-8.2, 10.4, 0), "C26": (-5.9, 12.65, 180),
     # 3.3 V
     "U3": (4.8, 1.5, 0), "C15": (2.0, 1.4, 270), "C14": (7.8, 1.7, 90),
     # test pads
@@ -94,14 +96,27 @@ POWER_TRACKS = [
     ("VBUS", 0.6, [(1.35, 1.45), (2.8, 1.45), (3.7, 2.35), (3.7, 3.2)], B),
     ("GND", 0.3, [(-15.35, -8.25), (-15.85, -8.75)]),                                       # a corner pad of the module
     # round the socket's locating holes and over it
-    ("+3V3", 0.3, [(-0.69, -2.5), (-0.69, -4.55), (0.05, -4.55), (0.4, -4.9)]), ("+3V3", 0.4, [(0.4, -4.9), (0.63, -5.13), (0.63, -11.4)], pcbnew.In2_Cu),
+    ("+3V3", 0.3, [(-0.69, -2.5), (-0.69, -4.55), (0.05, -4.55), (0.4, -4.9)]), ("+3V3", 0.4, [(0.4, -4.9), (0.4, -11.707)], pcbnew.In2_Cu),
     ("+3V3", 0.4, [(-0.69, -2.5), (0.4, -2.5), (0.7, -2.2), (0.7, 0.42)]), ("GND", 0.3, [(-0.72, -1.55), (-0.4, -1.55), (-0.05, -1.9)]),
     ("SERVO_EN", 0.2, [(-4.47, 7.5), (-6.2, 5.77), (-6.2, -5.07), (-5.42, -5.85)], pcbnew.In2_Cu),
     ("SERVO_PWM", 0.2, [(-7.79, -7.4), (-4.9, -4.51), (-4.9, -3.6)], B),
     ("SERVO_PWM", 0.2, [(-4.9, -3.6), (-4.2, -2.9), (4.0, -2.9), (7.48, 0.58), (7.48, 9.9)], pcbnew.In2_Cu),
+    # servo current through R19 to the red wire; two thin sense tracks from its pads to U6
+    ("VSERVO", 0.6, [(0.2, 9.44), (0.2, 10.72), (-2.6, 10.72)]), ("SERVO_5V", 0.8, [(-2.6, 12.41), (-0.21, 12.41), (0.2, 12.0)]),
+    ("VSERVO", 0.2, [(-2.6, 10.59), (-3.95, 10.59), (-5.14, 9.4), (-6.0, 9.4)]),
+    ("SERVO_5V", 0.2, [(-2.6, 12.41), (-3.6, 12.41), (-4.6, 11.41), (-4.6, 10.8), (-5.0, 10.4), (-6.0, 10.4), (-6.0, 9.9)]),
+    ("+3V3", 0.2, [(-6.0, 11.4), (-6.0, 12.07), (-5.42, 12.65), (-4.7, 12.65)]),
+    ("GND", 0.25, [(-6.0, 10.9), (-7.4, 10.9)]), ("+3V3", 0.3, [(-1.7, -1.5), (-2.65, -1.5)]),
+    ("+3V3", 0.3, [(-2.65, -1.5), (-2.95, -1.2), (-2.95, 5.2), (-1.2, 6.95), (-1.2, 9.15), (-4.7, 12.65)], pcbnew.In2_Cu),
+    # its data lines run under the module on In2
+    ("SDA", 0.2, [(-11.0, -8.2), (-11.0, -6.95)]), ("SDA", 0.2, [(-11.0, -6.95), (-10.8, -6.75), (-10.8, 7.9), (-11.6, 8.7), (-11.6, 10.8)], pcbnew.In2_Cu),
+    ("SDA", 0.2, [(-11.6, 10.8), (-11.5, 10.9), (-10.4, 10.9)]),
+    ("SCL", 0.2, [(-11.8, -8.2), (-11.8, -6.95)]), ("SCL", 0.2, [(-11.8, -6.95), (-12.3, -6.45), (-12.3, 11.4)], pcbnew.In2_Cu),
+    ("SCL", 0.2, [(-12.3, 11.4), (-10.4, 11.4)]),
+    ("V5_SENSE", 0.2, [(-1.09, -7.2), (-1.09, -7.55), (-1.71, -8.17)]),
     ("GND", 0.3, [(-0.805, -2.75), (0.805, -2.75)], B), ("GND", 0.3, [(-0.805, 2.75), (0.805, 2.75)], B),
 ]
-POWER_VIAS = [("GND", (-15.85, -8.75)), ("+3V3", (0.4, -4.9)), ("GND", (-0.05, -1.9)), ("SERVO_EN", (-4.47, 7.5)), ("SERVO_EN", (-5.42, -5.85)), ("SERVO_PWM", (-7.79, -7.4)), ("SERVO_PWM", (7.48, 9.9)), ("SERVO_PWM", (-4.9, -3.6)),
+POWER_VIAS = [("GND", (-7.4, 10.9)), ("SDA", (-11.0, -6.95)), ("SDA", (-11.6, 10.8)), ("SCL", (-11.8, -6.95)), ("SCL", (-12.3, 11.4)), ("+3V3", (-4.7, 12.65)), ("+3V3", (-2.65, -1.5)), ("GND", (-15.85, -8.75)), ("+3V3", (0.4, -4.9)), ("GND", (-0.05, -1.9)), ("SERVO_EN", (-4.47, 7.5)), ("SERVO_EN", (-5.42, -5.85)), ("SERVO_PWM", (-7.79, -7.4)), ("SERVO_PWM", (7.48, 9.9)), ("SERVO_PWM", (-4.9, -3.6)),
               ("USB_DP", (-14.1, -5.7)), ("USB_DN", (-14.6, -6.5)), ("USB_DN", (1.6, -0.25)), ("USB_DN", (-2.35, 0.25)),
               ("+5V", (5.3, 5.6)), ("+5V", (5.3, 6.3)), ("+5V", (6.0, 5.6)), ("+5V", (6.0, 6.3))]
 POURS = [("VBUS", [(1.0, -1.78), (6.0, -1.78), (6.0, 3.4), (5.2, 4.2), (3.1, 4.2), (3.1, 2.35), (2.55, 1.78), (1.0, 1.78), (1.0, 1.12), (2.9, 1.12),
@@ -109,7 +124,9 @@ POURS = [("VBUS", [(1.0, -1.78), (6.0, -1.78), (6.0, 3.4), (5.2, 4.2), (3.1, 4.2
          ("+5V", [(3.1, 5.0), (6.4, 5.0), (6.4, 6.7), (3.1, 6.7)], B),
          ("+5V", [(-1.6, 4.1), (0.6, 4.1), (0.6, 5.5), (3.0, 5.6), (4.6, 3.9), (5.9, 2.9), (6.9, 2.9), (6.9, 5.4), (5.6, 6.8), (3.2, 6.8), (3.2, 7.7),
                   (0.7, 7.7), (0.7, 6.4), (-1.6, 6.4)]),
-         ("VSERVO", [(-0.2, 8.9), (7.2, 8.9), (7.2, 10.2), (1.2, 10.2), (1.2, 12.9), (-0.8, 12.9), (-0.8, 10.2), (-0.2, 10.2)])]
+         ("VSERVO", [(-0.2, 8.9), (7.2, 8.9), (7.2, 10.2), (1.3, 10.2), (1.3, 11.0), (-1.7, 11.0), (-1.9, 11.2), (-3.3, 11.2), (-3.3, 9.95), (-1.9, 9.95),
+                     (-1.55, 10.3), (-0.2, 10.3)]),
+         ("SERVO_5V", [(-3.3, 11.8), (-1.9, 11.8), (-1.6, 11.5), (0.2, 11.5), (0.95, 12.0), (0.95, 12.75), (0.2, 13.0), (-3.3, 13.0)])]
 
 
 def load(fpid):
@@ -131,7 +148,7 @@ def no_outline(fp):
 
 # Pads that stay solid to the GND pour: they carry the chips' heat or the servo's and the clamp's current
 SOLID_PADS = {("U1", "49"), ("U3", "7"), ("U5", "2"), ("D4", "2"), ("C17", "2"), ("C18", "2"),
-              *(("J1", n) for n in ("A4", "A9", "B4", "B9")), ("F1", "1"), ("F1", "2")}
+              *(("J1", n) for n in ("A4", "A9", "B4", "B9")), ("F1", "1"), ("F1", "2"), ("R19", "1"), ("R19", "2")}
 
 
 def set_reliefs(board):
@@ -282,7 +299,7 @@ def thermal_vias(board, nets):
 
 
 KEEP = {n: n for n in (
-    "+3V3", "+5V", "VSERVO", "SW_CT", "SDA", "SCL", "EN", "IO2", "IO8", "BOOT", "TXD", "SERVO_EN", "SERVO_PWM", "SERVO_SIG", "V5_SENSE", "LED_A", "LED_R",
+    "GND", "+3V3", "+5V", "VSERVO", "SW_CT", "SDA", "SCL", "EN", "IO2", "IO8", "BOOT", "TXD", "SERVO_EN", "SERVO_PWM", "SERVO_SIG", "V5_SENSE", "LED_A", "LED_R",
     "LED_G", "LED_B", "LED_RK", "LED_GK", "LED_BK", "TAB_A", "TAB_R", "TAB_G", "TAB_B")}
 
 
@@ -290,7 +307,7 @@ RELAID = {"SERVO_PWM": ("In2.Cu",), "SERVO_EN": ("B.Cu",)}
 
 
 def keep_tracks(board, nets, old):
-    """Rev C: carry over rev B's finished tracks (86643be, git show) where nothing changed. Whatever
+    """Carry over the finished tracks of the board before (OLD_BOARD) where nothing changed. Whatever
     touches something new, or then leads nowhere, is dropped; route.py draws the rest."""
     CU = (pcbnew.F_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu, pcbnew.B_Cu)
     pads = [q for f in board.GetFootprints() for q in f.Pads()]
@@ -298,9 +315,6 @@ def keep_tracks(board, nets, old):
     kept = []
     for t in old.GetTracks():
         n = KEEP.get(t.GetNetname())
-        c = t.GetPosition()
-        if t.GetNetname() == "GND" and abs(c.x - mm(OX - 11)) < mm(3.2) and c.y < mm(OY - 9.6):
-            n = "GND"                                                 # around the pressure sensor: its vias stay clear of it
         if not n:
             continue
         new = pcbnew.PCB_VIA(board) if t.GetClass() == "PCB_VIA" else pcbnew.PCB_TRACK(board)
@@ -315,6 +329,9 @@ def keep_tracks(board, nets, old):
         if any(q.HasHole() and q.GetNetCode() != new.GetNetCode() and q.GetEffectiveHoleShape().Collide(new.GetEffectiveShape(new.GetLayer()), mm(0.25)) for q in pads):
             continue
         if t.GetClass() == "PCB_VIA" and any(o.GetClass() == "PCB_VIA" and (o.GetPosition() - new.GetPosition()).EuclideanNorm() < mm(0.5) for o in fixed):
+            continue                                                      # laid again above
+        if t.GetClass() != "PCB_VIA" and any(o.GetClass() != "PCB_VIA" and o.GetNetCode() == new.GetNetCode() and o.GetLayer() == t.GetLayer()
+                                             and o.HitTest(t.GetStart(), mm(0.1)) and o.HitTest(t.GetEnd(), mm(0.1)) for o in fixed):
             continue                                                      # laid again above
         if t.GetNetname() in RELAID and t.GetLayerName() in RELAID[t.GetNetname()]:
             continue
@@ -390,6 +407,9 @@ def gnd_fanout(board, nets):
             if q.GetNetCode() != gc or q.HasHole() or (f.GetReference(), q.GetName()) in skip:
                 continue
             c = q.GetPosition()
+            if any(t.GetClass() != "PCB_VIA" and t.GetNetCode() == gc and t.IsOnLayer(side) and (q.HitTest(t.GetStart()) or q.HitTest(t.GetEnd()))
+                   for t in board.GetTracks()):
+                continue                                                   # carried over, or laid by hand
             d = c - fc
             base = math.atan2(d.y, d.x) if (d.x or d.y) else 0.0
             done = False

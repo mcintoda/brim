@@ -131,3 +131,5 @@ esp_err_t bmp581_start_fast(void)
 
 esp_err_t bmp581_sleep(void) { return standby(); }
 
+
+i2c_master_bus_handle_t bmp581_bus(void) { return s_bus; }

@@ -115,6 +115,15 @@ menu "Squeeze pair"
             Protects the servo gears from a strong adult grip. 1500 Pa is about 19 N in the model (80 Pa/N); a
             micro servo stalls at 20-30 N per plate. Needs SQZ_DUPLEX. Retune with the measured pressures.
 
+    config SQZ_STALL_MA
+        int "Plates go back when the servo draws more than this (mA, 0 = never)"
+        range 0 1600
+        default 400
+        help
+            Near stall: more than this for 0.15 s while the plates stand still, or for 0.4 s while they move. Works
+            without the pressure sensor. An MG90S is said to draw 600-1100 mA when stalled and 100-300 mA when it
+            pushes; the self-test and the console show yours. Set it half way between pushing and stalled.
+
     config SQZ_SESSION_IDLE_S
         int "Go to sleep after this long with no squeezes (s)"
         default 90

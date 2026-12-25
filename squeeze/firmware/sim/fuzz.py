@@ -33,11 +33,11 @@ def scenario(n):
         if r.random() < 0.25: s.append(f"{u} cable_ohm {r.uniform(0.3, 2.2):.2f}")
         for _ in range(r.randint(0, 25)):
             s.append(f"{u} squeeze {r.uniform(1, CHAOS):.2f} {r.choice([0.03, 0.1, 0.3, 0.6, 2, 12]) * r.uniform(0.7, 1.3):.2f} {r.uniform(1, 45):.1f}")
-        for what, on, off in (("sensor", 0, 1), ("host", 1, 0)):
+        for what, on, off in (("sensor", 0, 1), ("ina", 0, 1), ("jam", 1, 0), ("host", 1, 0)):
             for _ in range(r.choice([0, 0, 1, 3])):
                 t = r.uniform(0, CHAOS - 8)
                 s += [f"{u} at {t:.2f} {what} {on}", f"{u} at {t + r.uniform(0.05, 8):.2f} {what} {off}"]
-        s.append(f"{u} at {CHAOS} sensor 1")
+        s += [f"{u} at {CHAOS} sensor 1", f"{u} at {CHAOS} ina 1", f"{u} at {CHAOS} jam 0"]
     s += [f"A squeeze {QUIET} 0.6 12", f"B squeeze {QUIET + 20} 0.6 12"]
     return "\n".join(s) + "\n"
 

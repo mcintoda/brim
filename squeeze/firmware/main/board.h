@@ -8,10 +8,12 @@
 #define PIN_LED_R       3   /* RGB LED cathodes via 220 / 100 / 100 ohm; common anode at ~3.6 V: active low */
 #define PIN_LED_G       4
 #define PIN_LED_B       5
-#define PIN_SDA         6   /* BMP581 */
+#define PIN_SDA         6   /* BMP581, INA226 */
 #define PIN_SCL         7
 #define PIN_SERVO_PWM   10  /* 100 ohm to the servo signal wire */
 #define PIN_SERVO_EN    20  /* TPS22810 EN (2.2k pull-down): 5 V to the servo, disconnected when low */
 
 #define LED_ACTIVE_LOW  1
 #define BMP581_ADDR     0x46 /* SDO to GND */
+#define INA226_ADDR     0x40 /* A0, A1 to GND */
+#define R_SENSE_MOHM    50   /* R19, in the servo's 5 V wire */

@@ -14,6 +14,8 @@ typedef struct world_api {
     bool (*i2c_present)(int unit, uint8_t addr);
     void (*i2c_write)(int unit, uint8_t reg, uint8_t val);
     void (*i2c_read)(int unit, uint8_t reg, uint8_t *buf, size_t n);
+    void (*ina_write)(int unit, uint8_t reg, uint16_t val);   /* INA226 at 0x40: 16-bit registers */
+    uint16_t (*ina_read)(int unit, uint8_t reg);
     bool (*browned_out)(int unit);    /* the 3.3 V rail collapsed since the last call: restart */
     int64_t (*uptime_us)(int unit);   /* esp_timer starts here at the first boot (long-running tests) */
     void (*gpio_set)(int unit, int pin, int level);

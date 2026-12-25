@@ -17,7 +17,7 @@ import gen_pcb as G  # noqa: E402
 
 HW = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 PCB = os.path.join(HW, "kicad", "squeeze.kicad_pcb")
-POWER = {"VBUS": (1.0, 0.8, 0.5), "+5V": (0.8, 0.5, 0.4), "VSERVO": (0.8, 0.5, 0.4), "+3V3": (0.5, 0.4, 0.3), "GND": (0.4, 0.3)}
+POWER = {"VBUS": (1.0, 0.8, 0.5), "+5V": (0.8, 0.5, 0.4), "VSERVO": (0.8, 0.5, 0.4), "SERVO_5V": (0.8, 0.5, 0.4), "+3V3": (0.5, 0.4, 0.3), "GND": (0.4, 0.3)}
 CLR, EDGE = 0.15, 0.3
 
 
@@ -38,6 +38,8 @@ def main():
             continue
         if any(q.GetParent().GetReference() == "U4" and (q.HitTest(t.GetStart()) or q.HitTest(t.GetEnd())) for q in pads):
             continue                                       # the sensor's pads are 0.3 mm: no copper wider than the pad
+        if n in ("VSERVO", "SERVO_5V") and t.GetWidth() <= mm(0.2):
+            continue                                       # sense tracks from R19 to U6
         lay = t.GetLayer()
         nc = t.GetNetCode()
         old = t.GetWidth()

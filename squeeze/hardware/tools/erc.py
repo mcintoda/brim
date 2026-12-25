@@ -19,7 +19,10 @@ rows = []
 
 
 def ohms(ref):
-    v = BY[ref]["value"].lower().replace("ohm", "")
+    v = BY[ref]["value"].replace("ohm", "")
+    if v.endswith("m"):                                       # 50m = 0.05 ohm; megohms are written M
+        return float(v[:-1]) / 1000
+    v = v.lower()
     m = re.match(r"([\d.]+)\s*([kmr]?)", v)
     x = float(m.group(1))
     return x * {"k": 1e3, "m": 1e6, "r": 1, "": 1}[m.group(2)]
@@ -97,8 +100,17 @@ slew = 46.62 / ct * 1e6
 check("servo switch turn-on current (CT)", BY["C19"]["value"] == "10nF" and 44e-6 * slew < 0.5, f"46.62 / {ct} pF = {slew / 1000:.1f} V/ms x 44 uF = {44e-6 * slew:.2f} A for {5 / slew * 1000:.1f} ms")
 check("servo switch QOD to VOUT", ("U5", "5") in NETS["VSERVO"] and ("U5", "6") in NETS["VSERVO"], "discharges 44 uF, limit 200 uF")
 
+# servo current monitor
+rs = ohms("R19")
+check("servo current sense: all of the servo's current passes R19, sensed at its pads",
+      {r for r, _ in NETS["SERVO_5V"]} == {"R19", "U6", "J2"} and ("J2", "1") in NETS["SERVO_5V"] and ("U6", "10") in NETS["VSERVO"]
+      and {("U6", "9"), ("U6", "8")} <= set(NETS["SERVO_5V"]) and {"C17", "C18", "U5"} <= {r for r, _ in NETS["VSERVO"]}, "U5 -> C17, C18 -> R19 -> servo red wire")
+check("servo current range, drop and heat", 0.08192 / rs > 1.1 * 1.4 and 1.1 * rs < 0.1 and 1.1 ** 2 * rs < 0.75 / 2,
+      f"up to {0.08192 / rs:.2f} A in {2.5e-6 / rs * 1000:.2f} mA steps (offset 10 uV = {1e-5 / rs * 1000:.1f} mA); at 1.1 A it drops {1.1 * rs * 1000:.0f} mV and warms {1.1 ** 2 * rs * 1000:.0f} mW of 750")
+check("INA226 supply and address pins A0, A1 to GND (0x40, no clash with 0x46)", ("U6", "6") in NETS["+3V3"] and all(("U6", p) in NETS["GND"] for p in "127"), "A0 = A1 = GND")
+
 # 5. decoupling
-for net, need in (("+3V3", 3), ("+5V", 2), ("VSERVO", 2)):
+for net, need in (("+3V3", 4), ("+5V", 2), ("VSERVO", 2)):
     c = caps_on(net)
     check(f"decoupling on {net}", len(c) >= need, f"{len(c)} caps: {', '.join(c)}")
 
@@ -112,11 +124,11 @@ check("LED that is off: pad voltage below 3.6 V", ("D5", "1") in NETS["+5V"] and
 
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),
-      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK (~30 pF)")
+      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for two devices (~50 pF)")
 check("BMP581 address pin SDO to GND (0x46, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
 
 # 8. current while dozing, hardware share (light sleep + 10 Hz sample + radio listen every 2-4 s is the firmware's)
-budget = {"TLV767": 80.0, "5 V divider": 5.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0, "TPS22810 off": 3.0, "SMF5.0A leakage, at most": 400.0}
+budget = {"TLV767": 80.0, "5 V divider": 5.0 / (ohms("R4") + ohms("R5")) * 1e6, "BMP581 standby": 1.0, "INA226 off": 2.0, "TPS22810 off": 3.0, "SMF5.0A leakage, at most": 400.0}
 hw = sum(budget.values())
 check("hardware current while dozing (excluding the ESP32)", hw < 600, f"{hw:.0f} uA: " + ", ".join(f"{k} {v:.0f}" for k, v in budget.items()))
 

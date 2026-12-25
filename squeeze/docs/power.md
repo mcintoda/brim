@@ -41,7 +41,8 @@ A power bank contains the battery that this design no longer has. Buy one with a
 
 The clamp diode may leak up to 0.4 mA more, by its data sheet.
 
-The servo's current is an **assumption** (0.6–1.1 A). Measure it: plug a **USB power meter** between the source and the cable, with a
+The servo's current is an **assumption** (0.6–1.1 A). The unit measures it itself: with a computer attached, the self-test and the console show it.
+For the current of the whole unit, plug a **USB power meter** between the source and the cable, with a
 maximum-hold display. Everything the unit draws goes through it.
 
 ## Which cable (`hardware/tools/power_sim.py`)

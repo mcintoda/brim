@@ -28,6 +28,7 @@ PARTS = [
     ("U3", "TLV76733: pin 1 OUT, triangle mark", 2.0),
     ("U4", "BMP581: pin 1 VDDIO (right side, lower), triangle at that corner", 2.0),
     ("U5", "TPS22810: pin 1 VIN, triangle mark", 2.5),
+    ("U6", "INA226: pin 1 A1, triangle mark", 3.0),
     ("D4", "SMF5.0A: pad 1 = cathode, bar mark, to 5 V", 2.5),
     ("D5", "BAV99: pin 1 (5 V) and 2 on one side, 3 alone", 2.5),
     ("D1", "RGB LED: footprint pad 2 (R) = part pin 1, dot mark", 2.0),

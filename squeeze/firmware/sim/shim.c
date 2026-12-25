@@ -199,7 +199,9 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *w, size_
     (void)to;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;   /* NACK */
-    if (n >= 2)
+    if (d->addr == 0x40) {
+        if (n == 3) W->ina_write(U, w[0], (uint16_t)(w[1] << 8 | w[2]));
+    } else if (n >= 2)
         W->i2c_write(U, w[0], w[1]);
     return ESP_OK;
 }
@@ -209,7 +211,12 @@ esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t d, const uint8_t *
     (void)to; (void)wn;
     if (!W->i2c_present(U, (uint8_t)d->addr))
         return ESP_FAIL;
-    W->i2c_read(U, w[0], r, rn);
+    if (d->addr == 0x40) {
+        uint16_t v = W->ina_read(U, w[0]);
+        r[0] = (uint8_t)(v >> 8);
+        if (rn > 1) r[1] = (uint8_t)v;
+    } else
+        W->i2c_read(U, w[0], r, rn);
     return ESP_OK;
 }
 

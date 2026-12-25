@@ -280,10 +280,24 @@ def exp_robust(outdir, R):
     R["R1_supply_sag"] = {"A_to_B": delivery(ev, scn, "A", "B"), "restarts": len(kinds(ev, "B", "brownout")), "led_B_red": "red" in str(led_summary(ev, "B", 0, 90))}
     # R2 an adult squeezes 35 N while the plates are out: how long is the servo overloaded?
     scn = "duration 40\nA start 0\nB start 0.3\n" + "".join(f"A squeeze {10 + 5 * k} 2.0 20\nB squeeze {10.6 + 5 * k} 1.2 35\n" for k in range(5))
-    ev, _, _ = run(scn, "overload", outdir)
+    ev, log, _ = run(scn, "overload", outdir)
     ov = intervals(ev, "B", "overload_start", "overload_end")
     R["R2_strong_hand"] = {"overloads": len(ov), "longest_ms": round(1000 * max([b - a for a, b in ov], default=0)),
-                           "total_ms": round(1000 * sum(b - a for a, b in ov)), "B_to_A": delivery(ev, scn, "B", "A")}
+                           "total_ms": round(1000 * sum(b - a for a, b in ov)), "B_to_A": delivery(ev, scn, "B", "A"), "stall_trips": log.count("near stall")}
+    # R9 the same strong hand when the pressure sensor cannot see it, with and without the servo current monitor
+    res = {}
+    for what, extra in (("sensor dead", "B at 5 sensor 0\n"), ("skin torn (leak 0.1 s)", "B leak 0.1\n"), ("sensor dead, no current monitor", "B at 5 sensor 0\nB at 5 ina 0\n")):
+        ev, log, _ = run(scn + extra, "stall_" + what.split()[1].strip(",") + str(len(res)), outdir)
+        ov = intervals(ev, "B", "overload_start", "overload_end")
+        res[what] = {"overloads": len(ov), "longest_ms": round(1000 * max([b - a for a, b in ov], default=0)), "total_ms": round(1000 * sum(b - a for a, b in ov)),
+                     "stall_trips": log.count("near stall")}
+    R["R9_strong_hand_unseen"] = res
+    # R10 a jammed mechanism, then freed: 12 squeezes against the jam, 3 after it
+    scn = "duration 100\nA start 0\nB start 0.3\nB at 8 jam 1\nB at 72 jam 0\n" + "".join(f"A squeeze {10 + 5 * k} 1.5 20\n" for k in range(12)) + "".join(f"A squeeze {85 + 4 * k} 1.0 20\n" for k in range(3))
+    ev, log, _ = run(scn, "jam", outdir)
+    ov = intervals(ev, "B", "overload_start", "overload_end")
+    R["R10_jammed"] = {"overloads": len(ov), "longest_ms": round(1000 * max([b - a for a, b in ov], default=0)), "total_ms": round(1000 * sum(b - a for a, b in ov)),
+                       "freed: felt": f"{sum(a > 84 for a, b in intervals(ev, 'B', 'felt_start', 'felt_end'))}/3"}
     # R3 how leaky may the skin be? pressure decays with this time constant
     res = {}
     for tau in (0.2, 0.5, 1, 2, 5, 20):

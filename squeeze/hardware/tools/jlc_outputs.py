@@ -35,6 +35,7 @@ LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,
 ROT_FIX = [           # (footprint name regex, degrees to add), from JLCKicadTools/cpl_rotations_db.csv
     (r"^SOT-23", 270),                                               # U5, D5
     (r"^WSON-6", 270),                                               # U3
+    (r"^VSSOP-10", 270),                                             # U6
 ]
 
 

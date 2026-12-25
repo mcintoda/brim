@@ -8,6 +8,7 @@
 #include "pattern.h"
 #include "proto.h"
 #include "shaper.h"
+#include "stall.h"
 #include "supply.h"
 #include "turn.h"
 
@@ -390,12 +391,51 @@ static void test_yield(void)
     NEAR(shaper_lift_mm(&s), 3.0f, 0.05f);
 }
 
+/* n ticks at this current; true if the plates must stay back at the end */
+static bool stall_run(stall_t *s, int n, float ma, bool moving, bool wanted)
+{
+    bool r = s->tripped;
+    for (int i = 0; i < n; i++)
+        r = stall_update(s, ma, moving, wanted, wanted && !s->tripped, DT);
+    return r;
+}
+
+static void test_stall(void)
+{
+    stall_cfg_t c = stall_default_cfg(400);
+    stall_t s;
+    stall_init(&s, &c);
+    CHECK(!stall_run(&s, 500, 300, false, true));   /* pushing a hand for 10 s: fine */
+    CHECK(!stall_run(&s, 15, 900, true, true));     /* the start surge, 0.3 s of movement */
+    CHECK(!stall_run(&s, 3, 900, false, true));     /* ...and arriving */
+    CHECK(!stall_run(&s, 50, 150, false, true));
+    CHECK(!stall_run(&s, 6, 600, false, true));     /* 0.12 s: not yet */
+    CHECK(stall_run(&s, 3, 600, false, true));      /* 0.18 s: plates back */
+    CHECK(stall_run(&s, 200, 0, false, true));      /* and they stay back while this squeeze lasts */
+    CHECK(!stall_run(&s, 1, 0, false, false));
+    CHECK(stall_run(&s, 21, 600, true, true));      /* stuck while the command keeps moving: 0.4 s */
+    CHECK(stall_run(&s, 90, 0, false, false));      /* no good push in between: 2 s now */
+    CHECK(!stall_run(&s, 20, 0, false, false));
+    CHECK(!stall_run(&s, 30, 150, false, true));    /* a good push: back to 1 s */
+    CHECK(stall_run(&s, 10, 600, false, true));
+    CHECK(!stall_run(&s, 50, 0, false, false));
+    for (int k = 0; k < 10; k++) {                  /* jammed for good: ever longer waits, up to 30 s */
+        CHECK(stall_run(&s, 20, 600, false, true));
+        CHECK(!stall_run(&s, 1500, 0, false, false));
+    }
+    CHECK(stall_run(&s, 20, 600, false, true) && stall_run(&s, 1480, 0, false, false));
+    c = stall_default_cfg(0);
+    stall_init(&s, &c);
+    CHECK(!stall_run(&s, 500, 1600, false, true));  /* switched off */
+}
+
 int main(void)
 {
     test_grip();
     test_shaper();
     test_supply();
     test_yield();
+    test_stall();
     test_turn();
     test_proto();
     test_pattern();

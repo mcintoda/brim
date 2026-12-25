@@ -130,6 +130,11 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 - **Giving way:** if the holder squeezes harder than `SQZ_YIELD_PA` (1.5 kPa, about 19 N in the model) for 0.1 s while the
   plates are out, they go back onto the stops until the hand lets go. So a strong adult grip during the partner's
   squeeze ends that squeeze early.
+- **Near stall:** U6 measures the servo's current 50 times a second. More than `SQZ_STALL_MA` (400 mA) for 0.15 s with the servo standing still,
+  or for 0.4 s while it runs, and the plates go back too (`stall.c`). It doesn't need the pressure sensor, so it still works if the skin
+  tears or the sensor fails, or if the mechanism jams. They stay back until that squeeze is over, for at least 1 s; if it keeps
+  happening the wait doubles, up to 30 s. In simulation a strong hand that the sensor can't see overloads the servo for 0.17 s at most, instead of 1.2 s.
+  400 mA is a guess half way between pushing and stalled: set it from the self-test and the console.
 - **Proportional:** the partner's level 0–1 maps to plate travel through the inverse of the cam's lift
   curve (`shaper_cam_inverse`), so half a squeeze gives half the travel. The servo is slew-limited to
   600°/s (an MG90S's full speed is about 0.1 s per 60°).
@@ -162,7 +167,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 
 **Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
 (only the socket had to move, so rev B's top side is nearly unchanged). 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-272 track segments and 117 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; two ground pads (U1.11, C32.2) have one relief spoke instead of two, plus their own via.
+314 track segments and 126 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
@@ -178,6 +183,7 @@ U1 and U3 are solid on purpose: they carry heat.
 | 3.3 V | **TI TLV767-33** (C2848334), 1 A, 16 V input | Takes the clamp voltage without help, which most small regulators don't. 80 µA at rest: irrelevant on USB |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF behind it | Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
+| Servo current | **TI INA226** (C49851), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit colour would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB data | On the socket's D− and D+ | For flashing and the self-test. Straight to the module's own USB (no series resistors, as in Espressif's reference). D2 and D3 (TPD1E10B06, C2987697) lead static to ground. D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
 
@@ -188,7 +194,7 @@ U1 and U3 are solid on purpose: they carry heat.
 | 1 | unused |
 | 2 | strapping: 10 k pull-up, unused |
 | 3 / 4 / 5 | LED red / green / blue (active low) |
-| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP581 (0x46) |
+| 6 / 7 | I2C SDA / SCL (4.7 k pull-ups) to the BMP581 (0x46) and the INA226 (0x40) |
 | 8 | strapping: 10 k pull-up, unused |
 | 9 | BOOT test pad (recovery only) |
 | 10 | servo PWM, through 100 Ω |
@@ -268,7 +274,7 @@ plays is separated from the plates' own push (duplex) and arrives after it, 0.5�
 
 **Computer attached at power-on:** the unit waits up to 1.5 s for a computer on the USB data wires. If there is one, a self-test runs first
 and logs PASS/FAIL: the 5 V at rest, the pressure (70–110 kPa expected), the LED red, green and blue, a servo sweep from rest to full and
-back, and two quick pushes during which the 5 V must stay above 4.3 V (section 9). With an adapter or a power bank there is no self-test:
+back, two quick pushes during which the 5 V must stay above 4.3 V, and the servo's current at rest, moving slowly and pushing quickly (section 9). After every push the console shows its highest current. With an adapter or a power bank there is no self-test:
 it is ready in under 2 s. While a computer is attached the unit never dozes, so it can always be flashed.
 
 **Weak supply** (`supply.c`). Below 4.5 V: a red blink, and the flag goes to the partner, which blinks red briefly every 4 s. Below 4.2 V:
@@ -366,7 +372,7 @@ The skin is cast at home in the printed mold. Step by step: **[ordering.md](orde
 
 Bring-up was rehearsed before ordering ([virtual-experiments.md](virtual-experiments.md)):
 - **On paper:** `python3 hardware/tools/erc.py` checks the netlist for strapping pins, levels, divider and FB values,
-  LED currents, surge ratings, decoupling and the standby budget. Result: 34 checks, 34 pass.
+  LED currents, surge ratings, decoupling and the standby budget. Result: 38 checks, 38 pass.
 - **In simulation:** `firmware/sim` runs the real firmware for both units against simulated hardware, including the
   self-test, a missing sensor, pairing, servo power-down, a thin cable and the first doze.
 
@@ -375,8 +381,10 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 - [ ] **First plug-in** (adapter): 5 V on TP6, 3.3 V on TP5, under 150 mA on the meter. Anything hot: unplug.
 - [ ] **Self-test PASSED** on the console, from a computer: 5 V at rest, pressure 70–110 kPa, LED red → green → blue (look),
       servo sweeps rest → full → rest and its supply switches off (watch the plates; no buzzing at the ends), lowest 5 V during the quick
-      pushes above 4.3 V. A `FAIL` names the part to check (e.g. "no BMP581 at 0x46: check U4 soldering").
-- [ ] **Peak current** on the meter while the plates push hard against a hand: expected below 1.4 A. If it is above 1.6 A, stop: the servo is not
+      pushes above 4.3 V, and a servo current. A `FAIL` names the part to check (e.g. "no BMP581 at 0x46: check U4 soldering").
+- [ ] **Servo current** on the console (`push over: servo current up to … mA`; no USB meter needed): note it for a push into a relaxed hand, and for a hand that
+      holds the plates still. Set `SQZ_STALL_MA` half way between the two, and check that normal play never logs `near stall`.
+- [ ] **Peak current** of the whole unit on the meter while the plates push hard against a hand: expected below 1.4 A. If it is above 1.6 A, stop: the servo is not
       what this design assumed, and the fuse may trip.
 - [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in. The servo's red wire must stay near 0 V.
@@ -418,7 +426,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 | Item | Status / plan |
 |---|---|
 | **Servo noise.** Gear whine near the ear at bedtime | Listen on the first unit. Fallbacks: a coreless metal-gear micro servo of the same size, or a lower slew rate |
-| **Servo current is assumed** (0.6–1.1 A) | Measure with a USB meter at bring-up. The fuse holds 2 A |
+| **Servo current is assumed** (0.6–1.1 A) | The unit measures it itself (U6): read it at bring-up and set `SQZ_STALL_MA`. Until then the 400 mA limit is a guess: too low and normal pushes stop early, too high and it doesn't protect. The fuse holds 2 A |
 | **Power banks that switch themselves off** | Test one overnight. The prototype never dozes (`SQZ_STAY_AWAKE`), which should keep most banks on. Fallback: another bank or a wall adapter |
 | USB-C socket: hold and air seal in the floor's pocket | Never built, and it depends on ±0.2 mm printing. Scrape the ribs to fit; plug in and out ten times; squeeze trace on the first unit. If it leaks: a thin ring of RTV in the pocket |
 | Firmware not yet run on the chip | Builds with ESP-IDF v5.3.6 for both roles, 0 warnings ([virtual-experiments.md](virtual-experiments.md) §4), and runs on the PC test bench. The light-sleep/Wi-Fi stop–start sequence and its timing need their first run on hardware |
