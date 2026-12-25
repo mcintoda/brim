@@ -305,7 +305,7 @@ to red.
 ## 8. Enclosure
 
 **Shape:** a pebble 76 × 42 × 75 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
-(52 × 38 mm) so it stands up when nothing is plugged in. The USB-C opening is in the middle of the flat bottom. **Plugged in, it can't stand:** hold it, lay it down or put it in a stand. A 42 mm grip suits a 6-year-old's hand (about the size of a large
+(52 × 38 mm) so it stands up when nothing is plugged in. The USB-C opening is in the middle of the flat bottom. **Plugged in, it can't stand:** hold it, lay it down or use the printed stand (below). A 42 mm grip suits a 6-year-old's hand (about the size of a large
 egg) and an adult's.
 
 **Parts** (`hardware/mech/squeeze_unit.py` → `out/*.step, *.stl`):
@@ -349,8 +349,13 @@ core plug in slowly: the excess leaves through the 8 vent holes in its lid. Demo
 **To reflash:** plug a computer into the socket. Nothing has to be opened.
 OTA updates over ESP-NOW or Wi-Fi are possible later.
 
-**Finishing touches (optional):** a turned-wood or printed "nest" that holds the pebble
-upright while it is plugged in, with room for the plug and cable underneath (not designed yet). Deboss initials on the base.
+**Stand (optional):** `hardware/mech/stand.py` → `out/stand.stl`, 84 × 70 × 50 mm. It holds the pebble upright while a straight USB-C cable is plugged in: the base drops 8 mm into
+a cup, the plug hangs below, and the cable leaves through a slot at the back. Nothing locks. Room for a plug grip and strain relief up to about 28 mm long; a longer one, or a stiff
+cable, needs a higher `SEAT`. It is light: a small push near the top tips it over (about 0.5 N by calculation). Not printed or tested.
+
+![stand](img/stand.png)
+
+Deboss initials on the base.
 
 ---
 

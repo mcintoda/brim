@@ -90,6 +90,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
+| `stand.stl` | 2, optional | PLA or PETG on a home printer, or any resin | Holds a unit upright while plugged in. Print it standing as it is, without supports. Stick four small rubber feet under it |
 
 (`skin.stl` is the cast part: don't print it.)
 

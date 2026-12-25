@@ -72,7 +72,7 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
 
 ## The cord
 
-- **Plugged in, the unit can't stand on a table.** Lay it on its side. Don't stand it on the plug: that can break the socket.
+- **Plugged in, the unit can't stand on a table.** Use the printed stand (`stand.stl`, [ordering.md](ordering.md) §2) or lay it on its side. Don't stand it on the plug: that can break the socket.
 - It carries 5 V, but a cord is still a **strangling and tripping hazard**. Use it with an adult present, keep it short, and don't use it in bed.
 - The plug is meant to pull out of the socket when the cable is tugged. Never tape or lock it in.
 - Don't use it wet or near water.
