@@ -11,8 +11,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C14 | 10uF 25V X5R 0805 | C15850 | 1: +5V; 2: GND | also the input capacitor of the servo switch. 10 uF is USB's plug-in limit |
 | C15 | 10uF 10V X5R 0603 | C19702 | 1: +3V3; 2: GND |  |
 | C16 | 100nF 50V X7R 0402 | C307331 | 1: +5V; 2: GND |  |
-| C17 | 22uF 10V X5R 0805 | C45783 | 1: VSERVO; 2: GND |  |
-| C18 | 22uF 10V X5R 0805 | C45783 | 1: VSERVO; 2: GND |  |
+| C17 | 22uF 25V X5R 0805 | C45783 | 1: VSERVO; 2: GND |  |
+| C18 | 22uF 25V X5R 0805 | C45783 | 1: VSERVO; 2: GND |  |
 | C19 | 10nF 50V X7R 0402 | C15195 | 1: SW_CT; 2: GND | turn-on ramp 46.62 / 10000 = 4.7 V/ms: filling C17 + C18 takes 0.2 A for 1 ms |
 | C24 | 100nF 16V X7R 0402 | C1525 | 1: V5_SENSE; 2: GND |  |
 | C25 | 100nF 16V X7R 0402 | C1525 | 1: +3V3; 2: GND |  |
@@ -25,6 +25,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | D3 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DN; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D4 | SMF5.0A | C151296 | 1: +5V; 2: GND | surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more |
 | D5 | BAV99 | C2500 | 1: +5V; 2: LED_A; 3: — | two diodes in series: 5 V - 1.4 V = 3.6 V for the LED. An LED that is off must not lift its GPIO above 3.6 V |
+| D6 | SMF5.0A | C151296 | 1: VSERVO; 2: GND | clamp for what the servo motor feeds back when it brakes or is pushed; same part as D4 |
 | F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board should not burn |
 | J1 | TYPE-C-31-E-17 | C7424785 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | upright USB-C socket with a rubber sealing ring, 6.0 mm high, IPX5, 5 A. Data for flashing and the log; a power bank ignores it |
 | J2 | Servo MG90S *(hand)* |  | 1: SERVO_5V; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
@@ -66,7 +67,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | CC1 | J1.A5 R12.1 |
 | CC2 | J1.B5 R13.1 |
 | EN | C32.1 R30.2 U1.8 |
-| GND | C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 D4.2 J1.A1 J1.A12 J1.B1 J1.B12 J1.S1 J2.2 R5.2 R10.2 R12.2 R13.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U3.3 U3.5 U3.7 U4.3 U4.5 U4.7 U4.8 U4.9 U5.2 U6.1 U6.2 U6.7 |
+| GND | C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 D4.2 D6.2 J1.A1 J1.A12 J1.B1 J1.B12 J1.S1 J2.2 R5.2 R10.2 R12.2 R13.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U3.3 U3.5 U3.7 U4.3 U4.5 U4.7 U4.8 U4.9 U5.2 U6.1 U6.2 U6.7 |
 | IO2 | R31.2 U1.5 |
 | IO8 | R32.2 U1.22 |
 | LED_A | D5.2 J4.1 |
@@ -92,4 +93,4 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | USB_DP | D2.1 J1.A6 J1.B6 U1.27 |
 | V5_SENSE | C24.1 R4.2 R5.1 U1.12 |
 | VBUS | F1.1 J1.A4 J1.A9 J1.B4 J1.B9 |
-| VSERVO | C17.1 C18.1 R19.1 U5.5 U5.6 U6.10 |
+| VSERVO | C17.1 C18.1 D6.1 R19.1 U5.5 U5.6 U6.10 |

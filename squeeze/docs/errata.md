@@ -33,4 +33,4 @@ Since rev B: that USB data line now leads to the USB-C socket. A 50 us pulse the
 | Chip | Found |
 |---|---|
 | BMP581 (U4) | Bosch's website could not be reached. The driver source on GitHub mentions no errata. Its one mode trap (deep standby must be off above 5 Hz) is handled in `bmp581.c` |
-| TLV767 (U3), TPS22810 (U5), INA226 (U6), ESD diodes (D2, D3), surge clamp (D4), LED (D1) | Not checked: no errata document was looked up for these |
+| TLV767 (U3), TPS22810 (U5), INA226 (U6), ESD diodes (D2, D3), surge clamps (D4, D6), LED (D1) | Not checked: no errata document was looked up for these |

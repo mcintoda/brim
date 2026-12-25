@@ -167,7 +167,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 
 **Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
 (only the socket had to move, so rev B's top side is nearly unchanged). 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-314 track segments and 126 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
+315 track segments and 127 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
@@ -182,7 +182,7 @@ U1 and U3 are solid on purpose: they carry heat.
 | 5 V input | **HRO TYPE-C-31-E-17** (C7424785): upright 16-pin USB-C socket, 6.0 mm high, with a rubber sealing ring, 5 A; 5.1 k from each CC pin to ground, so a USB-C source gives 5 V; fuse **nSMD200-12V** (C22436017: holds 2 A, trips at 3.5 A); surge clamp **SMF5.0A** (C151296: 9.2 V at most) | Plugging in a live cable rings up to about twice 5 V: everything on the 5 V rail is rated above the clamp. Only 10 µF at the plug, the USB limit |
 | 3.3 V | **TI TLV767-33** (C2848334), 1 A, 16 V input | Takes the clamp voltage without help, which most small regulators don't. 80 µA at rest: irrelevant on USB |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
-| Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF behind it | Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
+| Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF (25 V) and a surge clamp **D6** (SMF5.0A, C151296) behind it | D6 takes what the servo motor feeds back when it brakes or a hand pushes it: 9.2 V at most. Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | Servo current | **TI INA226** (C49851), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit colour would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB data | On the socket's D− and D+ | For flashing and the self-test. Straight to the module's own USB (no series resistors, as in Espressif's reference). D2 and D3 (TPD1E10B06, C2987697) lead static to ground. D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
@@ -372,7 +372,7 @@ The skin is cast at home in the printed mold. Step by step: **[ordering.md](orde
 
 Bring-up was rehearsed before ordering ([virtual-experiments.md](virtual-experiments.md)):
 - **On paper:** `python3 hardware/tools/erc.py` checks the netlist for strapping pins, levels, divider and FB values,
-  LED currents, surge ratings, decoupling and the standby budget. Result: 38 checks, 38 pass.
+  LED currents, surge ratings, decoupling and the standby budget. Result: 39 checks, 39 pass.
 - **In simulation:** `firmware/sim` runs the real firmware for both units against simulated hardware, including the
   self-test, a missing sensor, pairing, servo power-down, a thin cable and the first doze.
 

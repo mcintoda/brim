@@ -30,6 +30,7 @@ PARTS = [
     ("U5", "TPS22810: pin 1 VIN, triangle mark", 2.5),
     ("U6", "INA226: pin 1 A1, triangle mark", 3.0),
     ("D4", "SMF5.0A: pad 1 = cathode, bar mark, to 5 V", 2.5),
+    ("D6", "SMF5.0A: pad 1 = cathode, bar mark, to servo 5 V", 2.8),
     ("D5", "BAV99: pin 1 (5 V) and 2 on one side, 3 alone", 2.5),
     ("D1", "RGB LED: footprint pad 2 (R) = part pin 1, dot mark", 2.0),
     ("J2", "Servo: 1 5V red, 2 GND brown, 3 SIG orange", 5.0),

@@ -69,12 +69,13 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | U5 TPS22810 | top-right (VIN) | silk triangle |
   | U6 INA226 | top-left (A1) | silk triangle |
   | D4 SMF5.0A | the band (cathode) on the left | silk bar at the left end |
+  | D6 SMF5.0A | the band (cathode) towards the straight front edge | silk bar at that end |
   | D5 BAV99 | top-left of the two pads on the left side | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
   On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12 and R13 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
-  **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side.
+  **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side. **D6 the wrong way round** would short the servo's supply.
 - The servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
 
 ## 2. JLC3DP: the printed parts

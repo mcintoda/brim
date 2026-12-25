@@ -100,6 +100,8 @@ slew = 46.62 / ct * 1e6
 check("servo switch turn-on current (CT)", BY["C19"]["value"] == "10nF" and 44e-6 * slew < 0.5, f"46.62 / {ct} pF = {slew / 1000:.1f} V/ms x 44 uF = {44e-6 * slew:.2f} A for {5 / slew * 1000:.1f} ms")
 check("servo switch QOD to VOUT", ("U5", "5") in NETS["VSERVO"] and ("U5", "6") in NETS["VSERVO"], "discharges 44 uF, limit 200 uF")
 
+check("servo rail clamped, and its capacitors stand the clamp voltage", ("D6", "1") in NETS["VSERVO"] and ("D6", "2") in NETS["GND"]
+      and all(int(re.match(r"\d+", BY[c]["rating"]).group()) > CLAMP for c in ("C17", "C18")), f"D6 SMF5.0A: {CLAMP} V at most; C17, C18 {BY['C17']['rating'].split()[0]}, U5 20 V, U6 36 V")
 # servo current monitor
 rs = ohms("R19")
 check("servo current sense: all of the servo's current passes R19, sensed at its pads",

@@ -23,7 +23,7 @@ PARTS = []
 LCSC = {
     ("10uF", "25V X5R 0805"): "C15850",
     ("100nF", "50V X7R 0402"): "C307331", ("1uF", "10V X5R 0402"): "C52923", ("10uF", "10V X5R 0603"): "C19702",
-    ("10nF", "50V X7R 0402"): "C15195", ("22uF", "10V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
+    ("10nF", "50V X7R 0402"): "C15195", ("22uF", "25V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
     ("10k", "1% 0402"): "C25744", ("4.7k", "1% 0402"): "C25900", ("5.1k", "1% 0402"): "C25905",
     ("100k", "1% 0402"): "C25741", ("2.2k", "1% 0402"): "C25879", ("100", "1% 0402"): "C25076",
     ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
@@ -110,11 +110,13 @@ P("U5", "Package_TO_SOT_SMD:SOT-23-6", "TPS22810DBVR",
   {"1": "+5V", "2": GND, "3": "SERVO_EN", "4": "SW_CT", "5": "VSERVO", "6": "VSERVO"},
   lcsc="C205990", note="2 A load switch, 79 mohm, 20 V, thermal shutdown. Off: servo disconnected and its capacitors emptied (QOD)")
 C("C19", "10nF", "SW_CT", GND, rating="50V X7R 0402", note="turn-on ramp 46.62 / 10000 = 4.7 V/ms: filling C17 + C18 takes 0.2 A for 1 ms")
-C("C17", "22uF", "VSERVO", GND, fp=C0805, rating="10V X5R 0805")
-C("C18", "22uF", "VSERVO", GND, fp=C0805, rating="10V X5R 0805")
+C("C17", "22uF", "VSERVO", GND, fp=C0805, rating="25V X5R 0805")
+C("C18", "22uF", "VSERVO", GND, fp=C0805, rating="25V X5R 0805")
 R("R10", "2.2k", "SERVO_EN", GND, note="servo off while the ESP32 boots, flashes or sleeps: GPIO20 (U0RXD) has a ~45k pull-up "
   "after reset, so EN sits at 0.15 V (on above 1.13 V)")
 R("R11", "100", "SERVO_PWM", "SERVO_SIG")
+P("D6", "Diode_SMD:D_SOD-123F", "SMF5.0A", {"1": "VSERVO", "2": GND}, lcsc="C151296",
+  note="clamp for what the servo motor feeds back when it brakes or is pushed; same part as D4")
 P("R19", "Resistor_SMD:R_0805_2012Metric", "50m", {"1": "VSERVO", "2": "SERVO_5V"}, rating="1% 0805 750mW", lcsc="C42389461",
   note="servo current sense: 1 A gives 50 mV and 50 mW. Behind C17 + C18, so it sees the servo alone")
 P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AIDGSR",

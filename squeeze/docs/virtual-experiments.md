@@ -302,4 +302,4 @@ the servo's starting surge (0.9 A), which must not count as a stall.
 | All other runs (game, overlap, gentle, hug, sag, thin cable) | | Same results, and no false alarm |
 | Random abuse, now with jams and a current monitor that drops out | | 70 runs of the final firmware in both modes: no memory errors, nothing stuck |
 
-`erc.py`: 38 checks, all pass. **The limit of 400 mA is a guess**, because the model's servo figures (128 mA pushing, 500 mA and more stalled) are assumed: measure and set it at bring-up.
+`erc.py`: 39 checks, all pass. **The limit of 400 mA is a guess**, because the model's servo figures (128 mA pushing, 500 mA and more stalled) are assumed: measure and set it at bring-up.
