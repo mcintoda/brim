@@ -119,7 +119,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
   These are for resin parts printed upright (the plates on their long edge), and a solver that also counts weaker layers, so they are lower than the figures given for rev B.
   Rev C's chassis has a tapered pad under its floor and thicker plate stops to stay above 2.
-  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; neither should make the chassis weaker. The calculation was not repeated.)
+  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; the calculation was repeated with the new chassis: hand grip 2.08, side push 2.22, plug pushed in 4.43.)
 
   **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 740 microstrain at 20 N, a plug's usual limit, and 1480 at 40 N. Small
   ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.
