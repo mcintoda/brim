@@ -71,7 +71,7 @@ nav .btn { padding: 10px 16px; font-size: 14px; }
 .stage { position: relative; display: flex; justify-content: center; align-items: flex-end; }
 /* arrows sit 290/480 of the drawing above its foot: at 200 px wide that is 330 px, so -130 px puts them on the 200 px waterline */
 .device { width: 200px; height: auto; display: block; margin-bottom: -130px; filter: drop-shadow(0 18px 30px rgba(20,40,50,.18)); }
-.toast { position: absolute; top: 2%; left: -6%; width: 280px; background: var(--foam); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px;
+.toast { position: absolute; top: -40px; left: -6%; width: 280px; background: var(--foam); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px;
   box-shadow: 0 14px 34px rgba(20,40,50,.16); display: grid; grid-template-columns: 34px 1fr; gap: 2px 10px; font-size: 13px;
   animation: pop .5s 2.5s cubic-bezier(.2,1.4,.4,1) both; }
 .toast svg { grid-row: span 2; width: 34px; height: 34px; }
@@ -235,7 +235,8 @@ footer .in { display: flex; flex-wrap: wrap; justify-content: space-between; gap
   .readout b { font-size: 15px; }
   .readout span { font-size: 10px; }
   .hero .copy { padding-bottom: 0; }
-  .toast { left: 0; top: 0; }
+  .stage { margin-top: 40px; }
+  .toast { left: 0; }
   .steps, .feat, .pcards { grid-template-columns: 1fr; }
   .pcards { gap: 10px; }
   section { padding-block: 64px; }

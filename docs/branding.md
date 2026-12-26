@@ -23,8 +23,8 @@ capitals. It comes from the owner's artwork, redrawn as exact lines and arcs so 
 | On the case | One tone, debossed 0.35 mm: 11 mm tall on the front, 10 mm on the back. The narrowest gap is 0.6 mm |
 | Firmware | The settings page header and favicon (`firmware/main/brand_icon.h`) |
 
-**The ordered v1 case still has the old bathtub mark.** The new logo is on the v2 case (`brand.LOGO` in
-`hardware/v2/build.py`). Regenerate the pictures and the firmware icon with `python3 hardware/mech/brand_render.py`.
+The v1 cases ordered in November 2026 were made with the previous mark; their files are kept as ordered in
+`hardware/release/`. Everything generated since uses this logo. Regenerate the pictures and the firmware icon with `python3 hardware/mech/brand_render.py`.
 
 ## Palette (muted)
 | Name | Hex | Use |
@@ -70,5 +70,5 @@ Details that keep the markings from hurting function:
 Leave the debosses unpainted for the quiet look.
 
 ## Files
-- `hardware/mech/brand.py`: name, palette, logo (and the v1 bathtub mark), alarm arrows, waterline, coil outline (used by `enclosure.py`; set `BRANDING = False` for plain parts)
+- `hardware/mech/brand.py`: name, palette, logo, alarm arrows, waterline, coil outline (used by `enclosure.py`; set `BRANDING = False` for plain parts)
 - `hardware/mech/brand_render.py`: regenerates `docs/img/brand_logo.svg/.png`, `brand_mockup.svg/.png` and `brand_cad_faces.png`

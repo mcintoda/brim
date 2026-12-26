@@ -21,7 +21,6 @@ E.KEY_Y = (11.0, 61.0)                  # keyholes 50 mm apart (v1: 36), for 40 
 E.KEY_SIDE = (1, -1)                    # sideways slots, one each way: lifting brim out can't slide the bracket off its cups
 E.DRAIN_Y = (31.0, 41.0)                # drain windows between the keyholes (v1: the upper one cut into a keyhole pocket)
 E.BR_CORNER = 1.0                       # v1: 3 mm left a 0.5 mm sliver where the side wall meets the plate
-brand.LOGO = "b"                        # new logo (v1 was ordered with the bathtub mark)
 brand.RING_Y = 68.0                     # Qi ring over the coil center (v1: 2 mm low)
 brand.RATING_Y = 92.0                   # rating line back on the plug (v1: off the end of the shorter case)
 

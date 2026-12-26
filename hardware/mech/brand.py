@@ -19,9 +19,8 @@ import cadquery as cq
 NAME = "brim"                                   # working name: "alert before it brims"
 TAGLINE = "bath level monitor"
 FONT_DIR = "/usr/share/fonts/opentype/inter"
-FONT_WORD = os.path.join(FONT_DIR, "Inter-Medium.otf")   # v1 wordmark (lowercase)
+FONT_WORD = os.path.join(FONT_DIR, "Inter-Medium.otf")   # small text on the case
 FONT_LOGO = os.path.join(FONT_DIR, "Inter-Bold.otf")     # logo wordmark (capitals)
-LOGO = "tub"                                    # mark on the case. "tub": v1 as ordered; hardware/v2 sets "b"
 FONT_SMALL = os.path.join(FONT_DIR, "Inter-Medium.otf")
 
 # muted palette
@@ -143,88 +142,9 @@ def word_svg_path(ox, oy, h):
     return pen.getCommands()
 
 
-# ---------------- the old mark (rev C3), only on the v1 case: a bathtub in true isometric view ----------------
-# Built as 2-D polygons (shapely) by projecting a 3-D tub: plan L x W, rounded corners, a rim on top, water
-# just under the lip, two visible side walls split by a crease at the near corner, and a tap on the far end.
-TUB3D = dict(L=1.0, W=0.50, H=0.30, r=0.13, rim=0.075, lip=0.06, drop=0.03)
-ISO_GAP = 0.045                  # gap between parts, as a fraction of the mark width (>= 0.5 mm at 11 mm)
-
-
-def iso_polys():
-    """{'tub': polygons (rim + walls + feet), 'water': polygon}, normalized to width 1, centered on (0, 0), y up."""
-    from shapely import affinity
-    from shapely.geometry import LineString, Polygon, box
-    from shapely.ops import unary_union
-    T = TUB3D
-    c, sn = math.cos(math.radians(30)), math.sin(math.radians(30))
-
-    def plan(inset):                                     # rounded-rectangle outline in plan, inset by `inset`
-        rr = max(T["r"] - inset, 0.01)
-        return box(T["r"], T["r"], T["L"] - T["r"], T["W"] - T["r"]).buffer(rr, quad_segs=12)
-
-    def proj(poly, z):
-        return Polygon([((x - y) * c, z - (x + y) * sn) for x, y in poly.exterior.coords])
-
-    def pt(x, y, z):
-        return ((x - y) * c, z - (x + y) * sn)
-
-    H, z_lip = T["H"], T["H"] - T["lip"]
-    outer = proj(plan(0), H)
-    span = outer.bounds[2] - outer.bounds[0]
-    gap = ISO_GAP * span
-    opening = proj(plan(T["rim"]), H)
-    rim = outer.difference(opening)
-    water = proj(plan(T["rim"] + 0.035), H - T["drop"]).intersection(opening.buffer(-gap))
-    walls = unary_union([proj(plan(0), z_lip), proj(plan(0.03), 0.0)]).convex_hull
-    walls = walls.difference(outer.buffer(gap))
-    # crease along the near vertical corner, so the two visible walls read as two faces
-    k = T["r"] * (1 - 1 / math.sqrt(2))
-    cx, cy = T["L"] - k, T["W"] - k
-    walls = walls.difference(LineString([pt(cx, cy, z_lip + 0.1), pt(cx, cy, -0.2)]).buffer(gap * 0.5))
-    # tap on the far short end: a post up from the rim and a spout reaching over the water
-    st = 0.055 * span
-    tap_pts = [pt(0.04, T["W"] / 2, H - 0.02), pt(0.04, T["W"] / 2, H + 0.20), pt(0.17, T["W"] / 2, H + 0.20)]
-    tap = LineString(tap_pts).buffer(st / 2, cap_style="round", join_style="round")
-    water = water.difference(tap.buffer(gap))
-    tub = unary_union([rim, walls, tap])
-    allg = unary_union([tub, water])
-    minx, miny, maxx, maxy = allg.bounds
-    sc = 1.0 / (maxx - minx)
-    move = lambda g: affinity.scale(affinity.translate(g, -(minx + maxx) / 2, -(miny + maxy) / 2), sc, sc, origin=(0, 0))  # noqa: E731
-    return {"tub": move(tub), "water": move(water), "height": (maxy - miny) * sc}
-
-
-def _polys(g):
-    return list(g.geoms) if hasattr(g, "geoms") else [g]
-
-
-def _poly_solid(poly, w, depth):
-    ext = [(x * w, y * w) for x, y in list(poly.exterior.coords)[:-1]]
-    sol = cq.Workplane("XY").polyline(ext).close().extrude(depth)
-    for h in poly.interiors:
-        sol = sol.cut(cq.Workplane("XY").polyline([(x * w, y * w) for x, y in list(h.coords)[:-1]]).close().extrude(depth))
-    return sol
-
-
-def iso_tub_solid(w, depth, split=False):
-    P = iso_polys()
-    parts = {}
-    for key in ("tub", "water"):
-        sol = None
-        for poly in _polys(P[key]):
-            if poly.is_empty or poly.area < 1e-6:
-                continue
-            ps = _poly_solid(poly, w, depth)
-            sol = ps if sol is None else sol.union(ps)
-        parts[key] = sol
-    return (parts["tub"], parts["water"]) if split else parts["tub"].union(parts["water"])
-
-
-def logo_feats(tub_w, b_h, word_size):
-    """(mark, wordmark) solids for the case, in the style LOGO selects."""
-    if LOGO == "b":
-        return b_solid(b_h, DEBOSS), text_solid("BRIM", word_size, DEBOSS, FONT_LOGO)
-    return iso_tub_solid(tub_w, DEBOSS), text_solid(NAME, word_size, DEBOSS)
+def logo_feats(b_h, word_size):
+    """(mark, wordmark) solids for the case."""
+    return b_solid(b_h, DEBOSS), text_solid("BRIM", word_size, DEBOSS, FONT_LOGO)
 
 
 def text_solid(txt, size, depth, font=FONT_WORD):
@@ -260,7 +180,7 @@ def front_features(E):
     feats = []
     _, y_mark = E.pcb_to_dev(19.0, 8.0)
     _, y_word = E.pcb_to_dev(19.0, 19.5)
-    mark, word = logo_feats(11.0, 11.0, 6.5)
+    mark, word = logo_feats(11.0, 6.5)
     feats.append(front(mark, 0, y_mark))
     feats.append(front(word, 0, y_word))
     # alarm-level arrows on both front margins (outside the electrodes), tips at the default alarm line.
@@ -313,7 +233,7 @@ def back_features(E):
     _, y_mark = E.pcb_to_dev(19.0, 9.0)
     _, y_word = E.pcb_to_dev(19.0, 19.0)
     _, y_tag = E.pcb_to_dev(19.0, 25.0)
-    mark, word = logo_feats(10.0, 10.0, 6.0)
+    mark, word = logo_feats(10.0, 6.0)
     feats.append(back(mark, 0, y_mark, z))
     feats.append(back(word, 0, y_word, z))
     feats.append(back(text_solid(TAGLINE, 2.6, DEBOSS, FONT_SMALL), 0, y_tag, z))
