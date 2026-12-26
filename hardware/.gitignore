@@ -1,4 +1,5 @@
 fab/
+!v2-aaa/fab/
 kicad/route/*.ses
 kicad/route/drc.rpt
 kicad/route/fr.log
@@ -6,6 +7,5 @@ kicad/route/logs/
 kicad/route/freerouting.json
 kicad/route/fr2.log
 kicad/route/second_pass
-logs/
 kicad/route/fix_tmp.kicad_pcb
 kicad/route/fix_tmp.*
