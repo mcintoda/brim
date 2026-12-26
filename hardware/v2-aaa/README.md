@@ -53,7 +53,27 @@ Checks: 0 clearance errors, 0 unconnected, all 182 pins agree with the schematic
 Tools: `tools/board.py schematic`, `tools/drc.py`, `tools/check_board.py`, `tools/board.py jlc_outputs DIR --variant=both`.
 `make_board.py`, `close_lanes.py` and `move_vias.py` built this board once; the board file is now the master, so don't re-run them.
 
+## Insulating cover (static protection)
+Changing the cells exposes the board, so a clear 0.25 mm polycarbonate film ([`out/cover.dxf`](out/cover.dxf), 36 × 37.7 mm) covers the electronics
+and test pads. It is meant to keep fingers and sparks off the main chip's reset, boot and USB pads. Not tested.
+
+- Taped (0.1 mm) to the module's metal can only, clear of the antenna end. Opening for the buzzer wires.
+- Stops 1.5 mm short of the battery contacts and well below the vent, so neither is blocked. The two plug posts are 0.35 mm shorter to make room.
+- It stays in place at a battery change. Solder the buzzer wires and flash the board before fitting it.
+
+## Next board revision
+- **Static protection diode, D2:** space for one across the battery input (BATT_IN to GND), next to BT1. **It must be the two-way (bidirectional) kind:**
+  a one-way diode there would short the cells if they are fitted backward. 5 V working voltage, well under 1 µA leakage at 3.6 V (sleep is ~12 µA).
+  Leave it unfitted unless a static test shows it is needed. Part not chosen.
+- **Buzzer wires:** they join the board to the back cover, which the user now removes. Use sprung contacts or a connector, or leave enough slack.
+
+## Water temperature accuracy (calculated, not measured)
+At 38–45 °C, for the electronics alone: thermistor ±0.3 °C, its curve ±0.2, R36 ±0.3, the 3.3 V supply (±1.5 %) ±0.7, the ESP32's ADC (±10 mV) ±0.4.
+Together about **±0.9 °C typical, ±1.9 °C worst case**, so SYS-PF-03 (±0.5 °C) needs a one-point calibration on each unit, near 40 °C.
+Reading through the wall and board adds lag and a low offset that has to be measured in water.
+
 ## Firmware changes (not started)
+- Water temperature: store a one-point calibration offset per unit.
 - Pins: water NTC on GPIO8 (ADC1); the touch guard channel moves off GPIO8 to the free GPIO13. GPIO13 (Qi) and GPIO40 (charge) are unused.
 - Calibrate again after new cells: their metal sits behind the electrodes.
 - Battery percentage for lithium AAA: the voltage stays nearly flat until the end, so use coarse levels (good / low / replace) and warn early.
@@ -80,3 +100,4 @@ Tools: `tools/board.py schematic`, `tools/drc.py`, `tools/check_board.py`, `tool
 3. Look at U8, Q2 and U7 in JLC's placement preview: their rotation is not confirmed for this board.
 4. Bench: Wi-Fi peaks from two nearly empty cells, and sleep current.
 5. Spring fingers: ~1.9 N each on paper against 0.17 N of float. Check the feel and that they don't snap off.
+6. Static test (IEC 61000-4-2) at the seam, screws and vent when closed, and at the battery contacts when open. It should survive and restart by itself.

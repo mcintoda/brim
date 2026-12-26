@@ -3,7 +3,7 @@
 
 Same outline, board size, O-ring and screws as v1 (hardware/mech/enclosure.py); deeper, with a lighter bracket.
 
-    python3 hardware/v2-aaa/build.py   ->  out/{cup,plug,bracket}.step, .stl, out/section.png, and the fit check
+    python3 hardware/v2-aaa/build.py   ->  out/{cup,plug,bracket}.step, .stl, out/cover.{step,dxf}, out/section.png, and the fit check
 """
 import math
 import os
@@ -25,6 +25,12 @@ FILM_T = 0.2                                      # insulating film between the 
 FOAM_FREE, FOAM_NOM = 1.6, 1.25                   # same soft 1/16" foam as v1, one strip per cell
 FOAM_W, FOAM_L = 6.0, 36.0
 RIB_T = 1.2
+
+# ---------------- insulating cover: flat clear film over the electronics, so a hand changing the cells can't touch them ----------------
+COVER_T, COVER_TAPE = 0.25, 0.1                   # polycarbonate film, taped to the module's metal can; clear, so the LED still shows
+COVER_X, COVER_Y, COVER_R = (1.0, 37.0), (0.8, 38.5), 4.7   # PCB mm; ends 1.5 mm short of the contact zone (y 40)
+COVER_WIRE = (25.3, 27.9, 4.0, 5.5)               # opening for the buzzer wires at BZ1 (x, y, w, l)
+COVER_TAPE_BOX = (19.0, 13.5, 13.0, 12.0)         # tape on the can only, clear of the antenna (y < 6)
 
 E.STACK = E.PCB_T + FILM_T + CELL_D + FOAM_NOM
 E.DEPTH = E.T_FRONT + E.STACK + E.T_BACK
@@ -89,12 +95,24 @@ def make_plug():
     vy = y_dev(VENT_Y)
     wp = cq.Workplane("XY").workplane(offset=E.DEPTH - E.T_BACK - 0.5).center(0, vy)
     plug = plug.cut(wp.circle(VENT_HOLE / 2).extrude(E.T_BACK + 1))
+    px, py = E.pcb_to_dev(19.0, 12.0)             # shorten the two module posts to make room for the cover
+    plug = plug.cut(F.box(px, py, 14.0, 4.0, F.Z_BACK_PCB + 2.4, 0.2 + COVER_TAPE + COVER_T))
     for side in (-1, 1):                          # ribs outside the cells, so they can't roll sideways
         x = side * (E.pcb_to_dev(CELL_X[1], 0)[0] + CELL_D / 2 + 0.2 + RIB_T / 2)
         z0 = F.Z_BACK_PCB + FILM_T + CELL_D / 2
         plug = plug.union(F.box(x, y_dev(CELL_Y0 + CELL_L / 2), RIB_T, 30.0, z0, E.DEPTH - E.T_BACK - z0 + 0.1))
     plug = plug.cut(cq.Workplane("XY").workplane(offset=E.DEPTH - VENT_RECESS).center(0, vy).circle(VENT_PATCH / 2).extrude(1))
     return plug
+
+
+def make_cover():
+    """Flat film, lying on the module can. Also exported as a DXF outline for cutting."""
+    (x0, x1), (y0, y1) = COVER_X, COVER_Y
+    cx, cy = E.pcb_to_dev((x0 + x1) / 2, (y0 + y1) / 2)
+    c = F.box(cx, cy, x1 - x0, y1 - y0, F.Z_BACK_PCB + 2.4 + COVER_TAPE, COVER_T).edges("|Z").fillet(COVER_R)
+    x, y, w, l = COVER_WIRE
+    hx, hy = E.pcb_to_dev(x, y)
+    return c.cut(F.box(hx, hy, w, l, F.Z_BACK_PCB, 10).edges("|Z").fillet(1.0))
 
 
 def make_bracket():
@@ -155,6 +173,9 @@ def inner_parts():
             F.box(X, y_dev(CELL_Y0 + CELL_L + CONTACT_L / 2), 9.0, CONTACT_L - 0.1, zb, CELL_D - 1))
         cells, film, foam, cont = (a if b is None else b.union(a) for a, b in ((c, cells), (f, film), (m, foam), (k, cont)))
     p.update(cells=cells, film=film, foam=foam, contacts=cont)
+    x, y, w, l = COVER_TAPE_BOX
+    p["cover"] = make_cover()
+    p["tape"] = F.box(*E.pcb_to_dev(x, y), w, l, zb + 2.4, COVER_TAPE)
     p["piezo"] = (cq.Workplane("XY").workplane(offset=E.DEPTH - E.T_BACK - 0.46).center(0, y_dev(23.5)).circle(10.0).extrude(0.45))
     p["screws"] = F.parts()["screws"]
     return p
@@ -165,7 +186,7 @@ def section(made, inner, path):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     col = {"cup": "#b8c7cf", "plug": "#61798a", "bracket": "#d8dfdc", "pcb": "#2e7d32", "cells": "#d4a017", "foam": "#efe7da",
-           "contacts": "#8b8f94", "module": "#666", "parts": "#a3a3a3", "piezo": "#eab308", "film": "#7dd3fc", "screws": "#475569"}
+           "contacts": "#8b8f94", "module": "#666", "parts": "#a3a3a3", "piezo": "#eab308", "film": "#7dd3fc", "cover": "#38bdf8", "tape": "#f472b6", "screws": "#475569"}
     fig, ax = plt.subplots(2, 1, figsize=(10, 9), gridspec_kw={"height_ratios": [1, 1]})
     cx = E.pcb_to_dev(CELL_X[0], 0)[0]
     for a, org, nrm, i, t in ((ax[0], [0, y_dev(75), 0], [0, 1, 0], 0, "Across the cells"),
@@ -204,6 +225,12 @@ def main():
         bad |= not ok
         print(f"{n}: {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.2f} mm, {v:.2f} cm3, {'one valid solid' if ok else 'NOT ONE VALID SOLID'}")
     inner = inner_parts()
+    cover = inner["cover"]
+    bad |= cover.solids().size() != 1 or not cover.val().isValid()
+    cq.exporters.export(cover, os.path.join(out, "cover.step"))
+    cq.exporters.export(cover.faces(">Z").wires(), os.path.join(out, "cover.dxf"))
+    bb = cover.val().BoundingBox()
+    print(f"cover: {bb.xlen:.1f} x {bb.ylen:.1f} x {bb.zlen:.2f} mm flat film")
     pairs = [(a, b, made[a], made[b]) for a, b in (("cup", "plug"), ("cup", "bracket"), ("plug", "bracket"))]
     pairs += [(n, s, p, made[s]) for n, p in inner.items() if n != "screws" for s in ("cup", "plug")]
     names = [n for n in inner]
