@@ -11,7 +11,7 @@ V2 = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RPT = os.path.join(V2, "kicad", "route", "drc.rpt")
 QUIET = {"lib_footprint_issues", "lib_footprint_mismatch", "silk_over_copper", "silk_overlap", "silk_edge_clearance"}
 os.makedirs(os.path.dirname(RPT), exist_ok=True)
-b = pcbnew.LoadBoard(os.path.join(V2, "kicad", "brim_aaa.kicad_pcb"))
+b = pcbnew.LoadBoard(sys.argv[2] if len(sys.argv) > 2 else os.path.join(V2, "kicad", "brim_aaa.kicad_pcb"))
 pcbnew.WriteDRCReport(b, RPT, pcbnew.EDA_UNITS_MILLIMETRES, True)
 t = open(RPT).read()
 items = re.findall(r"^\[(\w+)\]: (.*)\n.*\n((?:    @.*\n?)*)", t, re.M)

@@ -7,7 +7,7 @@
 | `rate.c` | Least-squares fill rate over 60 s and time-to-alarm. Pure C |
 | `policy.c` | What to send and when: filling (optional), nearly full (~2 min), **BATH FULL** (urgent, repeated every 60 s while still rising, max 15 min; above 60 mm the REF pad decides "still rising"), too hot, under water, low battery. Pure C |
 | `sense_touch.c` | Touch peripheral: 7 channels, **driven shield on T14**, **idle channels high-impedance**, denoise; PAD1 as the deep-sleep wake channel |
-| `tmp117.c` | One-shot ×8-averaged temperature over I²C, sensor powered from GPIO12 only while measuring |
+| `watertemp.c`, `m117.h` | Averaged temperature over I²C from a TMP117 (0x48) or M117Z (0x44), whichever answers; sensor powered from GPIO12 only while measuring |
 | `power.c` | Battery voltage (ADC, 1M/1M divider), Qi-present, charge status, LED |
 | `net.c` | Wi-Fi, ntfy HTTPS POST (CA bundle), setup / settings page, firmware upload (OTA) |
 | `settings.c` | NVS settings: Wi-Fi, ntfy topic (random), alarm pad, hot-water limit, "notify when filling" |

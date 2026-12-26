@@ -48,7 +48,7 @@
 #include "status.h"
 #include "sysinfo.h"
 #include "tilt.h"
-#include "tmp117.h"
+#include "watertemp.h"
 
 static const char *TAG = "brim";
 
@@ -450,7 +450,7 @@ static int cmd_sensors(int argc, char **argv)
     float pf[FDC_CH];
     if (s_fdc_fitted && fdc_sample(pf)) printf("FDC pF: %.3f %.3f %.3f %.3f\n", pf[0], pf[1], pf[2], pf[3]);
     float c;
-    if (tmp117_read(&c) == ESP_OK) printf("water %.2f C\n", c);
+    if (watertemp_read(&c) == ESP_OK) printf("water %.2f C (%s)\n", c, watertemp_part());
     int mv = power_battery_mv();
     printf("battery %d mV (%d %%), on charger %d, charging %d\n", mv, power_battery_level(), power_on_charger(),
            power_charging());
@@ -835,7 +835,7 @@ static void bath_mode(void)
         }
         if (r.wet && (t - t_temp > 10 || isnan(temp))) {  // the TMP117 tab is underwater before PAD1
             float c;
-            if (tmp117_read(&c) == ESP_OK) {
+            if (watertemp_read(&c) == ESP_OK) {
                 temp = c;
                 temp_fails = 0;
                 s_temp_dead = false;

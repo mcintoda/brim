@@ -12,7 +12,7 @@ Rebuild and check the case with `python3 hardware/v2-aaa/build.py`; files are in
 | Power | 320 mAh LiPo, Qi charging | 2 × AAA lithium (FR03, Energizer L92) in series, replaced by the user |
 | Battery life (estimate) | ~6 months per charge | ~1.5 years per pair, one bath a day |
 | Water sensing | FDC1004 | The ESP32-S3's own touch inputs, same electrodes |
-| Water temperature | TMP117 | The same |
+| Water temperature | TMP117 | M117Z, lower cost, same pads |
 | Thickness | 10.45 mm | 15.7 mm |
 | Outline, board size, O-ring, screws | 43.8 × 107.6 mm | The same |
 | Weight (estimate) | | ~55 g. It floats, so the bracket has two spring fingers that click into the cup |
@@ -22,8 +22,8 @@ Rebuild and check the case with `python3 hardware/v2-aaa/build.py`; files are in
 | Parts and assembly | Printed case | Molded case |
 |---|---|---|
 | Full design (Qi, with pad) | $42.10 | $32.50 |
-| **v2 AAA, cells included** | **$33.20** | **$23.60** |
-| v2 AAA, sold without cells | $28.80 | $19.20 |
+| **v2 AAA, cells included** | **$32.50** | **$22.90** |
+| v2 AAA, sold without cells | $28.10 | $18.50 |
 
 Certification and molds are extra. About $3 of the saving is the FDC1004, which a Qi version can drop too. The insulating cover is not in the model yet (cents).
 The change of battery saves about $1.55, plus $3.50 if a pad would have been in the box and $4.40 if the cells are not.
@@ -45,14 +45,18 @@ It started from the routed rev C board, so the module, accelerometer, LED and bu
 - **R40 must be 16.2 kΩ** (3.3 V). TI's example circuit shows 36.5 kΩ, which gives **5 V** on this board and would destroy the ESP32. Check it on every board.
 - **Reverse polarity:** Q2 (AO3401A) blocks both cells fitted backward.
 - **Contact pads:** 8 × 5.8 mm, top and bottom, for hand-soldered contacts. No contact chosen; JLC has none. Up to 6.5 mm of room at each end.
-- **Water temperature U3:** TMP117 (C699536), the same part and I2C address as v1, between the bottom contacts, with C20 beside it.
+- **Water temperature U3:** Mysentech M117Z (C3010933, $0.46 at 100), I2C address 0x44, between the bottom contacts, with C20 beside it.
+  Same pads as the TMP117 (C699536, about $1.10), so either can be fitted; the firmware finds out which.
+  Only the **Z** version will do: the plain M117 is ±0.1 °C just at 28–43 °C, and the M117B is ±0.5 °C at another address.
   A thermistor was tried on paper and dropped: about ±0.9 °C (±1.9 °C worst case) without calibrating each unit, and units will not be calibrated.
 - **Under the cells:** no copper on the back within 3 mm of where they touch, except the contacts. The electrode lanes run on an inner layer. Still use the 0.2 mm film.
 - **Bench supply:** take the cells out before feeding TP1 (3.3 V) or TP7 (battery).
 
-Checks: 0 clearance errors, 0 unconnected, all 184 pins agree with the schematic (`tools/check_board.py`).
+Checks: 0 clearance errors, 0 unconnected, 0 track joints or copper notches under 90°, all 184 pins agree with the schematic (`tools/check_board.py`).
 Tools: `tools/board.py schematic`, `tools/drc.py`, `tools/check_board.py`, `tools/board.py jlc_outputs DIR --variant=both`.
 `make_board.py`, `close_lanes.py`, `move_vias.py` and `swap_tmp117.py` built this board once; the board file is now the master, so don't re-run them.
+To tidy tracks: `../tools/redraw45.py`, `close_gaps.py`, `fill_notches.py`, then check with `tools/angles.py` and `../tools/acid_traps.py` (both must say 0).
+Don't use `tidy_board.py` or `no_acute.py`: they leave fragments, and `no_acute.py` misses branches that join partway along a track.
 
 ## Insulating cover (static protection)
 Changing the cells exposes the board, so a clear 0.25 mm polycarbonate film ([`out/cover.dxf`](out/cover.dxf), 36 × 37.7 mm) covers the electronics
@@ -69,12 +73,13 @@ and test pads. It is meant to keep fingers and sparks off the main chip's reset,
 - **Buzzer wires:** they join the board to the back cover, which the user now removes. Use sprung contacts or a connector, or leave enough slack.
 
 ## Water temperature accuracy (not measured)
-The TMP117 is good to about ±0.1 °C with no calibration, against ±0.5 °C in SYS-PF-03. The wall and board in between add lag and probably a low
+The M117Z is rated ±0.1 °C at 0–50 °C (±0.2 °C to 60 °C) with no calibration, against ±0.5 °C in SYS-PF-03. That is the maker's claim: before
+ordering in number, put a handful in the same warm water as a TMP117 and compare. The wall and board in between add lag and probably a low
 reading. If v1's water test shows the same offset on every unit, one fixed correction in the firmware covers it. The metal battery
 contacts sit next to the sensor here, so check v2's offset as well.
 
-## Firmware changes (not started)
-- Pins: as v1. GPIO8 (touch guard channel), GPIO13 (Qi) and GPIO40 (charge) are not connected. The TMP117 driver is the v1 one.
+## Firmware changes (only the temperature sensor is done)
+- Pins: as v1. GPIO8 (touch guard channel), GPIO13 (Qi) and GPIO40 (charge) are not connected. The M117Z driver is done (`watertemp.c`, builds and passes host tests, not run on a chip yet).
 - After new cells, let the level sensing re-learn its dry values by itself: the cells' metal sits behind the electrodes.
 - Battery percentage for lithium AAA: the voltage stays nearly flat until the end, so use coarse levels (good / low / replace) and warn early.
 - "Replace both cells" in place of "put brim on a Qi charger". Reset the low-battery flag on new cells, not on charging.

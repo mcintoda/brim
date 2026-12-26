@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate the brim v2 AAA KiCad 7 schematic. Started as a copy of hardware/tools/gen_schematic.py (rev C, Qi):
-Qi charger, LiPo, LDO, FDC1004 and TMP117 are out; 2 x AAA lithium, TPS63900 buck-boost and a water NTC are in.
+Qi charger, LiPo, LDO, and FDC1004 are out; 2 x AAA lithium, a TPS63900 buck-boost and an M117Z in place of the TMP117 are in.
 
 One A3 page, one titled box per function. Power runs left to right; signals between boxes are net labels.
 
@@ -305,13 +305,13 @@ for num, net in SIGNALS.items():
 NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in U1])
 
 # ===========================================================================
-# 5. Water temperature (I2C, same part as v1)
+# 5. Water temperature (I2C; drawn with the TMP117 symbol, same pinout)
 # ===========================================================================
 BOX("5  Water temperature", 276.86, 91.44, 405.13, 132.08, "SENSE_3V3 is a GPIO: on only while measuring")
 TX, TY = 332.74, 114.3
-P("U3", "Sensor_Temperature:TMP117xxDRV", "TMP117AIDRVR", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", TX, TY, 0,
+P("U3", "Sensor_Temperature:TMP117xxDRV", "M117Z", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", TX, TY, 0,
   {"5": "SENSE_3V3", "2": "GND", "1": "SCL", "6": "SDA", "4": "GND", "3": None}, text=((9.0, 5.5, "left"), (9.0, 8.0, "left")),
-  MPN="TMP117AIDRVR", Note="I2C 0x48, same part as v1, +/-0.1 C without calibration. Between the bottom battery contacts")
+  MPN="M117Z", Note="Mysentech, I2C 0x44, TMP117 pads (pin 4 is NC, GND allowed), maker claims +/-0.1 C at 0-50 C. Between the bottom battery contacts")
 for num, net in [("1", "SCL"), ("6", "SDA"), ("4", "GND"), ("2", "GND")]:
     stub("U3", num, net)
 NC("U3", "3")

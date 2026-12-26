@@ -2,6 +2,7 @@ comment,lcsc,status,note
 ESP32-S3-MINI-1-N8,C2913206,confirmed,JLC extended; 8 MB flash no PSRAM
 BQ51050BRHLR,C133307,confirmed,JLC extended
 TMP117AIDRVR,C699536,confirmed,JLC extended
+M117Z,C3010933,confirmed,Mysentech; v2 AAA only; same pads as TMP117; JLC extended; 4.8k stock $0.46 at 100 (2026-12-26)
 RT9080-33GJ5,C841192,confirmed,Richtek RT9080-33GJ5 TSOT-23-5 2 uA Iq 600 mA; JLC extended, 24.8k stock
 XC6220B331MR,C86534,confirmed,XC6220B331MR-G; JLC extended
 10k B3380,C77131,confirmed,Murata NCP15XH103F03RC; Arrow lists NRND - alternate NCP15XH103F03RC equivalents exist

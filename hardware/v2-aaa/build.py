@@ -160,7 +160,7 @@ def inner_parts():
     ex, ey = E.pcb_to_dev(19.0, (4.6 + 30.5) / 2)                      # everything else on the board: y 4.6..30.5
     comps = F.box(ex, ey, E.PCB_W - 0.2, 30.5 - 4.6, zb, 1.35).cut(F.box(mx, my, 15.7, 20.85, zb - 0.1, 2))
     p["parts"] = comps
-    for x, y, w, l, h in ((19.0, 92.3, 2.0, 2.0, 0.8), (18.2, 89.2, 0.9, 1.7, 0.95)):      # TMP117 and its capacitor, between the cells
+    for x, y, w, l, h in ((19.0, 92.3, 2.0, 2.0, 0.8), (18.2, 89.2, 0.9, 1.7, 0.95)):      # M117Z and its capacitor, between the cells
         p["parts"] = p["parts"].union(F.box(*E.pcb_to_dev(x, y), w, l, zb, h))
     cy = y_dev(CELL_Y0 + CELL_L / 2)
     cells = film = foam = cont = None

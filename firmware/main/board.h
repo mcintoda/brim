@@ -31,5 +31,6 @@ static const touch_pad_t SENSE_CH[N_SENSE_PADS] = {
 #define PIN_LED_B        GPIO_NUM_47
 
 #define TMP117_ADDR      0x48
+#define M117_ADDR        0x44             // Mysentech M117 / M117Z, the lower-cost alternate on the same pads
 #define LIS2DW12_ADDR    0x19             // SA0 tied high (no pull-up current)
 

@@ -6,6 +6,7 @@
 
 #include "../main/fdclevel.h"
 #include "../main/level.h"
+#include "../main/m117.h"
 #include "../main/policy.h"
 #include "../main/rate.h"
 #include "../main/tilt.h"
@@ -287,8 +288,24 @@ static void test_policy_ack(void)
     CHECK(n == 1 && unacked > 1, "acked: %d alarms (unacked %d)", n, unacked);
 }
 
+static void test_m117(void)
+{
+    // the datasheet's examples: checksum, 40 / 150 / -70 °C
+    CHECK(m117_crc8((const uint8_t[]){0xBE, 0xEF}, 2) == 0x92, "m117 crc example");
+    struct { uint8_t hi, lo; float c; } v[] = {{0x00, 0x00, 40}, {0x6E, 0x00, 150}, {0x92, 0x00, -70}, {0xFE, 0x80, 38.5f}};
+    for (int i = 0; i < 4; i++) {
+        uint8_t b[3] = {v[i].hi, v[i].lo, 0};
+        float c = -999;
+        b[2] = m117_crc8(b, 2);
+        CHECK(m117_decode(b, &c) && fabsf(c - v[i].c) < 0.001f, "m117 %.2f, want %.2f", c, v[i].c);
+        b[2] ^= 1;
+        CHECK(!m117_decode(b, &c), "m117 bad checksum accepted");
+    }
+}
+
 int main(void)
 {
+    printf("m117\n"); test_m117();
     printf("level\n"); test_level();
     printf("return path\n"); test_return_path();
     printf("fdc1004\n"); test_fdc();
