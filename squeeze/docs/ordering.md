@@ -118,6 +118,8 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 
 ## 3. Hand parts (per pair)
 
+**Makers, part numbers and buy links for everything: [buy_list.md](buy_list.md).**
+
 | Qty | Part | Where | Notes |
 |---|---|---|---|
 | 2 | **Small power bank**, 5 V 2 A or more, and a **short USB-C cable** | see [power.md](power.md) | |
