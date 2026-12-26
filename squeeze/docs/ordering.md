@@ -14,6 +14,7 @@ The skin is the one part JLC can't make. JLC3DP prints, but it doesn't cast sili
 print material (TPU, about Shore 88A) is far too stiff to squeeze. You cast the two skins at home in the
 printed mold, in about 30 minutes of work plus curing (section 4). If you'd rather not, a vacuum-casting service
 (for example PCBWay's) can make them from `out/skin.step`; ask for the softest silicone they offer (about Shore 10–20A).
+The text to send is in [skin_quote.md](skin_quote.md). Then leave the three mold files and the casting supplies out of your orders.
 
 ## Order in two steps
 
