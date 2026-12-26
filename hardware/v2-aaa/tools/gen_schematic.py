@@ -2,11 +2,7 @@
 """Generate the brim v2 AAA KiCad 7 schematic. Started as a copy of hardware/tools/gen_schematic.py (rev C, Qi):
 Qi charger, LiPo, LDO, FDC1004 and TMP117 are out; 2 x AAA lithium, TPS63900 buck-boost and a water NTC are in.
 
-Conventions used in the drawing
-  * signal flows left -> right; series parts horizontal, shunt parts vertical
-  * power is shown with power ports (GND, +3V3, VBAT); everything else is
-    drawn as wires.  Net labels are used only for the few signals that travel
-    between functional blocks (CHG_N, QI_DET_N, VBAT_SENSE, SDA, SCL, SENSE_3V3)
+One A3 page, one titled box per function. Power runs left to right; signals between boxes are net labels.
 
 Each part also carries its *intended* pin->net map.  After writing the file,
 run `verify_netlist.py`, which exports the netlist with kicad-cli and checks
@@ -166,130 +162,31 @@ def TP(ref, net, x, y, r, text="tp"):
 
 
 G = 2.54
-_BLOCKS = []
-ROUTE_WIRES = False
+
+BOXES = []
 
 
-def _block(name):
-    """Start of a functional block: later _place_blocks() can move it as a unit."""
-    _BLOCKS.append((name, len(PARTS), len(WIRES), len(LABELS), len(NCS)))
+def BOX(title, x0, y0, x1, y1, note=None):
+    BOXES.append((x0, y0, x1, y1))
+    TEXTS.append((title, x0 + 2.54, y0 + 5.08, 2.5))
+    if note:
+        TEXTS.append((note, x0 + 2.54, y0 + 8.89, 1.27))
 
 
-# A2 sheet layout: each block moves as a unit so that blocks that share nets sit next to each other and can be
-# joined with short wires (sch_route.py) instead of net labels.  A, B, C stay where they were drawn.
-BLOCK_OFFSET = {"D": (80.01, 39.37), "I": (147.32, -73.66), "H": (52.07, 46.99), "F": (59.69, 110.49),
-                "J": (100.33, 107.95)}
-TEXT_BLOCK = {"FDC1004 option": "H", "Bring-up: USB D+": "I", "TMP117 water": "F", "ESP32-S3-MINI-1": "D",
-              "Level ladder": "D", "Motion, piezo": "J"}
+def NOTE(t, x, y):
+    TEXTS.append((t, x, y, 1.27))
 
 
-def _place_blocks():
-    for name, ((p0, w0, l0, n0), (p1, w1, l1, n1)) in _block_ranges().items():
-        dx, dy = BLOCK_OFFSET.get(name, (0, 0))
-        if not (dx or dy):
-            continue
-        for p in PARTS[p0:p1]:
-            p["x"] = q(p["x"] + dx); p["y"] = q(p["y"] + dy)
-        WIRES[w0:w1] = [((q(a[0] + dx), q(a[1] + dy)), (q(b[0] + dx), q(b[1] + dy))) for a, b in WIRES[w0:w1]]
-        LABELS[l0:l1] = [(nm, q(x + dx), q(y + dy), an) for nm, x, y, an in LABELS[l0:l1]]
-        NCS[n0:n1] = [(q(x + dx), q(y + dy)) for x, y in NCS[n0:n1]]
-    for k, (t, x, y) in enumerate(TEXTS):
-        b = next((v for pre, v in TEXT_BLOCK.items() if t.startswith(pre)), None)
-        if b:
-            dx, dy = BLOCK_OFFSET.get(b, (0, 0))
-            TEXTS[k] = (t, q(x + dx), q(y + dy))
-
-
-def _block_ranges():
-    ends = _BLOCKS[1:] + [(None, len(PARTS), len(WIRES), len(LABELS), len(NCS))]
-    return {b[0]: (b[1:], e[1:]) for b, e in zip(_BLOCKS, ends)}
-
-# ===========================================================================
-# D. ESP32-S3 + E. level ladder
-# ===========================================================================
-_block("D")
-MX, MY = 317.5, 114.3
-U1 = {"1": "GND", "2": "GND", "3": "+3V3", "45": "EN", "4": "IO0",
-      "5": "TOUCH1", "6": "TOUCH2", "7": "TOUCH3", "8": "TOUCH4", "9": "TOUCH5", "10": "TOUCH6",
-      "18": "SHIELD_DRV", "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3",
-      "11": "TOUCH7", "12": "WATER_NTC", "25": "ACC_INT", "23": "USB_DN", "24": "USB_DP",
-      "20": "BUZ_A", "21": "BUZ_B", "26": "LED_R_IO", "22": "LED_G_IO", "27": "LED_B_IO"}
-U1.update({str(n): "GND" for n in range(42, 66) if n not in (44, 45)})
-P("U1", "MCU_Espressif:ESP32-S3-MINI-1", "ESP32-S3-MINI-1-N8", "BathMonitor:ESP32-S3-MINI-1", MX, MY, 0, U1,
-  text=((5.08, -32.0, "left"), (-5.08, 34.0, "right")), MPN="ESP32-S3-MINI-1-N8",
-  Note="Footprint: S2-MINI-1 pads (identical per Espressif datasheets) with the S3 20.5 mm body / 5.05 mm antenna section")
-# 3V3 and decoupling
-W(pin("U1", "3"), (MX, 76.2), (363.22, 76.2)); PWR("+3V3", MX, 76.2)
-for ref, val, x in [("C17", C10U, 340.36), ("C18", C100N, 353.06)]:
-    C(ref, val, x, 80.01, 0, "+3V3", "GND"); GND(*pin(ref, "2"))
-TP("TP1", "+3V3", 363.22, 76.2, 0)
-GND(*pin("U1", "1"))
-TP("TP2", "GND", 327.66, 147.32, 0); GND(327.66, 147.32); PWR("FLAG", 335.28, 147.32); GND(335.28, 147.32)
-# EN: RC reset
-EN_Y = pin("U1", "45")[1]
-R("R9", R10K, 299.72, EN_Y - 3.81, 0, "+3V3", "EN", text=((2.54, -2.54, "left"), (2.54, 0, "left"))); PWR("+3V3", *pin("R9", "1"))
-C("C19", C1U, 284.48, EN_Y, 90, "GND", "EN", text="hh"); GND(*pin("C19", "1"), 270)
-W(pin("U1", "45"), pin("C19", "2"))
-TP("TP3", "EN", 292.1, EN_Y, 0)
-W(pin("U1", "4"), (294.64, pin("U1", "4")[1])); TP("TP4", "IO0", 294.64, pin("U1", "4")[1], 90)
-DNP_DEFAULT = set()                        # touch sensing on every electrode; nothing left out
-# capacitive level ladder: fan-out of IO1..IO7 to 1k series resistors and electrodes.
-# E1..E6 = level pads (E1 bottom / wake, E6 default alarm); E8 = dry reference pad on IO7.
-for i in range(1, 8):
-    px, py = pin("U1", str(4 + i))
-    col, row = 266.7 + G * (i - 1), 116.84 + 7.62 * (i - 1 if i < 7 else 7)   # E8 (REF) last, below the shield row
-    ref_r, ref_e = (f"R{10 + i}", f"E{i}") if i < 7 else ("R20", "E8")
-    net = f"PAD{i}" if i < 7 else "PAD_REF"
-    fp, note = (("BathMonitor:TouchPad_30x9mm", f"Level electrode {i} (1 = bottom / wake, 6 = default alarm)") if i < 7 else
-                ("BathMonitor:RefPad_30x6mm", "Dry reference electrode above the ladder (drift compensation)"))
-    R(ref_r, R1K, 254.0, row, 90, net, f"TOUCH{i}")
-    W((px, py), (col, py), (col, row), pin(ref_r, "2"))
-    P(ref_e, "Connector:TestPoint", net if i < 7 else "REF", fp, 243.84, row, 90, {"1": net}, text="tp", Note=note)
-    W(pin(ref_r, "1"), (243.84, row))
-# driven shield: the last row of the ladder, joined to IO14 by the SHIELD_DRV label (keeps U1's pins clear)
-SH_Y = 116.84 + 7.62 * 6
-R("R17", R1K, 254.0, SH_Y, 90, "SHIELD", "SHIELD_DRV")
-P("E7", "Connector:TestPoint", "SHIELD", "BathMonitor:ShieldTap", 243.84, SH_Y, 90, {"1": "SHIELD"}, text="tp",
-  Note="Driven shield: L1 hatch around pads + L2 plane behind them")
-W(pin("R17", "1"), (243.84, SH_Y))
-W(pin("R17", "2"), (259.08, SH_Y)); LBL("SHIELD_DRV", 259.08, SH_Y, 0)
-x, y = pin("U1", "18"); W((x, y), (x - G, y)); LBL("SHIELD_DRV", x - G, y, 180)
-# inter-block signals
-for num, net in [("13", "VBAT_SENSE"), ("14", "SDA"), ("15", "SCL"), ("16", "SENSE_3V3"), ("12", "WATER_NTC")]:
-    x, y = pin("U1", num); W((x, y), (x - G, y)); LBL(net, x - G, y, 180)
-# USB test pads
-W(pin("U1", "23"), (355.6, pin("U1", "23")[1])); TP("TP6", "USB_DN", 355.6, pin("U1", "23")[1], 270)
-W(pin("U1", "24"), (365.76, pin("U1", "24")[1])); TP("TP5", "USB_DP", 365.76, pin("U1", "24")[1], 270)
-for num in ("23", "24"):                                  # net names on the wire, clear of the TP references
-    x, y = pin("U1", num); LBL({"23": "USB_DN", "24": "USB_DP"}[num], x + 2 * G, y, 0)
-# accelerometer interrupt (RTC GPIO21, deep-sleep wake) and the two piezo drive pins -> block J
-for num, net in [("25", "ACC_INT"), ("20", "BUZ_A"), ("21", "BUZ_B"), ("26", "LED_R_IO"), ("22", "LED_G_IO"),
-                 ("27", "LED_B_IO")]:
-    x, y = pin("U1", num)
-    side = 1 if x > MX else -1
-    W((x, y), (x + side * G, y)); LBL(net, x + side * G, y, 0 if side > 0 else 180)
-used = set(U1)
-NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in used])
-
-
-TEXTS += [
-    ("Bring-up: USB D+/D-/GND on TP5/TP6/TP2, power from the cells or 3.0 V on TP7. Take the cells out before feeding TP1 or TP7", 228.6, 55.88),
-    ("ESP32-S3-MINI-1", 304.8, 66.04),
-    ("Level ladder electrodes (behind front wall)", 228.6, 182.88),
-]
-# ===========================================================================
-# J. Motion, piezo sounder and the I2C RGB status LED.
-#    LIS2DW12 stays powered from +3V3 (~1 uA) so motion can wake the ESP32. The RGB LED's anode is on the
-#    switched SENSE_3V3 rail (off in sleep, no leakage path); three ESP32 GPIOs sink the cathodes through series
-#    resistors (LEDC PWM). The rail is a GPIO, so the firmware keeps the LED dark while the FDC1004 converts.
-# ===========================================================================
-_block("J")
 def stub(ref, num, net, n=1):
     """Short wire out of a pin, ending in a label or power symbol."""
     p = next(p for p in PARTS if p["ref"] == ref)
     x, y = pin(ref, num)
     dx, dy = x - p["x"], y - p["y"]
-    ux, uy = (1 if dx > 0 else -1, 0) if abs(dx) >= abs(dy) else (0, 1 if dy > 0 else -1)
+    pts = [pin(ref, k) for k in pins_of(load_symbol(p["lib"]))]
+    if len(pts) > 2 and abs(dy) < max(abs(q_[1] - p["y"]) for q_ in pts) and dx:
+        ux, uy = (1 if dx > 0 else -1), 0
+    else:
+        ux, uy = (1 if dx > 0 else -1, 0) if abs(dx) >= abs(dy) else (0, 1 if dy > 0 else -1)
     ex, ey = x + ux * G * n, y + uy * G * n
     W((x, y), (ex, ey))
     if net in ("GND", "+3V3", "VBAT"):
@@ -299,101 +196,166 @@ def stub(ref, num, net, n=1):
         LBL(net, ex, ey, {(1, 0): 0, (-1, 0): 180, (0, -1): 90, (0, 1): 270}[(ux, uy)])
 
 
-KY = 228.6
-P("U7", "BathMonitor:LIS2DW12", "LIS2DW12TR", "Package_LGA:LGA-12_2x2mm_P0.5mm", 45.72, KY, 0,
-  {"9": "+3V3", "10": "+3V3", "4": "SDA", "1": "SCL", "2": "+3V3", "3": "+3V3", "12": "ACC_INT", "11": None,
-   "5": None, "7": "GND", "6": "GND", "8": "GND"}, text=((-7.0, -13.0, "right"), (7.0, -13.0, "left")),
-  MPN="LIS2DW12TR", Note="I2C 0x19 (SA0 high), always powered: motion / tap wake on INT1 (active low)")
-for num, net in [("9", "+3V3"), ("10", "+3V3"), ("4", "SDA"), ("1", "SCL"), ("2", "+3V3"), ("3", "+3V3"),
-                 ("12", "ACC_INT"), ("7", "GND"), ("6", "GND"), ("8", "GND")]:
-    stub("U7", num, net)
-NC("U7", "11", "5")
-for ref, val, x in [("C28", C100N, 22.86), ("C29", C1U, 30.48)]:
-    C(ref, val, x, KY - 20.32, 0, "+3V3", "GND"); stub(ref, "1", "+3V3"); stub(ref, "2", "GND")
+def shunt(ref, val, x, y, net):
+    """Capacitor from the rail at y down to ground."""
+    C(ref, val, x, y + 3.81, 0, net, "GND"); GND(x, y + 7.62)
 
-# 2026-11-29: the AW2013 driver is gone; the ESP32-S3's LEDC PWM sinks the three cathodes directly through
-# R33-R35 (GPIO26 red, GPIO18 green, GPIO47 blue; ~6 mA red, ~3 mA green / blue peak, PWM sets the color)
-LED_R_ROWS = (("R33", "LED_R", "2", -7.62), ("R34", "LED_G", "3", 0), ("R35", "LED_B", "4", 7.62))
-for ref, net, _, y in LED_R_ROWS:
-    R(ref, R196, 142.24, KY + y, 270, net, net + "_IO"); stub(ref, "2", net + "_IO")
 
-P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 160.02, KY, 0,
-  {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
-  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35")
-stub("D1", "1", "SENSE_3V3")
-# each resistor wired straight to its cathode (labeled on the wire), not joined by labels only
-for ref, net, num, _ in LED_R_ROWS:
-    (x1, y1), (x2, y2) = pin(ref, "1"), pin("D1", num)
-    W((x1, y1), (x1 + G, y1), (149.86, y1), (149.86, y2), (x2, y2))
-    LBL(net, x1 + G, y1, 0)
-
-P("BZ1", "Connector_Generic:Conn_01x02", "Piezo 20mm", "BathMonitor:SolderWirePad_1x02_SMD_1x1.6mm_P2mm",
-  210.82, KY, 0, {"1": "PIEZO_A", "2": "PIEZO_B"}, text=((0, -5.5, None), (0, 7.0, None)),
-  Note="20 mm piezo disc bonded inside the plug, wired to these pads; driven differentially by GPIO16/17")
-for num, net in [("1", "PIEZO_A"), ("2", "PIEZO_B")]:
-    stub("BZ1", num, net, 2)
-R("R31", R1K, 195.58, KY - 12.7, 90, "BUZ_A", "PIEZO_A"); stub("R31", "1", "BUZ_A"); stub("R31", "2", "PIEZO_A")
-R("R32", R1K, 195.58, KY + 12.7, 90, "BUZ_B", "PIEZO_B"); stub("R32", "1", "BUZ_B"); stub("R32", "2", "PIEZO_B")
-
-TEXTS += [("Motion, piezo sounder, RGB status LED", 22.86, 193.04)]
+ABOVE = ((0, -2.54, None), (0, 0, None))                 # reference above, value hidden (given once in the note)
 
 # ===========================================================================
-# K. 2 x AAA lithium (FR03) in series, reverse-polarity protection, 3.3 V buck-boost, battery sense
+# 1. Power: cells -> reverse protection -> buck-boost -> 3.3 V, left to right on one rail
 #    TPS63900: SEL low -> output set by CFG3: 16.2k = 3.3 V. DON'T fit TI's example value 36.5k here: with SEL low that
 #    is 5.0 V and kills the ESP32. CFG1 / CFG2 on GND = no input current limit (SLVSET3D tables 7-2, 7-3).
 # ===========================================================================
-_block("K")
-KX, KY2 = 50.8, 76.2
+BOX("1  Power: 2 x AAA lithium to 3.3 V", 12.7, 12.7, 297.18, 86.36)
+Y = 40.64
 BTFP = "BathMonitor:BatteryContactPad_8x5.8mm"
-for ref, val, x, y, net, note in [
-        ("BT1", "CELL 1 +", KX, KY2, "BATT_IN", "Top left: + end of cell 1"),
-        ("BT2", "CELL 1 -", KX, KY2 + 12.7, "CELL_MID", "Bottom left: - end of cell 1"),
-        ("BT3", "CELL 2 +", KX, KY2 + 25.4, "CELL_MID", "Bottom right: + end of cell 2, joined to BT2"),
-        ("BT4", "CELL 2 -", KX, KY2 + 38.1, "GND", "Top right: - end of cell 2")]:
-    P(ref, "Connector_Generic:Conn_01x01", val, BTFP, x, y, 180, {"1": net}, text=((0, -5.0, None), (0, 5.0, None)),
-      Note=note + ". Hand-soldered contact, part not chosen (kicad pad 8 x 5.8 mm)")
-    stub(ref, "1", net, 2)
-P("Q2", "Transistor_FET:AO3401A", "AO3401A", "Package_TO_SOT_SMD:SOT-23", 88.9, KY2, 0, {"1": "GND", "2": "VBAT", "3": "BATT_IN"},
-  text=((6.0, -3.0, "left"), (6.0, 0, "left")), Note="Reverse polarity: body diode starts it, then the channel carries the current")
-for num, net in [("1", "GND"), ("2", "VBAT"), ("3", "BATT_IN")]:
-    stub("Q2", num, net)
-UX, UY = 152.4, 91.44
-P("U8", "BathMonitor:TPS63900DSK", "TPS63900DSKR", "Package_SON:WSON-10-1EP_2.5x2.5mm_P0.5mm_EP1.2x2mm", UX, UY, 0,
+for ref, val, y, net, note in [
+        ("BT1", "+", Y, "BATT_IN", "Top left: + end of cell 1"), ("BT2", "-", Y + 12.7, "CELL_MID", "Bottom left: - end of cell 1"),
+        ("BT3", "+", Y + 20.32, "CELL_MID", "Bottom right: + end of cell 2, joined to BT2"),
+        ("BT4", "-", Y + 33.02, "GND", "Top right: - end of cell 2")]:
+    P(ref, "Connector_Generic:Conn_01x01", val, BTFP, 38.1, y, 180, {"1": net}, text=((0, -3.0, None), (-3.2, 0, "right")),
+      Note=note + ". Hand-soldered contact, part not chosen (pad 8 x 5.8 mm)")
+NOTE("CELL 1", 22.86, Y + 7.0); NOTE("CELL 2", 22.86, Y + 27.32)
+W(pin("BT2", "1"), (48.26, Y + 12.7), (48.26, Y + 20.32), pin("BT3", "1")); LBL("CELL_MID", 48.26, Y + 16.51, 0)
+W(pin("BT4", "1"), (48.26, Y + 33.02)); GND(48.26, Y + 33.02); W((48.26, Y + 33.02), (53.34, Y + 33.02)); PWR("FLAG", 53.34, Y + 33.02)
+P("Q2", "Transistor_FET:AO3401A", "AO3401A", "Package_TO_SOT_SMD:SOT-23", 68.58, Y + 2.54, 90, {"1": "GND", "2": "VBAT", "3": "BATT_IN"},
+  text=((0, -9.0, None), (0, -6.5, None)), Note="Reverse polarity: body diode starts it, then the channel carries the current")
+GND(*pin("Q2", "1")); NOTE("blocks reversed cells", 58.42, Y + 16.0)
+W(pin("BT1", "1"), pin("Q2", "3")); LBL("BATT_IN", 48.26, Y, 0)
+UX = 139.7
+P("U8", "BathMonitor:TPS63900DSK", "TPS63900DSKR", "Package_SON:WSON-10-1EP_2.5x2.5mm_P0.5mm_EP1.2x2mm", UX, Y + 7.62, 0,
   {"1": "VBAT", "2": "GND", "3": "GND", "4": "GND", "5": "CFG3", "6": "+3V3", "7": "LX2", "8": "GND", "9": "LX1", "10": "VBAT", "11": "GND"},
-  text=((-10.0, -14.0, "left"), (10.0, -14.0, "right")), MPN="TPS63900DSKR",
+  text=((14.0, 6.0, "left"), (14.0, 8.5, "left")), MPN="TPS63900DSKR",
   Note="Buck-boost, 75 nA Iq, 0.4 A from >= 2.0 V in. SEL low: output = CFG3 table (16.2k = 3.3 V)")
-for num, net in [("1", "VBAT"), ("2", "GND"), ("3", "GND"), ("4", "GND"), ("5", "CFG3"), ("6", "+3V3"), ("7", "LX2"), ("8", "GND"),
-                 ("9", "LX1"), ("10", "VBAT"), ("11", "GND")]:
-    stub("U8", num, net, 2 if num in ("2", "4", "7", "9", "10", "6") else 4 if num in ("3", "5", "1") else 1)
-P("L2", "Device:L", "2.2uH 3.6A", "Inductor_SMD:L_1008_2520Metric", 190.5, UY, 0, {"1": "LX1", "2": "LX2"}, text="r",
+W(pin("Q2", "2"), pin("U8", "10"))
+TP("TP7", "VBAT", 81.28, Y, 0); PWR("VBAT", 88.9, Y); PWR("FLAG", 93.98, Y)
+shunt("C14", C10U, 93.98, Y, "VBAT"); shunt("C22", C100N, 106.68, Y, "VBAT")
+XV = 121.92
+W(pin("U8", "1"), (XV, Y + 2.54), (XV, Y))
+for n in "234":
+    W(pin("U8", n), (XV, pin("U8", n)[1]))
+W((XV, Y + 7.62), (XV, Y + 12.7)); GND(XV, Y + 10.16, 270)
+R("R40", "16.2k 1%", XV, Y + 19.05, 0, "CFG3", "GND", text="l", Note="Sets 3.3 V. Not 36.5k: that gives 5 V")
+W(pin("U8", "5"), pin("R40", "1")); GND(*pin("R40", "2"))
+NOTE("R40 sets 3.3 V. Never 36.5k: that gives 5 V", 88.9, Y + 30.5)
+P("L2", "Device:L", "2.2uH 3.6A", "Inductor_SMD:L_1008_2520Metric", UX, Y - 10.16, 90, {"1": "LX1", "2": "LX2"}, text=((0, -5.08, None), (0, -2.54, None)),
   MPN="DFE252012F-2R2M=P2", Note="Saturation 3.6 A (TPS63900 needs >= 2 A)")
-stub("L2", "1", "LX1"); stub("L2", "2", "LX2")
-R("R40", "16.2k 1%", 124.46, UY + 20.32, 0, "CFG3", "GND", Note="Sets 3.3 V. Not 36.5k: that gives 5 V"); stub("R40", "1", "CFG3"); stub("R40", "2", "GND")
-for ref, val, x, y, net in [("C14", C10U, 111.76, KY2, "VBAT"), ("C22", C100N, 124.46, KY2, "VBAT"),
-                            ("C15", C10U, 208.28, UY, "+3V3"), ("C13", C10U, 220.98, UY, "+3V3")]:
-    C(ref, val, x, y, 0, net, "GND"); stub(ref, "1", net); stub(ref, "2", "GND")
-TP("TP7", "VBAT", 101.6, KY2 + 10.16, 0); stub("TP7", "1", "VBAT")
-PWR("FLAG", 101.6, KY2 + 22.86); W((101.6, KY2 + 22.86), (104.14, KY2 + 22.86)); LBL("BATT_IN", 104.14, KY2 + 22.86, 0)
-PWR("FLAG", 101.6, KY2 + 33.02); W((101.6, KY2 + 33.02), (104.14, KY2 + 33.02)); PWR("VBAT", 104.14, KY2 + 33.02)
+W(pin("L2", "1"), pin("U8", "9")); W(pin("L2", "2"), pin("U8", "7"))
+W(pin("U8", "8"), pin("U8", "11")); GND(*pin("U8", "8"))
+W(pin("U8", "6"), (223.52, Y)); PWR("+3V3", 223.52, Y); TP("TP1", "+3V3", 187.96, Y, 0)
+shunt("C15", C10U, 160.02, Y, "+3V3"); shunt("C13", C10U, 173.99, Y, "+3V3")
+shunt("C17", C10U, 198.12, Y, "+3V3"); shunt("C18", C100N, 210.82, Y, "+3V3"); NOTE("C17, C18 at the module", 195.58, Y + 14.5)
 # battery voltage divider
-R("R7", R1M, 58.42, 142.24, 0, "VBAT", "VBAT_SENSE"); stub("R7", "1", "VBAT"); stub("R7", "2", "VBAT_SENSE")
-R("R8", R1M, 78.74, 142.24, 0, "VBAT_SENSE", "GND"); stub("R8", "1", "VBAT_SENSE"); stub("R8", "2", "GND")
-C("C16", C100N, 99.06, 142.24, 0, "VBAT_SENSE", "GND"); stub("C16", "1", "VBAT_SENSE"); stub("C16", "2", "GND")
+PWR("VBAT", 243.84, Y)
+R("R7", R1M, 243.84, Y + 3.81, 0, "VBAT", "VBAT_SENSE"); R("R8", R1M, 243.84, Y + 13.97, 0, "VBAT_SENSE", "GND"); GND(*pin("R8", "2"))
+W(pin("R7", "2"), pin("R8", "1")); W((243.84, Y + 8.89), (269.24, Y + 8.89)); LBL("VBAT_SENSE", 269.24, Y + 8.89, 0)
+W((259.08, Y + 8.89), (259.08, Y + 10.16)); C("C16", C100N, 259.08, Y + 13.97, 0, "VBAT_SENSE", "GND"); GND(*pin("C16", "2"))
+NOTE("Battery voltage / 2", 236.22, Y + 26.0)
 
 # ===========================================================================
-# L. Water NTC (ADC1 on GPIO8, powered from the switched rail) and the I2C pull-ups
+# 2. Reset and programming
 # ===========================================================================
-_block("L")
-R("R36", R10K, 58.42, 177.8, 0, "SENSE_3V3", "WATER_NTC"); stub("R36", "1", "SENSE_3V3"); stub("R36", "2", "WATER_NTC")
-P("TH2", "Device:Thermistor_NTC", "10k B3380", R0402, 78.74, 177.8, 0, {"1": "WATER_NTC", "2": "GND"}, text="r",
-  MPN="Murata NCP15XH103F03RC", Note="At the bottom edge of the board: reads the water through the wall")
-stub("TH2", "1", "WATER_NTC"); stub("TH2", "2", "GND")
-C("C20", C100N, 99.06, 177.8, 0, "WATER_NTC", "GND"); stub("C20", "1", "WATER_NTC"); stub("C20", "2", "GND")
-R("R18", R10K, 124.46, 177.8, 0, "SENSE_3V3", "SDA"); stub("R18", "1", "SENSE_3V3"); stub("R18", "2", "SDA")
-R("R19", R10K, 144.78, 177.8, 0, "SENSE_3V3", "SCL"); stub("R19", "1", "SENSE_3V3"); stub("R19", "2", "SCL")
-PWR("FLAG", 165.1, 175.26); W((165.1, 175.26), (167.64, 175.26)); LBL("SENSE_3V3", 167.64, 175.26, 0)
-TEXTS += [("2 x AAA lithium, reverse protection, 3.3 V buck-boost", 38.1, 58.42), ("Battery sense", 38.1, 129.54),
-          ("Water NTC and I2C pull-ups", 38.1, 160.02)]
+BOX("2  Reset, USB programming", 302.26, 12.7, 405.13, 86.36, "Test pads. Take the cells out before feeding TP1 or TP7")
+EX, EY = 332.74, 45.72
+R("R9", R10K, EX, EY - 3.81, 0, "+3V3", "EN"); PWR("+3V3", *pin("R9", "1"))
+C("C19", C1U, EX, EY + 3.81, 180, "GND", "EN", text=((-3.0, -1.0, "right"), (-3.0, 1.5, "right"))); GND(*pin("C19", "1"))
+W((317.5, EY), (EX, EY)); LBL("EN", 317.5, EY, 180); W((EX, EY), (350.52, EY)); TP("TP3", "EN", 350.52, EY, 0)
+for k, (ref, net) in enumerate([("TP4", "IO0"), ("TP5", "USB_DP"), ("TP6", "USB_DN"), ("TP2", "GND")]):
+    y = 33.02 + 10.16 * k
+    TP(ref, net, 388.62, y, 270)
+    W((378.46, y), (388.62, y))
+    GND(378.46, y) if net == "GND" else LBL(net, 378.46, y, 180)
+
+# ===========================================================================
+# 3. Level electrodes: rows in the order they sit on the board, top to bottom
+# ===========================================================================
+DNP_DEFAULT = set()                        # touch sensing on every electrode; nothing left out
+BOX("3  Water level electrodes", 12.7, 91.44, 137.16, 182.88, "In board order, top to bottom. All series resistors 1k")
+for k, (e, ref_r, net, sig, what) in enumerate([
+        ("E8", "R20", "PAD_REF", "TOUCH7", "dry reference"), ("E6", "R16", "PAD6", "TOUCH6", "level 6: default alarm"),
+        ("E5", "R15", "PAD5", "TOUCH5", "level 5"), ("E4", "R14", "PAD4", "TOUCH4", "level 4"), ("E3", "R13", "PAD3", "TOUCH3", "level 3"),
+        ("E2", "R12", "PAD2", "TOUCH2", "level 2"), ("E1", "R11", "PAD1", "TOUCH1", "level 1: bottom, wakes brim"),
+        ("E7", "R17", "SHIELD", "SHIELD_DRV", "driven shield behind the pads")]):
+    y = 109.22 + 8.89 * k
+    fp = {"E8": "BathMonitor:RefPad_30x6mm", "E7": "BathMonitor:ShieldTap"}.get(e, "BathMonitor:TouchPad_30x9mm")
+    P(e, "Connector:TestPoint", "REF" if e == "E8" else net, fp, 63.5, y, 90, {"1": net}, text=((-4.0, 0, "right"), (0, 0, None)), Note=what)
+    NOTE(what, 17.78, y + 0.6)
+    R(ref_r, R1K, 93.98, y, 90, net, sig, text=ABOVE)
+    W((63.5, y), pin(ref_r, "1")); LBL(net, 68.58, y, 0); stub(ref_r, "2", sig)
+
+# ===========================================================================
+# 4. ESP32-S3
+# ===========================================================================
+BOX("4  Controller", 142.24, 91.44, 271.78, 182.88)
+MX, MY = 205.74, 139.7
+U1 = {"1": "GND", "2": "GND", "3": "+3V3", "45": "EN", "4": "IO0",
+      "5": "TOUCH1", "6": "TOUCH2", "7": "TOUCH3", "8": "TOUCH4", "9": "TOUCH5", "10": "TOUCH6", "11": "TOUCH7",
+      "12": "WATER_NTC", "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3", "18": "SHIELD_DRV",
+      "20": "BUZ_A", "21": "BUZ_B", "22": "LED_G_IO", "23": "USB_DN", "24": "USB_DP", "25": "ACC_INT", "26": "LED_R_IO", "27": "LED_B_IO"}
+SIGNALS = {n: v for n, v in U1.items() if n not in ("1", "2", "3")}
+U1.update({str(n): "GND" for n in range(42, 66) if n not in (44, 45)})
+P("U1", "MCU_Espressif:ESP32-S3-MINI-1", "ESP32-S3-MINI-1-N8", "BathMonitor:ESP32-S3-MINI-1", MX, MY, 0, U1,
+  text=((5.08, -32.0, "left"), (5.08, 34.0, "left")), MPN="ESP32-S3-MINI-1-N8",
+  Note="Footprint: S2-MINI-1 pads (identical per Espressif datasheets) with the S3 20.5 mm body / 5.05 mm antenna section")
+PWR("+3V3", *pin("U1", "3")); GND(*pin("U1", "1"))
+for num, net in SIGNALS.items():
+    stub("U1", num, net)
+NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in U1])
+
+# ===========================================================================
+# 5. Water temperature (ADC1 on GPIO8)
+# ===========================================================================
+BOX("5  Water temperature", 276.86, 91.44, 405.13, 132.08, "SENSE_3V3 is a GPIO: on only while measuring")
+y = 114.3
+R("R36", R10K, 309.88, y - 3.81, 0, "SENSE_3V3", "WATER_NTC"); W(pin("R36", "1"), (299.72, y - 7.62)); LBL("SENSE_3V3", 299.72, y - 7.62, 180)
+P("TH2", "Device:Thermistor_NTC", "10k B3380", R0402, 309.88, y + 3.81, 0, {"1": "WATER_NTC", "2": "GND"}, text=((3.81, -1.27, "left"), (3.81, 1.27, "left")),
+  MPN="Murata NCP15XH103F03RC", Note="Between the bottom battery contacts, behind PAD1: reads the water through the wall")
+GND(*pin("TH2", "2")); W((309.88, y), (353.06, y)); LBL("WATER_NTC", 353.06, y, 0); shunt("C20", C100N, 340.36, y, "WATER_NTC")
+
+# ===========================================================================
+# 6. Buzzer, 7. motion, 8. light
+# ===========================================================================
+BOX("7  Motion sensor", 12.7, 187.96, 137.16, 271.78, "Always on: wakes brim when tapped or moved")
+KX, KY = 88.9, 243.84
+P("U7", "BathMonitor:LIS2DW12_WIDE", "LIS2DW12TR", "Package_LGA:LGA-12_2x2mm_P0.5mm", KX, KY, 0,
+  {"9": "+3V3", "10": "+3V3", "4": "SDA", "1": "SCL", "2": "+3V3", "3": "+3V3", "12": "ACC_INT", "11": None,
+   "5": None, "7": "GND", "6": "GND", "8": "GND"}, text=((14.0, 9.0, "left"), (14.0, 11.5, "left")),
+  MPN="LIS2DW12TR", Note="I2C 0x19 (SA0 high), always powered: motion / tap wake on INT1 (active low)")
+W(pin("U7", "9"), pin("U7", "10")); PWR("+3V3", *pin("U7", "9"))
+W(pin("U7", "6"), pin("U7", "8")); GND(*pin("U7", "6"))
+for num, net in [("4", "SDA"), ("1", "SCL"), ("12", "ACC_INT"), ("7", "GND")]:
+    stub("U7", num, net)
+(x2, y2), (x3, y3) = pin("U7", "2"), pin("U7", "3")
+W((x2, y2), (x2 - G, y2), (x2 - G, y3), (x3, y3)); PWR("+3V3", x2 - G, y3, 180)
+NC("U7", "11", "5")
+Y6 = 208.28
+for ref, val, x in [("C28", C100N, 27.94), ("C29", C1U, 43.18)]:
+    shunt(ref, val, x, Y6, "+3V3")
+W((27.94, Y6), (43.18, Y6)); PWR("+3V3", 27.94, Y6)
+for ref, net, x in [("R18", "SDA", 27.94), ("R19", "SCL", 43.18)]:
+    R(ref, R10K, x, 248.92, 0, "SENSE_3V3", net); stub(ref, "2", net)
+W(pin("R18", "1"), pin("R19", "1")); W(pin("R18", "1"), (27.94, 240.03)); LBL("SENSE_3V3", 27.94, 240.03, 0)
+
+BOX("8  Status light", 142.24, 187.96, 271.78, 271.78, "Common anode on the switched rail; the ESP32 dims each color")
+P("D1", "Device:LED_ARGB", "RGB", "BathMonitor:LED_RGB_1615_XINGLIGHT", 218.44, 236.22, 0,
+  {"1": "SENSE_3V3", "2": "LED_R", "3": "LED_G", "4": "LED_B"}, text=((0, -10.5, None), (0, 10.5, None)),
+  MPN="XL-1615RGBC-RF", Note="Common-anode RGB status LED on the switched rail; cathodes on GPIO26/18/47 via R33-R35")
+stub("D1", "1", "SENSE_3V3")
+for ref, net, num, dy in (("R33", "LED_R", "2", -10.16), ("R34", "LED_G", "3", 0), ("R35", "LED_B", "4", 10.16)):
+    R(ref, R196, 180.34, 236.22 + dy, 270, net, net + "_IO"); stub(ref, "2", net + "_IO")
+    (x1, y1), (x2, y2) = pin(ref, "1"), pin("D1", num)
+    W((x1, y1), (203.2, y1), (203.2, y2), (x2, y2)); LBL(net, x1 + G, y1, 0)
+
+BOX("6  Buzzer", 276.86, 137.16, 405.13, 182.88, "20 mm piezo disc glued inside the back cover, wired to BZ1")
+P("BZ1", "Connector_Generic:Conn_01x02", "Piezo 20mm", "BathMonitor:SolderWirePad_1x02_SMD_1x1.6mm_P2mm",
+  368.3, 162.56, 0, {"1": "PIEZO_A", "2": "PIEZO_B"}, text=((2.54, -1.5, "left"), (2.54, 1.5, "left")),
+  Note="20 mm piezo disc bonded inside the plug, wired to these pads; driven differentially by GPIO16/17")
+for ref, a, c, num, y in [("R31", "BUZ_A", "PIEZO_A", "1", 157.48), ("R32", "BUZ_B", "PIEZO_B", "2", 170.18)]:
+    R(ref, R1K, 314.96, y, 90, a, c); stub(ref, "1", a)
+    (x2, y2) = pin("BZ1", num)
+    W(pin(ref, "2"), (355.6, y), (355.6, y2), (x2, y2)); LBL(c, 325.12, y, 0)
 
 # ===========================================================================
 # writer
@@ -436,15 +398,6 @@ def field_layout(p, sym):
 
 
 def main():
-    _place_blocks()
-    # Connections between blocks are net labels at the pins (readable; 2026-11-29). sch_route.py can still turn
-    # them into drawn wires: ROUTE_WIRES = True
-    if ROUTE_WIRES:
-        import sch_route
-        n, kept = sch_route.route(sys.modules[__name__])
-        print(f"schematic router: {n} connections drawn as wires, labels kept for: {', '.join(kept) or 'none'}")
-    else:
-        print(f"schematic: {len(LABELS)} net labels")
     lib_symbols, items, pts = {}, [], []
     for p in PARTS:
         if p["lib"] not in lib_symbols:
@@ -503,11 +456,15 @@ def main():
                       eff(justify="right bottom" if a in (180, 270) else "left bottom"), [Sym("uuid"), uid("l", name, x, y)]])
     for x, y in NCS:
         items.append([Sym("no_connect"), [Sym("at"), x, y], [Sym("uuid"), uid("nc", x, y)]])
-    for t, x, y in TEXTS:
-        items.append([Sym("text"), t, [Sym("at"), x, y, 0], eff(size=2.0, justify="left bottom"), [Sym("uuid"), uid("t", t)]])
+    for t, x, y, size in TEXTS:
+        items.append([Sym("text"), t, [Sym("at"), x, y, 0], eff(size=size, justify="left bottom"), [Sym("uuid"), uid("t", t, x, y)]])
+    for x0, y0, x1, y1 in BOXES:
+        items.append([Sym("rectangle"), [Sym("start"), x0, y0], [Sym("end"), x1, y1],
+                      [Sym("stroke"), [Sym("width"), 0.2], [Sym("type"), Sym("default")]], [Sym("fill"), [Sym("type"), Sym("none")]],
+                      [Sym("uuid"), uid("box", x0, y0)]])
 
     sch = [Sym("kicad_sch"), [Sym("version"), 20230121], [Sym("generator"), Sym("eeschema")],
-           [Sym("uuid"), ROOT], [Sym("paper"), "A2"],
+           [Sym("uuid"), ROOT], [Sym("paper"), "A3"],
            [Sym("title_block"), [Sym("title"), "brim v2 AAA"], [Sym("date"), "2026-12-26"], [Sym("rev"), "V2-A"],
             [Sym("comment"), 1, "Generated by hardware/v2-aaa/tools/gen_schematic.py - edit the script, not this file"]],
            [Sym("lib_symbols")] + list(lib_symbols.values())] + items + \

@@ -1,8 +1,6 @@
 Comment,Designator,Footprint,LCSC Part #
-CELL 1 +,BT1,BatteryContactPad_8x5.8mm,
-CELL 1 -,BT2,BatteryContactPad_8x5.8mm,
-CELL 2 +,BT3,BatteryContactPad_8x5.8mm,
-CELL 2 -,BT4,BatteryContactPad_8x5.8mm,
++,"BT1,BT3",BatteryContactPad_8x5.8mm,
+-,"BT2,BT4",BatteryContactPad_8x5.8mm,
 Piezo 20mm,BZ1,SolderWirePad_1x02_SMD_1x1.6mm_P2mm,
 10uF 25V X5R,"C13,C14,C15,C17",C_0805_2012Metric,
 100nF 50V X7R,"C16,C18,C20,C22,C28",C_0603_1608Metric,
