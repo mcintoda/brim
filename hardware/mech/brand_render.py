@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brand assets (rev B): logo lockup, color mockup (front / back / side / bracket) and line
+"""Brand assets (rev D): logo lockup, color mockup (front / back / side / bracket) and line
 drawings of the real CAD faces.  Marks are drawn from the same CadQuery geometry as the deboss.
 
     python3 hardware/mech/brand_render.py
@@ -13,6 +13,8 @@ import cairosvg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brand as B  # noqa: E402
 import enclosure as E  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "v2"))
+import build  # noqa: E402,F401  (sets the v2 values, so the pictures show v2 with the new logo)
 
 IMG = E.IMG
 P = B.PALETTE
@@ -51,8 +53,6 @@ def front_view(ox, oy):
         bb = f.val().BoundingBox()
         if bb.zmax <= B.DEBOSS + 1e-6:
             g.append(solid_paths(f, ox, oy, DEB_FRONT, mirror=True))
-    _, yw = E.pcb_to_dev(19, 107)
-    g.append(rrect(X(0), Y(yw), E.WIN_W * S, E.WIN_H * S, 4, fill="#d5ddda"))
     return "".join(g)
 
 
@@ -88,12 +88,12 @@ def bracket_view(ox, oy):
     iw = E.OUT_W + 2 * E.BR_GAP
     ow = iw + 2 * E.BR_WALL
     y0 = -E.OUT_L / 2 - 2.0
-    g = [f'<circle cx="{X(0):.1f}" cy="{Y(ky):.1f}" r="{20 * S:.1f}" fill="#dfe4e2"/>' for ky in (y0 + 18.0, y0 + E.BR_L - 18.0)]
+    g = [f'<circle cx="{X(0):.1f}" cy="{Y(ky):.1f}" r="{20 * S:.1f}" fill="#dfe4e2"/>' for ky in (y0 + k for k in E.KEY_Y)]
     g.append(rrect(X(0), Y(y0 + E.BR_L / 2), ow * S, E.BR_L * S, 3 * S, fill=P["slate"]))
-    for ky in (y0 + 18.0, y0 + E.BR_L - 18.0):
-        g.append(rrect(X(0), Y(ky + E.KEY_SLIDE / 2), (E.KEY_HEAD_D + 1) * S, (E.KEY_SLIDE + E.KEY_HEAD_D + 1) * S,
+    for ky, side in zip((y0 + k for k in E.KEY_Y), E.KEY_SIDE):
+        g.append(rrect(X(side * E.KEY_SLIDE / 2), Y(ky), (E.KEY_SLIDE + E.KEY_HEAD_D + 1) * S, (E.KEY_HEAD_D + 1) * S,
                        (E.KEY_HEAD_D + 1) * S / 2, fill="#4f6474"))
-    for wy in (y0 + 38.0, y0 + 48.0):
+    for wy in (y0 + d for d in E.DRAIN_Y):
         g.append(rrect(X(0), Y(wy), 35 * S, 5 * S, 2.5 * S, fill="#4f6474"))
     return "".join(g)
 
@@ -142,7 +142,7 @@ def main():
                      output_width=900, background_color="white")
     with open(os.path.join(IMG, "brand_icon.svg"), "w") as f:
         f.write(B.icon_svg())
-    cairosvg.svg2png(bytestring=B.icon_svg(bg=P["mist"]).encode(), write_to=os.path.join(IMG, "brand_icon.png"),
+    cairosvg.svg2png(bytestring=B.icon_svg().encode(), write_to=os.path.join(IMG, "brand_icon.png"),
                      output_width=512)
     # the firmware serves the same icon (favicon + settings-page header)
     fw = os.path.join(os.path.dirname(IMG), "..", "firmware", "main", "brand_icon.h")

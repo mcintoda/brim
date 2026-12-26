@@ -330,7 +330,7 @@ static const char *PAGE_HEAD =
     "label{display:block;margin-top:14px;font-size:14px}input,select{width:100%;padding:8px;font-size:16px}"
     "button{margin-top:18px;padding:10px 16px;font-size:16px;background:#61798A;color:#fff;border:0;border-radius:6px}"
     "code{background:#fff;padding:2px 6px;border-radius:4px}</style>"
-    "<h2><img src=/icon.svg width=32 height=32 alt='' style='vertical-align:-7px;margin-right:6px'>brim</h2>";
+    "<h2><img src=/icon.svg width=32 height=32 alt='' style='vertical-align:-7px;margin-right:8px'>BRIM</h2>";
 
 static esp_err_t page_root(httpd_req_t *req)
 {

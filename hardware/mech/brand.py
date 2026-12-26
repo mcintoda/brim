@@ -2,12 +2,12 @@
 """Brand identity + industrial-design features for the bath monitor (rev B).
 
 All features are shallow debosses or grooves: no paint, inserts or glue required.
-  front (cup) : bathtub mark + wordmark in the dry top band; small alarm arrows on both margins at
+  front (cup) : the mark + wordmark in the dry top band; small alarm arrows on both margins at
                 the default alarm level. No scale: through the translucent cup the electrodes show as
                 soft gray panels (copper under white solder mask). Nothing is cut over the electrodes.
   sides (cup) : a WATERLINE groove around both long sides at the default alarm level, and
                 finger-grip grooves (front half of the wall only) in the dry top band.
-  back (plug) : bathtub mark + wordmark, the Qi COIL OUTLINE (one 30 mm ring exactly over the coil),
+  back (plug) : the mark + wordmark, the Qi COIL OUTLINE (one 30 mm ring exactly over the coil),
                 "Qi" / "charge this side", rating line.
 The same 2-D geometry drives the CAD and the SVG logo, so they always match.
 """
@@ -19,7 +19,9 @@ import cadquery as cq
 NAME = "brim"                                   # working name: "alert before it brims"
 TAGLINE = "bath level monitor"
 FONT_DIR = "/usr/share/fonts/opentype/inter"
-FONT_WORD = os.path.join(FONT_DIR, "Inter-Medium.otf")
+FONT_WORD = os.path.join(FONT_DIR, "Inter-Medium.otf")   # v1 wordmark (lowercase)
+FONT_LOGO = os.path.join(FONT_DIR, "Inter-Bold.otf")     # logo wordmark (capitals)
+LOGO = "tub"                                    # mark on the case. "tub": v1 as ordered; hardware/v2 sets "b"
 FONT_SMALL = os.path.join(FONT_DIR, "Inter-Medium.otf")
 
 # muted palette
@@ -27,15 +29,121 @@ PALETTE = {
     "mist": "#E8ECEA",        # cup: soft warm white / natural translucent PP
     "slate": "#61798A",       # plug + bracket: muted blue-gray
     "ink": "#2F3A45",         # text, marks
-    "sea glass": "#9CC3B9",   # accent: ripple center, LED glow
+    "sea glass": "#9CC3B9",   # accent: LED glow
 }
+LOGO_INK, LOGO_TEAL = "#1A1E21", "#3E7B89"      # the logo's own two colors
 DEBOSS = 0.35                 # mm
 RATING = "Li-ion 3.7 V 320 mAh   IP68   rev C"
 RING_Y, RATING_Y = 70.0, 106.0  # PCB y of the back's Qi ring and rating line. v1 as ordered: the ring sits 2 mm below the
                                 # coil center (68) and the rating line falls off the plug; hardware/v2 corrects both
 
 
-# ---------------- the mark (rev C3): a rectangular bathtub in true isometric view ----------------
+# ---------------- the logo (rev D): a B cut by one diagonal, under a "full line" bar ----------------
+# Traced from the owner's artwork (2026-12-26) as exact lines and arcs, in that image's pixels (y down).
+# Two bowls with concentric edges, a 26 px stroke, a 14 px gap for the cut and under the bar.
+B_BOX = (270.0, 250.2, 463.9, 485.4)                      # x0, y0, x1, y1 of the whole mark
+B_BAR = (270.0, 250.2, 462.0, 268.6)
+WORD_X, WORD_CAP = (536.0, 679.0, 821.0, 884.0), (291.0, 445.0)   # left edge of B R I M; cap top, baseline
+
+
+def _b_contours():
+    """[outer, counter]: each a list of ("L", point) or ("A", center, radius, start angle, end angle)."""
+    U, L, RO, RI, LO, LI = (389.0, 321.0), (399.5, 421.0), 62.0, 36.2, 64.4, 38.2
+    top, bot, x0, x1 = 282.8, 485.4, 284.0, 310.0
+
+    def ang(c, p):
+        return math.atan2(p[1] - c[1], p[0] - c[0])
+
+    # where the two outer bowls meet (right-hand intersection of the two circles)
+    dx, dy = L[0] - U[0], L[1] - U[1]
+    d = math.hypot(dx, dy)
+    a = (RO ** 2 - LO ** 2 + d ** 2) / (2 * d)
+    h = math.sqrt(RO ** 2 - a ** 2)
+    cusp = (U[0] + a * dx / d + h * dy / d, U[1] + a * dy / d - h * dx / d)
+    outer = [("L", (x0, top)), ("A", U, RO, math.asin((top - U[1]) / RO), ang(U, cusp)),
+             ("A", L, LO, ang(L, cusp), math.pi / 2), ("L", (x0, bot)), ("L", (x0, 420.3)),
+             ("A", U, RI, ang(U, (408.5, 352.0)), math.asin((309.0 - U[1]) / RI)),
+             ("L", (x1, 309.0)), ("L", (x1, 357.7)), ("L", (369.0, 357.7)), ("L", (x0, 404.2))]
+    counter = [("L", (x1, 435.4)), ("A", L, LI, ang(L, (404.5, 383.3)), math.pi / 2), ("L", (x1, 459.2))]
+    return [outer, counter]
+
+
+def _on(c, r, a):
+    return c[0] + r * math.cos(a), c[1] + r * math.sin(a)
+
+
+def b_svg_paths(ox, oy, h):
+    """(B path, bar path) as SVG path data: the mark h tall with its top left corner at (ox, oy)."""
+    k = h / (B_BOX[3] - B_BOX[1])
+
+    def f(p):
+        return f"{ox + (p[0] - B_BOX[0]) * k:.2f} {oy + (p[1] - B_BOX[1]) * k:.2f}"
+
+    d = ""
+    for contour in _b_contours():
+        for i, seg in enumerate(contour):
+            if seg[0] == "L":
+                d += ("L" if i else "M") + f(seg[1])
+            else:
+                _, c, r, a0, a1 = seg
+                d += f"L{f(_on(c, r, a0))}A{r * k:.2f} {r * k:.2f} 0 {int(abs(a1 - a0) > math.pi)} {int(a1 > a0)} {f(_on(c, r, a1))}"
+        d += "Z"
+    x0, y0, x1, y1 = B_BAR
+    return d, f"M{f((x0, y0))}L{f((x1, y0))}L{f((x1, y1))}L{f((x0, y1))}Z"
+
+
+def b_width(h):
+    return h * (B_BOX[2] - B_BOX[0]) / (B_BOX[3] - B_BOX[1])
+
+
+def b_solid(h, depth):
+    """The mark h mm tall, extruded, centered on the origin, y up."""
+    k = h / (B_BOX[3] - B_BOX[1])
+    cx, cy = (B_BOX[0] + B_BOX[2]) / 2, (B_BOX[1] + B_BOX[3]) / 2
+
+    def m(p):
+        return (p[0] - cx) * k, (cy - p[1]) * k
+
+    sol = []
+    for contour in _b_contours():
+        w = at = None
+        for seg in contour:
+            if seg[0] == "L":
+                w = cq.Workplane("XY").moveTo(*m(seg[1])) if w is None else w.lineTo(*m(seg[1]))
+            else:
+                _, c, r, a0, a1 = seg
+                if at is None or math.dist(at, _on(c, r, a0)) > 1e-3:      # the bowls meet: no line between them
+                    w = w.lineTo(*m(_on(c, r, a0)))
+                at = _on(c, r, a1)
+                w = w.threePointArc(m(_on(c, r, (a0 + a1) / 2)), m(_on(c, r, a1)))
+        sol.append(w.close().extrude(depth))
+    x0, y0 = m(B_BAR[:2])
+    x1, y1 = m(B_BAR[2:])
+    bar = cq.Workplane("XY").center((x0 + x1) / 2, (y0 + y1) / 2).rect(x1 - x0, y0 - y1).extrude(depth)
+    return sol[0].cut(sol[1]).union(bar)
+
+
+def word_svg_path(ox, oy, h):
+    """BRIM as outlines (no font needed to show it), placed as in the lockup for a mark h tall at (ox, oy)."""
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.pens.boundsPen import BoundsPen
+    from fontTools.ttLib import TTFont
+    font = TTFont(FONT_LOGO)
+    gs, cmap = font.getGlyphSet(), font.getBestCmap()
+    k = h / (B_BOX[3] - B_BOX[1])
+    s = (WORD_CAP[1] - WORD_CAP[0]) / font["OS/2"].sCapHeight * k
+    base = oy + (WORD_CAP[1] - B_BOX[1]) * k
+    pen = SVGPathPen(gs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+    for ch, x in zip("BRIM", WORD_X):
+        g = gs[cmap[ord(ch)]]
+        bp = BoundsPen(gs)
+        g.draw(bp)
+        g.draw(TransformPen(pen, (s, 0, 0, -s, ox + (x - B_BOX[0]) * k - bp.bounds[0] * s, base)))
+    return pen.getCommands()
+
+
+# ---------------- the old mark (rev C3), only on the v1 case: a bathtub in true isometric view ----------------
 # Built as 2-D polygons (shapely) by projecting a 3-D tub: plan L x W, rounded corners, a rim on top, water
 # just under the lip, two visible side walls split by a crease at the near corner, and a tap on the far end.
 TUB3D = dict(L=1.0, W=0.50, H=0.30, r=0.13, rim=0.075, lip=0.06, drop=0.03)
@@ -112,19 +220,11 @@ def iso_tub_solid(w, depth, split=False):
     return (parts["tub"], parts["water"]) if split else parts["tub"].union(parts["water"])
 
 
-def iso_svg_paths(g, ox, oy, scale):
-    """Shapely polygons -> SVG path data (y flipped), one path per polygon, holes via evenodd."""
-    out = []
-    for poly in _polys(g):
-        d = ""
-        for ring in [poly.exterior] + list(poly.interiors):
-            pts = list(ring.coords)[:-1]
-            d += "M" + "L".join(f"{ox + x * scale:.2f} {oy - y * scale:.2f}" for x, y in pts) + "Z"
-        out.append(d)
-    return out
-
-
-MARK = iso_tub_solid
+def logo_feats(tub_w, b_h, word_size):
+    """(mark, wordmark) solids for the case, in the style LOGO selects."""
+    if LOGO == "b":
+        return b_solid(b_h, DEBOSS), text_solid("BRIM", word_size, DEBOSS, FONT_LOGO)
+    return iso_tub_solid(tub_w, DEBOSS), text_solid(NAME, word_size, DEBOSS)
 
 
 def text_solid(txt, size, depth, font=FONT_WORD):
@@ -160,8 +260,9 @@ def front_features(E):
     feats = []
     _, y_mark = E.pcb_to_dev(19.0, 8.0)
     _, y_word = E.pcb_to_dev(19.0, 19.5)
-    feats.append(front(MARK(11.0, DEBOSS), 0, y_mark))
-    feats.append(front(text_solid(NAME, 6.5, DEBOSS), 0, y_word))
+    mark, word = logo_feats(11.0, 11.0, 6.5)
+    feats.append(front(mark, 0, y_mark))
+    feats.append(front(word, 0, y_word))
     # alarm-level arrows on both front margins (outside the electrodes), tips at the default alarm line.
     # No scale: the electrodes themselves show through the translucent cup as soft gray panels
     # (copper under WHITE solder mask), which is the level graphic.
@@ -212,8 +313,9 @@ def back_features(E):
     _, y_mark = E.pcb_to_dev(19.0, 9.0)
     _, y_word = E.pcb_to_dev(19.0, 19.0)
     _, y_tag = E.pcb_to_dev(19.0, 25.0)
-    feats.append(back(MARK(10.0, DEBOSS), 0, y_mark, z))
-    feats.append(back(text_solid(NAME, 6.0, DEBOSS), 0, y_word, z))
+    mark, word = logo_feats(10.0, 10.0, 6.0)
+    feats.append(back(mark, 0, y_mark, z))
+    feats.append(back(word, 0, y_word, z))
     feats.append(back(text_solid(TAGLINE, 2.6, DEBOSS, FONT_SMALL), 0, y_tag, z))
     # Qi coil outline: one continuous ring at the coil's 30 mm outside diameter
     _, yc = E.pcb_to_dev(19.0, RING_Y)
@@ -226,7 +328,7 @@ def back_features(E):
     return feats
 
 
-# ---------------- SVG export of the mark (from the same CAD geometry) ----------------
+# ---------------- SVG export ----------------
 def shape_to_svg_paths(wp, sx, sy, scale, mirror=False):
     """Top faces of an extruded 2-D shape -> SVG path data (evenodd)."""
     paths = []
@@ -244,32 +346,20 @@ def shape_to_svg_paths(wp, sx, sy, scale, mirror=False):
     return paths
 
 
-def logo_svg(path, w_mm=12.0, scale=10.0, with_word=True):
-    P = iso_polys()
-    pad = 6 * scale / 4
-    mw, mh = w_mm * scale, w_mm * P["height"] * scale
-    W = mw + 2 * pad + (w_mm * 2.3 * scale if with_word else 0)
-    H = max(mh, w_mm * 0.8 * scale) + 2 * pad
-    cx, cy = pad + mw / 2, H / 2
-    body = [f'<path fill-rule="evenodd" fill="{PALETTE["slate"]}" d="{d}"/>' for d in iso_svg_paths(P["tub"], cx, cy, mw)]
-    body += [f'<path fill="{PALETTE["sea glass"]}" d="{d}"/>' for d in iso_svg_paths(P["water"], cx, cy, mw)]
-    if with_word:
-        fs = w_mm * 0.8 * scale * 0.78
-        body.append(f'<text x="{pad + mw + pad * 0.9:.1f}" y="{cy + fs * 0.28:.1f}" font-family="Inter" font-weight="500" '
-                    f'font-size="{fs:.1f}" letter-spacing="0.5" fill="{PALETTE["ink"]}">{NAME}</text>')
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.1f} {H:.1f}" width="{W:.0f}" height="{H:.0f}">'
-           + "".join(body) + "</svg>")
+def logo_svg(path, h=120.0, ink=LOGO_INK, teal=LOGO_TEAL):
+    """The full lockup: mark + BRIM, on a transparent ground."""
+    pad = h * 0.12
+    W, H = h * (1051.0 - B_BOX[0]) / (B_BOX[3] - B_BOX[1]) + 2 * pad, h + 2 * pad
+    b, bar = b_svg_paths(pad, pad, h)
     with open(path, "w") as f:
-        f.write(svg)
+        f.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.1f} {H:.1f}" width="{W:.0f}" height="{H:.0f}">'
+                f'<path fill="{teal}" d="{bar}"/><path fill="{ink}" fill-rule="evenodd" d="{b}"/>'
+                f'<path fill="{ink}" d="{word_svg_path(pad, pad, h)}"/></svg>')
 
 
-# ---------------- compact icon (favicon / app icon): the same isometric tub polygons ----------------
-def icon_svg(size=32, w=26.0, bg=None):
-    P = iso_polys()
-    from shapely import simplify
-    c = size / 2
-    tub = "".join(f'<path fill-rule="evenodd" d="{d}"/>' for d in iso_svg_paths(simplify(P["tub"], 0.002), c, c, w))
-    water = "".join(f'<path d="{d}"/>' for d in iso_svg_paths(simplify(P["water"], 0.002), c, c, w))
-    back = f'<rect width="{size}" height="{size}" rx="{size * 0.22:.1f}" fill="{bg}"/>' if bg else ""
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}">{back}'
-            f'<g fill="{PALETTE["slate"]}">{tub}</g><g fill="{PALETTE["sea glass"]}">{water}</g></svg>')
+# ---------------- compact icon (favicon / app icon): the mark on a light tile, so it also shows on dark tabs ----------------
+def icon_svg(size=32, h=23.0, bg=PALETTE["mist"], ink=LOGO_INK, teal=LOGO_TEAL):
+    b, bar = b_svg_paths((size - b_width(h)) / 2, (size - h) / 2, h)
+    tile = f'<rect width="{size}" height="{size}" rx="{size * 0.22:.1f}" fill="{bg}"/>' if bg else ""
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {size} {size}">{tile}'
+            f'<path fill="{teal}" d="{bar}"/><path fill="{ink}" fill-rule="evenodd" d="{b}"/></svg>')

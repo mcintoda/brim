@@ -13,7 +13,7 @@ Fixes found since then go here. Files to print are in [`out/`](out/); rebuild an
 | Bracket | Slots run up | Slots run sideways, one each way | Lifting brim out can't slide the bracket up and off its cups |
 | Bracket | Upper drain slot cuts into a keyhole pocket | Slots moved between the keyholes, 10.75 mm clear | No weak spot |
 | Bracket | Plate corners R3, 0.5 mm sliver at the side wall | R1 | No sliver |
-| Cup | – | Unchanged | A v2 plug or bracket also fits a v1 cup |
+| Cup, plug | Old bathtub logo | New B logo and BRIM wordmark | New branding. The cup's shape is otherwise unchanged, and a v2 plug or bracket also fits a v1 cup |
 
 Both versions use the same O-ring (82 × 1.5 mm) and 1/16" soft foam. The v2 bracket takes 40 mm suction cups.
 **Don't order any v2 parts until v1 is fully tested.**
