@@ -1,5 +1,8 @@
 # squeeze: what to order, where, and how to put it together
 
+> **The first prototype uses a pumped-up balloon, not a silicone skin: [balloon_skin.md](balloon_skin.md).** For now, leave out the three mold files
+> (section 2), row 4 of the table below and all of section 4. Everything else stays the same.
+
 Everything for **one pair** (a parent's unit and a child's unit). Prices are rough (USD, late 2026).
 
 | # | Order | From | Files | ~$ |
@@ -20,8 +23,8 @@ The text to send is in [skin_quote.md](skin_quote.md). Then leave the three mold
 
 The mechanics have never been built, so prove them on **one unit** before paying for the rest:
 
-1. **First:** one set of printed parts with the mold and `cam_gauge.stl` (section 2), one servo, O-rings, screws and the
-   silicone. Fit the horn, cast a skin, assemble it without electronics and turn the servo with a cheap servo tester.
+1. **First:** one set of printed parts with `cam_gauge.stl` (section 2), one servo, O-rings, screws and the
+   balloon skin's parts. Fit the horn, pump up a balloon skin, assemble it without electronics and turn the servo with a cheap servo tester.
    Check that it closes, the plates move freely, and a push against your hand feels right.
    Buy one or two loose USB-C sockets too (LCSC **C7424785**, about $1.50): scrape the ribs of the base's pocket until a socket slides in firmly with its rubber ring on,
    and check that your real cable goes in all the way.
@@ -136,7 +139,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 2 | **Qwiic / STEMMA QT cable, 100 mm**, JST SH 4-pin plug at **both** ends | SparkFun PRT-17259 (in stock 2026-12-26), PiShop.us, or Adafruit 4210 (out of stock that day) | For the light. 50 mm is too short |
 | — | **Neutral-cure** RTV silicone | | For the skin's groove, if it leaks. Not the kind that smells of vinegar: it corrodes copper |
 
-## 4. Skins (the only home process)
+## 4. Cast silicone skins (later: not needed for the balloon version)
 
 Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigment (blue and orange) +
 **Ease Release 200** + clear acrylic spray. About 65 g of silicone per skin.
@@ -187,8 +190,8 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Press the bottom of each plate inwards: its foot must touch the post on the floor.
    - Stick the LED tab to the post: LED facing up over the post, the socket beside the post on the side of the floor opening. Tuck the cable's slack beside the post.
 10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Lower the chassis until it stands on the base rim: its three pins end just above the board. If it
-    rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the
-    base groove.
+    rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
+    silicone skin over until its bead snaps into the base groove.
     Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks. Cover the USB-C opening with tape, then the three
     screw holes, and see when it stops. For the groove, add a thin bead of RTV. For the opening, add a thin ring of RTV in the pocket, round the socket's front only.
 11. **Before anyone plays:** no sharp edges, no warm spots after 10 minutes, the plug pulls out easily, and the rules for the cord in
@@ -197,7 +200,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 ## Order checklist
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.6 mm, ENIG, Standard PCBA on both sides with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
 - [ ] Two loose USB-C sockets for fitting (LCSC C7424785), two small power banks (5 V, 2 A or more), two short cables, a USB power meter
-- [ ] JLC3DP: one set of 6 parts + mold set + cam gauge first; the second set after the trial build
+- [ ] JLC3DP: one set of 6 parts + cam gauge first (no mold files for the balloon version); the second set after the trial build
 - [ ] MG90S servos, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
 - [ ] Base's pocket fitted to a loose socket, cable goes in fully
-- [ ] Dragon Skin 10 MEDIUM, Silc Pig, Ease Release 200, clear acrylic
+- [ ] Balloon skin: balloons, woven cotton bags, 38 × 1.5 mm O-rings, 60 ml syringe, soft open-cell foam ([buy_list.md](buy_list.md))

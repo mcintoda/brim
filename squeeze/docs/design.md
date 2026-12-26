@@ -52,6 +52,9 @@ Both units run the same firmware. One build option (`SQZ_ROLE`) picks its color 
 
 ## 3. Sensing: sealed air under a soft skin
 
+> The first prototype has a pumped-up balloon in a woven cover instead of the silicone skin: [balloon_skin.md](balloon_skin.md).
+> **The table below leaves out that a soft wall bulges under pressure**, silicone too, so real squeezes will read lower than it says. Measure them at bring-up.
+
 The silicone skin is cast as a one-piece hood. Its bottom lip snaps into a groove on the rigid base and
 is sealed with a bead of RTV; an O-ring under each screw head seals the three screw holes, and silicone round the four USB wires
 seals their slot. Everything inside is one air volume: **47.6 cm³** of air, according to the CAD
