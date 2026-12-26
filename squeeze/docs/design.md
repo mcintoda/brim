@@ -20,7 +20,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
 | R2 | Reproduce it as a squeeze in the other hand, not a buzz | Servo and oval cam push two curved plates 3 mm outward into the palm and the fingers, in proportion to the partner's squeeze |
 | R3 | Work apart (different rooms) | ESP-NOW radio between the two ESP32-C3s: no router, no app, no pairing step, about 5 ms latency. Section 6 covers range and the option of working across the internet |
 | R4 | Pass back and forth, no judging | Turn-taking: whoever squeezes first has the floor until they let go. No scoring logic exists |
-| R5 | Nice enclosure | Soft-touch cast silicone in each person's colour, glows from inside, no buttons, no seams on the grip. A USB-C socket sits in the bottom, and nothing sticks out |
+| R5 | Nice enclosure | Soft-touch cast silicone in each person's color, glows from inside, no buttons, no seams on the grip. A USB-C socket sits in the bottom, and nothing sticks out |
 | R6 | Safe for a 6-year-old | Travel-limited actuator (3 mm, under 2 mm of silicone). No pinch points: the skin covers every moving part. No battery inside: 5 V only, with a fuse and a surge clamp. Child's unit squeezes more gently. **A cord is a hazard of its own: supervised use only** (section 10) |
 | R7 | Easy to live with | Runs from any 5 V, 2 A USB source, never needs charging ([power.md](power.md)). Sleeps by itself and wakes when squeezed or when the partner squeezes |
 
@@ -46,7 +46,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
                                  ESP-NOW broadcast, 12-byte frames ◄┄┄┄┄► the other unit
 ```
 
-Both units run the same firmware. One build option (`SQZ_ROLE`) picks its colour and how hard it squeezes.
+Both units run the same firmware. One build option (`SQZ_ROLE`) picks its color and how hard it squeezes.
 
 ---
 
@@ -167,7 +167,7 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 
 **Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
 (only the socket had to move, so rev B's top side is nearly unchanged). 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-315 track segments and 127 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
+340 track segments and 129 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
@@ -184,8 +184,8 @@ U1 and U3 are solid on purpose: they carry heat.
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF (25 V) and a surge clamp **D6** (SMF5.0A, C151296) behind it | D6 takes what the servo motor feeds back when it brakes or a hand pushes it: 9.2 V at most. Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | Servo current | **TI INA226** (C49851), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
-| LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit colour would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
-| USB data | On the socket's D− and D+ | For flashing and the self-test. Straight to the module's own USB (no series resistors, as in Espressif's reference). D2 and D3 (TPD1E10B06, C2987697) lead static to ground. D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
+| LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | Four wires to the board. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
+| USB data | On the socket's D− and D+ | For flashing and the self-test. To the module's own USB through **R20, R21** (22 Ω, C25092) next to the module, as Espressif's guidelines suggest. **D2, D3** (TPD1E10B06, C2987697) sit 2.7 mm from the socket's contacts and lead static to ground through two vias each; the resistors come after them, so little of a discharge reaches the chip. The pair is 0.3 mm wide with a 0.2 mm gap, 90 Ω by calculation over the ground on the next layer (that layer is cut where four other tracks cross, so about 75 % of the length has it; the full ground layer lies behind). D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
 
 ### Pins (`firmware/main/board.h`)
 | GPIO | Use |
@@ -230,13 +230,13 @@ up to ~4 s late, replayed with their rhythm. `SQZ_STAY_AWAKE` switches dozing of
 
 ---
 
-## 7. Behaviour (`firmware/main/main.c`)
+## 7. Behavior (`firmware/main/main.c`)
 
 Shaped by the simulated usability runs in [virtual-experiments.md](virtual-experiments.md).
 
 **Asleep, or dozing (most of the time).** Light sleep: the CPU is halted with RAM kept and the radio is off.
 - **10 times a second** it takes a fast pressure sample: the BMP581 runs a forced x1 conversion and the CPU sleeps through it. A rise of 100 Pa (or 8σ of the samples' own noise, if higher) over the resting pressure wakes it: any squeeze of 0.1 s or longer, even a gentle one. The resting pressure follows body heat with a ~2 s time constant, but not a rise in progress.
-- **Every 2 s** for the first 10 min after play, then every 4 s, the radio listens for 30 ms for a WAKE frame. If one arrives, the unit wakes, answers AWAKE and glows the partner's colour (the invite) for up to a minute.
+- **Every 2 s** for the first 10 min after play, then every 4 s, the radio listens for 30 ms for a WAKE frame. If one arrives, the unit wakes, answers AWAKE and glows the partner's color (the invite) for up to a minute.
 
 **Calling.** A confirmed squeeze (not a pickup, section 3) while the partner is away sends WAKE every 20 ms for
 up to 5.5 s. **Squeezes made while the partner wakes are kept** (up to 10 s) and replayed as soon as it answers, so
@@ -262,13 +262,13 @@ plays is separated from the plates' own push (duplex) and arrives after it, 0.5�
 
 **Two modes** (`SQZ_MODE`, per unit; a unit plays whatever it receives, so the two can differ):
 - **Live** (default): the level streams at 50 Hz while you squeeze, felt ~0.2 s later, with all its ups and downs.
-- **Pattern** (`sdkconfig.pattern`): the unit first *recognises* the whole sequence (`pattern.c`). It notes each
+- **Pattern** (`sdkconfig.pattern`): the unit first *recognizes* the whole sequence (`pattern.c`). It notes each
   squeeze's length and strength and the pause after it. A pause of `SQZ_PATTERN_END_MS` (1.2 s) ends the pattern;
   so do 16 squeezes or 15 s. Twitches under 60 ms and rejected grips (pickups, a weak grip held too long) are left
   out. The finished pattern goes in one `SQ_PATTERN` frame (4 bytes per squeeze, sent 3 times; repeats are dropped
   by id). The partner plays it back with the same rhythm: each squeeze eases off over its last 80 ms (the plates'
   return time), and each pause lasts at least 180 ms, so quick squeezes never merge. While you squeeze, your own
-  colour stays dimly lit until you pause ("still listening"), then blinks twice ("sent"). The partner is woken at the
+  color stays dimly lit until you pause ("still listening"), then blinks twice ("sent"). The partner is woken at the
   first real squeeze, so it is ready when the pattern is finished. The cost: the partner feels your pattern only
   once you have finished it, about 1.2 s plus the pattern's own length after your first squeeze.
 
@@ -286,24 +286,24 @@ at first, and after three restarts in a row light only (red blink) until it is u
 their O-rings.
 
 ### LED legend
-Brightness uses a perceptual curve on the whole colour with a visible floor. An earlier version squared each
+Brightness uses a perceptual curve on the whole color with a visible floor. An earlier version squared each
 channel, which turned orange into red and made the faint states invisible.
 
 | What you see | Meaning |
 |---|---|
-| Partner's colour, brightness following their squeeze | They are squeezing you now |
-| Own colour, brightness following your squeeze | You are squeezing them |
-| Own colour, quick breathing | Calling (waking the other unit) |
-| Own colour, 3 quick blinks | Nobody answered (partner off, asleep too long, or out of range) |
-| Partner's colour, slow breathing (up to 1 min) | They called you: squeeze back |
-| Partner's colour, faint | Connected, nobody squeezing |
+| Partner's color, brightness following their squeeze | They are squeezing you now |
+| Own color, brightness following your squeeze | You are squeezing them |
+| Own color, quick breathing | Calling (waking the other unit) |
+| Own color, 3 quick blinks | Nobody answered (partner off, asleep too long, or out of range) |
+| Partner's color, slow breathing (up to 1 min) | They called you: squeeze back |
+| Partner's color, faint | Connected, nobody squeezing |
 | Short red flash every 4 s (over the faint partner glow) | The other unit's supply is weak |
 | Off | Dozing (or unplugged, or the power bank has switched itself off) |
-| Own colour, dim and steady (pattern mode) | Still listening to your pattern: pause to send it |
-| Own colour, 2 quick blinks (pattern mode) | Pattern sent |
+| Own color, dim and steady (pattern mode) | Still listening to your pattern: pause to send it |
+| Own color, 2 quick blinks (pattern mode) | Pattern sent |
 | Short red blink every 2 s | This unit's supply is weak: use a shorter, thicker cable or a 2 A source |
 
-Default colours: parent blue `#0080FF`, child orange `#FF8000` (Kconfig). The orange was `#FF5A00`, too close
+Default colors: parent blue `#0080FF`, child orange `#FF8000` (Kconfig). The orange was `#FF5A00`, too close
 to red.
 
 ---
@@ -388,11 +388,11 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
       what this design assumed, and the fuse may trip.
 - [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in. The servo's red wire must stay near 0 V.
-- [ ] Partner link: power the second unit; both show the other's colour faintly within ~1 s. A squeeze is felt on the
+- [ ] Partner link: power the second unit; both show the other's color faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
       within a second, the skin leaks: add RTV.
-- [ ] Only without `SQZ_STAY_AWAKE`: on an adapter or an always-on bank (not a computer), put it down for 90 s (it dozes), then squeeze briefly: it must call (own colour breathing) and the
+- [ ] Only without `SQZ_STAY_AWAKE`: on an adapter or an always-on bank (not a computer), put it down for 90 s (it dozes), then squeeze briefly: it must call (own color breathing) and the
       partner must wake within ~2 s (~4 s after 10 min). Measure the dozing current if the meter can (simulated 2.3 mA, then 1.5 mA).
 - [ ] **Power bank:** leave the unit on the bank for an hour without touching it. One squeeze must still call the partner. If not, the bank switched
       itself off: use another one.

@@ -68,7 +68,7 @@ If a cable is too thin the unit says so: the **self-test** gives two quick pushe
   the 5 V rail is rated for more.
 - **Servo clamp D6:** the same part on the servo's supply, for what the motor feeds back when it brakes or is pushed.
 - **Only 10 µF at the plug** (the USB limit). The servo's 44 µF charge slowly, at 0.2 A, when the servo is switched on.
-- **Data lines:** a static protector on each.
+- **Data lines:** a static protector on each, right beside the socket, then 22 Ω before the ESP32. The socket's metal shell goes straight to ground. The CC contacts lead only to resistors.
 - **5 V only.** Without a USB-C power negotiation chip the unit can only ever receive 5 V from a proper source. Don't use a "trigger"
   cable, a quick-charge tester set to 9 V, or a car adapter of unknown make.
 

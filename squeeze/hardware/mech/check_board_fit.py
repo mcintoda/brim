@@ -83,7 +83,7 @@ for f in b.GetFootprints():
             near.append(f"{f.GetReference()}.{p.GetNumber()}")
 j1 = b.FindFootprintByReference("J1").GetPosition()
 check("USB-C socket is in the middle, over its pocket", abs(j1.x / 1e6 - 100) < 0.005 and abs(j1.y / 1e6 - 100) < 0.005, "")
-want = {"F1": 0, "R12": 1, "R13": 2, "D2": 3, "D3": 4}
+want = {"F1": 0, "R12": 1, "R13": 2, "D2": 3, "D3": 4, "R20": 5, "R21": 6}
 off = [r for r, i in want.items() if math.hypot(b.FindFootprintByReference(r).GetPosition().x / 1e6 - 100 - U.UNDER[i][0],
                                                 100 - b.FindFootprintByReference(r).GetPosition().y / 1e6 - U.UNDER[i][1]) > 0.15]
 check("parts under the board are where the case design has them", not off, " ".join(off))

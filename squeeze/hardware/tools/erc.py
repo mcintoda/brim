@@ -55,7 +55,8 @@ check("GPIO2 strapping held high", bool(pull("IO2", "+3V3")), f"pull-up {pull('I
 check("GPIO8 strapping held high", bool(pull("IO8", "+3V3")), f"pull-up {pull('IO8', '+3V3')}")
 check("GPIO9 (BOOT) only on a test pad (internal pull-up -> SPI boot)", {r for r, _ in NETS["BOOT"]} == {"U1", "TP1"},
       "BOOT net: " + ", ".join(f"{r}.{p}" for r, p in NETS["BOOT"]))
-check("USB D+/D- straight to GPIO19/18", ("U1", "27") in NETS["USB_DP"] and ("U1", "26") in NETS["USB_DN"],
+check("USB D+/D- to GPIO19/18 through 22 ohm each", ohms("R20") == ohms("R21") == 22 and all({("U1", p), (r, "2")} == set(NETS[n + "_U"]) and (r, "1") in NETS[n]
+      for p, r, n in (("27", "R20", "USB_DP"), ("26", "R21", "USB_DN"))),
       "USB-Serial/JTAG: flashing needs no buttons")
 check("USB D+/D- each have a static protector to GND", all({r for r, _ in NETS[n]} & {"D2", "D3"} for n in ("USB_DP", "USB_DN"))
       and all((r, "2") in NETS["GND"] for r in ("D2", "D3")), "TPD1E10B06: 12 pF, 5.5 V working voltage")

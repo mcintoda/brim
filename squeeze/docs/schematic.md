@@ -43,6 +43,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | R17 | 100 1% 0402 | C25076 | 1: LED_G; 2: LED_GK |  |
 | R18 | 100 1% 0402 | C25076 | 1: LED_B; 2: LED_BK |  |
 | R19 | 50m 1% 0805 750mW | C42389461 | 1: VSERVO; 2: SERVO_5V | servo current sense: 1 A gives 50 mV and 50 mW. Behind C17 + C18, so it sees the servo alone |
+| R20 | 22 1% 0402 | C25092 | 1: USB_DP; 2: USB_DP_U | USB series resistor by the ESP32 (Espressif: 22 or 33 ohm). Also keeps most of a static discharge in D2 |
+| R21 | 22 1% 0402 | C25092 | 1: USB_DN; 2: USB_DN_U | as R20, for D3 |
 | R30 | 10k 1% 0402 | C25744 | 1: +3V3; 2: EN | EN pull-up; with C32 a ~10 ms reset delay |
 | R31 | 10k 1% 0402 | C25744 | 1: +3V3; 2: IO2 |  |
 | R32 | 10k 1% 0402 | C25744 | 1: +3V3; 2: IO8 |  |
@@ -89,8 +91,10 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TAB_G | D1.3 J5.3 |
 | TAB_R | D1.2 J5.2 |
 | TXD | TP2.1 U1.31 |
-| USB_DN | D3.1 J1.A7 J1.B7 U1.26 |
-| USB_DP | D2.1 J1.A6 J1.B6 U1.27 |
+| USB_DN | D3.1 J1.A7 J1.B7 R21.1 |
+| USB_DN_U | R21.2 U1.26 |
+| USB_DP | D2.1 J1.A6 J1.B6 R20.1 |
+| USB_DP_U | R20.2 U1.27 |
 | V5_SENSE | C24.1 R4.2 R5.1 U1.12 |
 | VBUS | F1.1 J1.A4 J1.A9 J1.B4 J1.B9 |
 | VSERVO | C17.1 C18.1 D6.1 R19.1 U5.5 U5.6 U6.10 |

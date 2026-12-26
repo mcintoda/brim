@@ -118,7 +118,8 @@ USB_RING = (9.95, 4.4, 1.8)                  # pocket round the sealing ring (10
 USB_FIT = (10.3, 4.8)                        # pocket above it; thin ribs in it hold the housing
 USB_RIB, USB_RIB_W, USB_RIB_END = 0.0, 0.9, 2.8    # play of the ribs per side (scrape them until the socket goes in firmly), their width: sides, ends
 # parts under the board (x, y, length in x, length in y, height): fuse, two resistors, two protectors
-UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (3.8, -0.65, 1.1, 0.6, 0.45), (-3.8, 0.85, 1.1, 0.6, 0.45), (-6.4, 0.6, 0.7, 1.1, 0.55), (-7.6, -0.6, 0.7, 1.1, 0.55)]
+UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (3.8, -0.65, 1.1, 0.6, 0.45), (-4.0, 2.8, 1.1, 0.6, 0.45), (-3.5, 0.8, 0.7, 1.1, 0.55), (-3.5, -0.8, 0.7, 1.1, 0.55),
+         (-13.86, 4.4, 0.6, 1.1, 0.45), (-14.84, 4.4, 0.6, 1.1, 0.45)]
 PINS, PIN_R, PIN_GAP = [(3.4, 3.6), (-6.4, -5.4), (7.6, -5.3)], 1.2, 0.1    # chassis pins just above the board: a plug pushed in ends here
 # bar over the servo's open side, 2 x M2 x 6 into the columns
 BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5

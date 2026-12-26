@@ -142,7 +142,7 @@ for f, g in itertools.combinations(fps, 2):
                 m = min(m, (gap(p.GetEffectiveShape(side(q)), q.GetEffectiveShape(side(q))), f"{f.GetReference()} - {g.GetReference()}"))
 check("parts >= 0.25 mm apart (pad to pad)", m[0] >= 0.25, f"{m[0]:.2f} mm at {m[1]}")
 under = sorted(f.GetReference() for f in fps if f.IsFlipped())
-check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "R12", "R13"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
+check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "R12", "R13", "R20", "R21"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
 check("board is 1.6 mm thick", b.GetDesignSettings().GetBoardThickness() == 1.6 * MM)
 txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
 check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")

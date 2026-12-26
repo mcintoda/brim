@@ -26,7 +26,7 @@ LCSC = {
     ("10nF", "50V X7R 0402"): "C15195", ("22uF", "25V X5R 0805"): "C45783", ("100nF", "16V X7R 0402"): "C1525",
     ("10k", "1% 0402"): "C25744", ("4.7k", "1% 0402"): "C25900", ("5.1k", "1% 0402"): "C25905",
     ("100k", "1% 0402"): "C25741", ("2.2k", "1% 0402"): "C25879", ("100", "1% 0402"): "C25076",
-    ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091",
+    ("56k", "1% 0402"): "C25796", ("220", "1% 0402"): "C25091", ("22", "1% 0402"): "C25092",
 }
 
 
@@ -59,8 +59,8 @@ P("U1", "Squeeze:ESP32-C3-MINI-1U", "ESP32-C3-MINI-1U-N4",
    "22": "IO8",          # GPIO8  strapping: pulled up, unused
    "23": "BOOT",         # GPIO9  strapping: internal pull-up, test pad to GND for recovery
    "16": "SERVO_PWM",    # GPIO10
-   "26": "USB_DN",       # GPIO18
-   "27": "USB_DP",       # GPIO19
+   "26": "USB_DN_U",       # GPIO18
+   "27": "USB_DP_U",       # GPIO19
    "30": "SERVO_EN",     # GPIO20
    "31": "TXD",          # GPIO21 U0TXD test pad
    },
@@ -127,6 +127,8 @@ P("J2", WIRE3, "Servo MG90S", {"1": "SERVO_5V", "2": GND, "3": "SERVO_SIG"}, pla
   note="metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3")
 
 # ---------------------------------------------------------------- USB data protection
+R("R20", "22", "USB_DP", "USB_DP_U", note="USB series resistor by the ESP32 (Espressif: 22 or 33 ohm). Also keeps most of a static discharge in D2")
+R("R21", "22", "USB_DN", "USB_DN_U", note="as R20, for D3")
 for _ref, _net in (("D2", "USB_DP"), ("D3", "USB_DN")):
     P(_ref, "Diode_SMD:D_SOD-882", "TPD1E10B06DPYR (UMW)", {"1": _net, "2": GND}, lcsc="C2987697",
       note="static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock)")

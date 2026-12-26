@@ -52,7 +52,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 - Choose **Standard PCBA**, not Economic: Economic assembles one side only.
 - The board is 43 × 38 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
   JLCPCB**, or let JLC panelise it. Remark for the order: "Please add rails, do not break off the LED tab."
-- Assemble **both sides**, quantity 2 (or 3). Six parts are on the bottom: the USB-C socket J1, the fuse F1, R12, R13, D2 and D3. Tooling holes: added by JLC.
+- Assemble **both sides**, quantity 2 (or 3). Eight parts are on the bottom: the USB-C socket J1, the fuse F1, R12, R13, R20, R21, D2 and D3. Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
 - **BOM check:** every line carries its JLC part number. All 25 were in stock on 2026-12-25. The scarcest are the
   USB-C socket (970), the fuse (2,360) and the ESP32 module (2,372).
@@ -74,7 +74,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
-  On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12 and R13 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
+  On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12, R13, R20 and R21 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
   **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side. **D6 the wrong way round** would short the servo's supply.
 - The servo and LED wires are **not** placed: they are through-hole wire pads you solder yourself.
 
@@ -137,7 +137,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 3. Mix 65 g (1A:1B by weight) with a few drops of pigment. Pour it into the cavity until it is about half full.
 4. Slowly push the core in. Excess silicone leaves through the 8 vent holes in its lid. Weight it down.
 5. Wait 5 h (MEDIUM), then demold and trim the vents. Post-bake at 60 °C for 2 h for full cure (skin-safe).
-6. Repeat with the other colour.
+6. Repeat with the other color.
 
 ## 5. Assembly and first flash (per unit)
 
