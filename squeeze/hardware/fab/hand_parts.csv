@@ -1,7 +1,5 @@
 Designator,What,Notes
 J2,Servo MG90S,"metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3"
-J4,LED wires,4 thin wires up the chassis post to J5 on the LED tab. Common anode
-J5,LED tab wires,
 TP1,BOOT,
 TP2,TXD,
 TP3,GND,

@@ -29,8 +29,8 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board should not burn |
 | J1 | TYPE-C-31-E-17 | C7424785 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | upright USB-C socket with a rubber sealing ring, 6.0 mm high, IPX5, 5 A. Data for flashing and the log; a power bank ignores it |
 | J2 | Servo MG90S *(hand)* |  | 1: SERVO_5V; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
-| J4 | LED wires *(hand)* |  | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK | 4 thin wires up the chassis post to J5 on the LED tab. Common anode |
-| J5 | LED tab wires *(hand)* |  | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B |  |
+| J4 | SM04B-SRSS-TB | C160404 | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK; MP: — | socket for the light's cable: a 100 mm Qwiic / STEMMA QT cable to J5, wired straight through. Common anode. Not an I2C port |
+| J5 | SM04B-SRSS-TB | C160404 | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B; MP: — | same socket, on the underside of the LED tab |
 | R4 | 100k 1% 0402 | C25741 | 1: +5V; 2: V5_SENSE | +5V x 56/156: 5.5 V reads 1.97 V. Shows a weak supply or cable |
 | R5 | 56k 1% 0402 | C25796 | 1: V5_SENSE; 2: GND |  |
 | R6 | 4.7k 1% 0402 | C25900 | 1: +3V3; 2: SDA |  |
@@ -57,7 +57,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | U3 | TLV76733DRVR | C2848334 | 1,2: +3V3; 3,5,7: GND; 4,6: +5V | 1 A LDO, input up to 16 V (18 V absolute), so it outlives D4's clamp voltage. SNS (2) to OUT |
 | U4 | BMP581 | C5362283 | 1,6,10: +3V3; 2: SCL; 3,5,7,8,9: GND; 4: SDA | I2C address 0x46 (SDO to GND), CSB high = I2C, INT unused = GND. Keep its port hole free of coating. Replaces the BMP280 (discontinued) |
 | U5 | TPS22810DBVR | C205990 | 1: +5V; 2: GND; 3: SERVO_EN; 4: SW_CT; 5,6: VSERVO | 2 A load switch, 79 mohm, 20 V, thermal shutdown. Off: servo disconnected and its capacitors emptied (QOD) |
-| U6 | INA226AIDGSR | C49851 | 1,2,7: GND; 3: —; 4: SDA; 5: SCL; 6: +3V3; 8,9: SERVO_5V; 10: VSERVO | servo current and voltage monitor, I2C address 0x40. 0.05 mA per step, up to 1.64 A. ALERT (3) unused |
+| U6 | INA226AQDGSRQ1 | C2653835 | 1,2,7: GND; 3: —; 4: SDA; 5: SCL; 6: +3V3; 8,9: SERVO_5V; 10: VSERVO | servo current and voltage monitor, I2C address 0x40. 0.05 mA per step, up to 1.64 A. ALERT (3) unused |
 
 ## Nets
 

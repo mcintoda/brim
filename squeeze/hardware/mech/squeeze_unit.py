@@ -489,7 +489,11 @@ def electronics():
     parts_env = comps.union(ufl)
     for x, y, w, d, h in UNDER:
         parts_env = parts_env.union(box(x, y, Z_PCB - h, w, d, h))
-    led = box(0, 0, 63.5, 8.0, 6.0, PCB_T).union(box(0, 0, 63.5 + PCB_T, 1.6, 1.5, 0.6))   # break-off LED tab on the post
+    # light's cable (JST SH, 4 pins): socket and plug on the board, plug towards the floor opening at +X
+    parts_env = parts_env.union(box(6.7, 8.95, Z_PCB + PCB_T, 5.6, 6.8, 3.0)).union(box(10.4, 8.95, Z_PCB + PCB_T, 2.6, 5.4, 3.2))
+    # break-off LED tab: the LED above the post, the socket and its plug hanging beside the post, towards +X
+    led = box(3.15, 0, 63.5, 12.3, 8.4, PCB_T).union(box(0, 0, 63.5 + PCB_T, 1.6, 1.5, 0.6)) \
+        .union(box(6.2, 0, 60.5, 5.6, 6.8, 3.0)).union(box(10.0, 0, 60.3, 2.6, 5.4, 3.2))
     return dict(pcb=pcb, parts=parts_env, socket=socket(), servo=servo_body(), led=led)
 
 

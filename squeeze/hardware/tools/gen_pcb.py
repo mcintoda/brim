@@ -31,7 +31,7 @@ OX, OY = 100.0, 100.0                       # board centre on the sheet
 EA, EB = 21.6, 16.6                         # base pocket ellipse 22.5 x 17.5 minus 0.9 clearance
 NOTCH_X, NOTCH_R = 19.5, 2.9                # screw bosses (r 2.4) + 0.5
 FLAT_Y = 13.5                               # front edge
-TAB = (-4.0, -24.0, 4.0, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
+TAB = (-4.2, -30.4, 4.2, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
 THICK = 1.6                                 # stiff: a plug pushed in bends it between the chassis pins
 
 TRACK, CLEAR, VIA_D, VIA_H = 0.2, 0.15, 0.5, 0.25
@@ -54,7 +54,7 @@ PLACE = {
     "U4": (-11.0, -11.6, 270), "C25": (-13.6, -10.4, 90), "R6": (-8.4, -10.2, 0), "R7": (-8.4, -11.2, 0),
     "R32": (-15.0, -10.4, 90),
     # LED: series diodes, resistors and the LED wire pads under the tab
-    "D5": (-4.6, -12.4, 0), "R16": (0.8, -10.2, 0), "R17": (0.8, -11.2, 0), "R18": (0.8, -12.2, 0), "J4": (0.6, -14.6, 0),
+    "D5": (-4.6, -12.4, 0), "R16": (0.8, -10.2, 0), "R17": (0.8, -11.2, 0), "R18": (0.8, -12.2, 0), "J4": (6.7, -8.95, 90),
     # 5 V sense near GPIO0 (module pin at -4.6, -8.6)
     "R4": (-1.45, -7.2, 0), "R5": (-1.2, -8.2, 0), "C24": (-3.4, -10.0, 0),
     # underside ("B"): the USB-C socket in the middle of the unit, long side front to back; its CC resistors, protectors and fuse beside it
@@ -71,14 +71,12 @@ PLACE = {
     # test pads
     "TP1": (-17.4, -8.0, 0), "TP2": (-17.4, -3.8, 0), "TP5": (-17.6, -5.8, 0), "TP3": (-17.2, 5.4, 0), "TP6": (10.2, 2.65, 0),
     # LED tab
-    "D1": (0.0, -22.4, 0), "J5": (0.0, -19.6, 0),
+    "D1": (0.0, -21.1, 0), "J5": (0.0, -27.3, 0, "B"),
 }
 SILK = [  # (text, x, y, size). Wire labels sit beside the pad they name (pad 1 is the square one).
     # J2 pads at x 0.2 / 2.4 / 4.6: 1 5V (servo red), 2 GND (brown), 3 signal (orange)
     ("5V", 0.0, 10.75, 0.8), ("GND", 2.4, 10.75, 0.8), ("SIG", 4.7, 10.75, 0.8), ("SERVO", 11.8, 12.0, 0.8),
-    # J4 (board) pads at x -1.8 / -0.2 / 1.4 / 3.0 and J5 (LED tab) pads at x -2.4 / -0.8 / 0.8 / 2.4: A R G B
-    ("A", -1.8, -15.7, 0.8), ("R", -0.2, -13.4, 0.8), ("G", 1.4, -13.4, 0.8), ("B", 3.0, -13.4, 0.8),
-    ("A", -2.4, -20.7, 0.8), ("R", -0.8, -20.7, 0.8), ("G", 0.8, -20.7, 0.8), ("B", 2.4, -20.7, 0.8),
+    ("LIGHT", 12.0, -8.95, 0.8),
     ("rev C", 12.0, -5.0, 1.0),
 ]
 # 5 V, up to 1.5 A, and the regulator: tracks laid before the autorouter runs (net, width, points, layer), and the copper areas that widen.py
@@ -87,6 +85,14 @@ B = pcbnew.B_Cu
 POWER_TRACKS = [
     ("GND", 0.4, [(5.69, 1.5), (4.8, 1.5)]), ("GND", 0.4, [(3.91, 2.15), (4.8, 2.15)]),
     # USB-C socket. D+: straight across between the two rows; D-: across on In2. Both run side by side under the module to its pins
+    # light: resistors to J4, side by side; the anode crosses on B.Cu. On the tab: straight from the LED through to J5
+    ("LED_RK", 0.2, [(1.31, -10.2), (1.75, -10.2), (3.5, -8.45), (4.7, -8.45)]), ("LED_GK", 0.2, [(1.31, -11.2), (1.75, -11.2), (3.5, -9.45), (4.7, -9.45)]),
+    ("LED_BK", 0.2, [(1.31, -12.2), (1.75, -12.2), (3.5, -10.45), (4.7, -10.45)]),
+    ("LED_A", 0.2, [(-3.22, -11.45), (-2.985, -11.685), (-2.6, -11.685)]), ("LED_A", 0.2, [(-2.6, -11.685), (1.18, -11.685), (3.3, -9.565), (3.3, -7.45)], B), ("LED_A", 0.2, [(3.3, -7.45), (4.7, -7.45)]),
+    ("TAB_A", 0.2, [(-0.625, -20.625), (-1.2, -20.625), (-1.5, -20.925), (-1.5, -23.4)]), ("TAB_A", 0.2, [(-1.5, -23.4), (-1.5, -25.3)], B),
+    ("TAB_R", 0.2, [(-0.625, -21.575), (-0.625, -23.4)]), ("TAB_R", 0.2, [(-0.625, -23.4), (-0.5, -23.525), (-0.5, -25.3)], B),
+    ("TAB_G", 0.2, [(0.625, -21.575), (0.625, -23.4)]), ("TAB_G", 0.2, [(0.625, -23.4), (0.5, -23.525), (0.5, -25.3)], B),
+    ("TAB_B", 0.2, [(0.625, -20.625), (1.2, -20.625), (1.5, -20.925), (1.5, -23.4)]), ("TAB_B", 0.2, [(1.5, -23.4), (1.5, -25.3)], B),
     # USB pair: 0.3 mm wide, 0.2 mm apart over the ground on In2 = 90 ohm (2-D field calculation, 0.21 mm prepreg, er 4.4)
     ("USB_DP", 0.2, [(0.805, 0.25), (0.25, 0.25), (-0.25, -0.25), (-2.85, -0.25)], B),
     ("USB_DP", 0.3, [(-2.85, -0.25), (-13.4, -0.25), (-14.1, -0.95), (-14.1, -3.2), (-13.86, -3.44), (-13.86, -3.89)], B),
@@ -125,6 +131,7 @@ POWER_TRACKS = [
     ("GND", 0.3, [(-0.805, -2.75), (0.805, -2.75)], B), ("GND", 0.3, [(-0.805, 2.75), (0.805, 2.75)], B),
 ]
 POWER_VIAS = [("GND", (-7.4, 10.9)), ("SDA", (-11.0, -6.95)), ("SDA", (-11.6, 10.8)), ("SCL", (-11.8, -6.95)), ("SCL", (-12.3, 11.4)), ("+3V3", (-4.7, 12.65)), ("+3V3", (-2.25, -1.35)), ("GND", (-15.85, -8.75)), ("+3V3", (0.4, -4.9)), ("GND", (-0.05, -1.9)), ("SERVO_EN", (-4.47, 7.5)), ("SERVO_EN", (-5.42, -5.85)), ("SERVO_PWM", (-7.79, -7.4)), ("SERVO_PWM", (8.9, 12.0)), ("SERVO_PWM", (-4.9, -3.6)),
+              ("LED_A", (-2.6, -11.685)), ("LED_A", (3.3, -7.45)), ("TAB_A", (-1.5, -23.4)), ("TAB_R", (-0.625, -23.4)), ("TAB_G", (0.625, -23.4)), ("TAB_B", (1.5, -23.4)),
               ("USB_DP_U", (-14.1, -5.7)), ("USB_DN_U", (-14.6, -6.5)), ("USB_DN", (1.6, -0.25)), ("USB_DN", (-2.35, 0.25)),
               ("GND", (-4.4, -0.9)), ("GND", (-4.4, -1.4)), ("GND", (-4.4, 0.95)), ("GND", (-5.0, 0.95)),
               ("+5V", (5.3, 5.6)), ("+5V", (5.3, 6.3)), ("+5V", (6.0, 5.6)), ("+5V", (6.0, 6.3))]
