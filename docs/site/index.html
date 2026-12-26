@@ -16,6 +16,7 @@
   --glass: #9CC3B9;      /* sea glass: water and the one accent */
   --water: #C9DFD9;
   --water-2: #B4D2CA;
+  --bath: #6DB3E8;       /* blue water in the bath simulator */
   --line: #CDD5D2;
   --alarm: #C2412D;
   --on-slate: #F5F7F6;
@@ -25,11 +26,11 @@
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --mist: #162026; --foam: #1E2A31; --ink: #E6ECEA; --muted: #A2B0B9; --slate: #7F9AAD; --deep: #2B3D49;
-  --glass: #8CC0B3; --water: #1F3A39; --water-2: #264844; --line: #2F3D45; --alarm: #EA7F6A; --on-slate: #F5F7F6;
+  --glass: #8CC0B3; --water: #1F3A39; --water-2: #264844; --bath: #2F86D0; --line: #2F3D45; --alarm: #EA7F6A; --on-slate: #F5F7F6;
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --mist: #162026; --foam: #1E2A31; --ink: #E6ECEA; --muted: #A2B0B9; --slate: #7F9AAD; --deep: #2B3D49;
-  --glass: #8CC0B3; --water: #1F3A39; --water-2: #264844; --line: #2F3D45; --alarm: #EA7F6A; --on-slate: #F5F7F6;
+  --glass: #8CC0B3; --water: #1F3A39; --water-2: #264844; --bath: #2F86D0; --line: #2F3D45; --alarm: #EA7F6A; --on-slate: #F5F7F6;
   color-scheme: dark }
 
 * { box-sizing: border-box; }
@@ -89,6 +90,7 @@ nav .btn { padding: 10px 16px; font-size: 14px; }
 .sim { display: grid; gap: 14px; }
 .simfig { position: relative; background: var(--foam); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
 .simfig svg { width: 100%; height: auto; display: block; }
+#simwater { --water: var(--bath); }
 .pad { fill: var(--line); transition: fill .35s; }
 .pad.wet { fill: var(--glass); }
 #led { transition: fill .2s; }
