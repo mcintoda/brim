@@ -292,7 +292,7 @@ BOX("4  Controller", 142.24, 91.44, 271.78, 182.88)
 MX, MY = 205.74, 139.7
 U1 = {"1": "GND", "2": "GND", "3": "+3V3", "45": "EN", "4": "IO0",
       "5": "TOUCH1", "6": "TOUCH2", "7": "TOUCH3", "8": "TOUCH4", "9": "TOUCH5", "10": "TOUCH6", "11": "TOUCH7",
-      "12": "WATER_NTC", "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3", "18": "SHIELD_DRV",
+      "13": "VBAT_SENSE", "14": "SDA", "15": "SCL", "16": "SENSE_3V3", "18": "SHIELD_DRV",
       "20": "BUZ_A", "21": "BUZ_B", "22": "LED_G_IO", "23": "USB_DN", "24": "USB_DP", "25": "ACC_INT", "26": "LED_R_IO", "27": "LED_B_IO"}
 SIGNALS = {n: v for n, v in U1.items() if n not in ("1", "2", "3")}
 U1.update({str(n): "GND" for n in range(42, 66) if n not in (44, 45)})
@@ -305,14 +305,19 @@ for num, net in SIGNALS.items():
 NC("U1", *[n for n in pins_of(load_symbol("MCU_Espressif:ESP32-S3-MINI-1")) if n not in U1])
 
 # ===========================================================================
-# 5. Water temperature (ADC1 on GPIO8)
+# 5. Water temperature (I2C, same part as v1)
 # ===========================================================================
 BOX("5  Water temperature", 276.86, 91.44, 405.13, 132.08, "SENSE_3V3 is a GPIO: on only while measuring")
-y = 114.3
-R("R36", R10K, 309.88, y - 3.81, 0, "SENSE_3V3", "WATER_NTC"); W(pin("R36", "1"), (299.72, y - 7.62)); LBL("SENSE_3V3", 299.72, y - 7.62, 180)
-P("TH2", "Device:Thermistor_NTC", "10k B3380", R0402, 309.88, y + 3.81, 0, {"1": "WATER_NTC", "2": "GND"}, text=((3.81, -1.27, "left"), (3.81, 1.27, "left")),
-  MPN="Murata NCP15XH103F03RC", Note="Between the bottom battery contacts, behind PAD1: reads the water through the wall")
-GND(*pin("TH2", "2")); W((309.88, y), (353.06, y)); LBL("WATER_NTC", 353.06, y, 0); shunt("C20", C100N, 340.36, y, "WATER_NTC")
+TX, TY = 332.74, 114.3
+P("U3", "Sensor_Temperature:TMP117xxDRV", "TMP117AIDRVR", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", TX, TY, 0,
+  {"5": "SENSE_3V3", "2": "GND", "1": "SCL", "6": "SDA", "4": "GND", "3": None}, text=((9.0, 5.5, "left"), (9.0, 8.0, "left")),
+  MPN="TMP117AIDRVR", Note="I2C 0x48, same part as v1, +/-0.1 C without calibration. Between the bottom battery contacts")
+for num, net in [("1", "SCL"), ("6", "SDA"), ("4", "GND"), ("2", "GND")]:
+    stub("U3", num, net)
+NC("U3", "3")
+(x5, y5) = pin("U3", "5")
+W((x5, y5), (x5, y5 - G)); W((x5, y5 - G), (364.49, y5 - G)); LBL("SENSE_3V3", 344.17, y5 - G, 0)
+shunt("C20", C100N, 364.49, y5 - G, "SENSE_3V3")
 
 # ===========================================================================
 # 6. Buzzer, 7. motion, 8. light

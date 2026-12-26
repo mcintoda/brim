@@ -75,7 +75,7 @@ Controlling taps or drains; detecting a person in the water; a phone app of our 
 |---|---|---|---|---|
 | SYS-PF-01 | Battery life shall be ≥ 4 months at one bath a day (target 6). | Charge about twice a year | A: design §3.6; T: PPK2 per-bath charge | Bench |
 | SYS-PF-02 | A full charge shall take ≤ 3 h. | Overnight not needed | T | Bench |
-| SYS-PF-03 | Temperature accuracy shall be ±0.5 °C at 30–45 °C water in the closed enclosure. | Allows an NTC in cost-reduced tiers | T: bring-up §3 | Bench |
+| SYS-PF-03 | Temperature accuracy shall be ±0.5 °C at 30–45 °C water in the closed enclosure, without calibrating each unit. | Rules out a plain NTC divider (±0.9 °C) | T: bring-up §3 | Bench |
 | SYS-PF-04 | Outside dimensions shall be ≤ 45 × 120 × 11 mm, weight ≤ 60 g. (v2 AAA: ≤ 16 mm thick, accepted 2026-12-26.) | Small enough to ignore | I: CAD (43.8 × 107.6 × 10.45 mm) | Met / Bench (weight) |
 | SYS-PF-05 | Splashes, bubble bath, bath oils and condensation shall cause no false alarm. | Real baths | T: bring-up §2 spray and salt tests | Bench |
 

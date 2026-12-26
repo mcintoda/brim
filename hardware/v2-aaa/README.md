@@ -12,7 +12,7 @@ Rebuild and check the case with `python3 hardware/v2-aaa/build.py`; files are in
 | Power | 320 mAh LiPo, Qi charging | 2 × AAA lithium (FR03, Energizer L92) in series, replaced by the user |
 | Battery life (estimate) | ~6 months per charge | ~1.5 years per pair, one bath a day |
 | Water sensing | FDC1004 | The ESP32-S3's own touch inputs, same electrodes |
-| Water temperature | TMP117 | NTC thermistor |
+| Water temperature | TMP117 | The same |
 | Thickness | 10.45 mm | 15.7 mm |
 | Outline, board size, O-ring, screws | 43.8 × 107.6 mm | The same |
 | Weight (estimate) | | ~55 g. It floats, so the bracket has two spring fingers that click into the cup |
@@ -21,11 +21,11 @@ Rebuild and check the case with `python3 hardware/v2-aaa/build.py`; files are in
 ## Cost per unit (cost model, 1,000 units, estimates)
 | Parts and assembly | Printed case | Molded case |
 |---|---|---|
-| Full design (Qi, with pad) | $43.00 | $33.40 |
-| **v2 AAA, cells included** | **$32.12** | **$22.52** |
-| v2 AAA, sold without cells | $27.72 | $18.12 |
+| Full design (Qi, with pad) | $42.10 | $32.50 |
+| **v2 AAA, cells included** | **$33.20** | **$23.60** |
+| v2 AAA, sold without cells | $28.80 | $19.20 |
 
-Certification and molds are extra. Most of the saving is the FDC1004 and TMP117 (about $5), which a Qi version can drop too.
+Certification and molds are extra. About $3 of the saving is the FDC1004, which a Qi version can drop too. The insulating cover is not in the model yet (cents).
 The change of battery saves about $1.55, plus $3.50 if a pad would have been in the box and $4.40 if the cells are not.
 A cheaper generic Qi coil (not quoted) could make Qi without a pad cost about the same as AAA.
 
@@ -36,22 +36,23 @@ Through a regulator at 85–88 % from ~3 V that is about 2 mAh/day. 1,200 mAh gi
 ## Board (rev A: routed, not made or tested)
 ![Back of the board](out/board_B.png)
 
-Schematic: [`out/schematic.pdf`](out/schematic.pdf). Board: `kicad/brim_aaa.kicad_pcb`. JLC files: `fab/` (for a quote only). 38 placed parts, all in JLC's library.
+Schematic: [`out/schematic.pdf`](out/schematic.pdf). Board: `kicad/brim_aaa.kicad_pcb`. JLC files: `fab/` (for a quote only). 37 placed parts, all in JLC's library.
 It started from the routed rev C board, so the module, accelerometer, LED and buzzer circuits are the ones v1 will test.
 
-- **Gone:** Qi charger and coil, LiPo, RT9080, FDC1004, TMP117.
+- **Gone:** Qi charger and coil, LiPo, RT9080, FDC1004.
 - **Regulator U8:** TPS63900 (C1518762), L2 2.2 µH 3.6 A, 10 µF in, 2 × 10 µF out plus 10 µF at the module. It gives 0.4 A from ≥ 2.0 V in;
   Wi-Fi peaks at ~0.35 A, so there is little margin.
 - **R40 must be 16.2 kΩ** (3.3 V). TI's example circuit shows 36.5 kΩ, which gives **5 V** on this board and would destroy the ESP32. Check it on every board.
 - **Reverse polarity:** Q2 (AO3401A) blocks both cells fitted backward.
 - **Contact pads:** 8 × 5.8 mm, top and bottom, for hand-soldered contacts. No contact chosen; JLC has none. Up to 6.5 mm of room at each end.
-- **Water thermistor TH2** sits between the bottom contacts, behind PAD1. It goes to GPIO8 (ADC1).
+- **Water temperature U3:** TMP117 (C699536), the same part and I2C address as v1, between the bottom contacts, with C20 beside it.
+  A thermistor was tried on paper and dropped: about ±0.9 °C (±1.9 °C worst case) without calibrating each unit, and units will not be calibrated.
 - **Under the cells:** no copper on the back within 3 mm of where they touch, except the contacts. The electrode lanes run on an inner layer. Still use the 0.2 mm film.
 - **Bench supply:** take the cells out before feeding TP1 (3.3 V) or TP7 (battery).
 
-Checks: 0 clearance errors, 0 unconnected, all 182 pins agree with the schematic (`tools/check_board.py`).
+Checks: 0 clearance errors, 0 unconnected, all 184 pins agree with the schematic (`tools/check_board.py`).
 Tools: `tools/board.py schematic`, `tools/drc.py`, `tools/check_board.py`, `tools/board.py jlc_outputs DIR --variant=both`.
-`make_board.py`, `close_lanes.py` and `move_vias.py` built this board once; the board file is now the master, so don't re-run them.
+`make_board.py`, `close_lanes.py`, `move_vias.py` and `swap_tmp117.py` built this board once; the board file is now the master, so don't re-run them.
 
 ## Insulating cover (static protection)
 Changing the cells exposes the board, so a clear 0.25 mm polycarbonate film ([`out/cover.dxf`](out/cover.dxf), 36 × 37.7 mm) covers the electronics
@@ -67,15 +68,14 @@ and test pads. It is meant to keep fingers and sparks off the main chip's reset,
   Leave it unfitted unless a static test shows it is needed. Part not chosen.
 - **Buzzer wires:** they join the board to the back cover, which the user now removes. Use sprung contacts or a connector, or leave enough slack.
 
-## Water temperature accuracy (calculated, not measured)
-At 38–45 °C, for the electronics alone: thermistor ±0.3 °C, its curve ±0.2, R36 ±0.3, the 3.3 V supply (±1.5 %) ±0.7, the ESP32's ADC (±10 mV) ±0.4.
-Together about **±0.9 °C typical, ±1.9 °C worst case**, so SYS-PF-03 (±0.5 °C) needs a one-point calibration on each unit, near 40 °C.
-Reading through the wall and board adds lag and a low offset that has to be measured in water.
+## Water temperature accuracy (not measured)
+The TMP117 is good to about ±0.1 °C with no calibration, against ±0.5 °C in SYS-PF-03. The wall and board in between add lag and probably a low
+reading. If v1's water test shows the same offset on every unit, one fixed correction in the firmware covers it. The metal battery
+contacts sit next to the sensor here, so check v2's offset as well.
 
 ## Firmware changes (not started)
-- Water temperature: store a one-point calibration offset per unit.
-- Pins: water NTC on GPIO8 (ADC1); the touch guard channel moves off GPIO8 to the free GPIO13. GPIO13 (Qi) and GPIO40 (charge) are unused.
-- Calibrate again after new cells: their metal sits behind the electrodes.
+- Pins: as v1. GPIO8 (touch guard channel), GPIO13 (Qi) and GPIO40 (charge) are not connected. The TMP117 driver is the v1 one.
+- After new cells, let the level sensing re-learn its dry values by itself: the cells' metal sits behind the electrodes.
 - Battery percentage for lithium AAA: the voltage stays nearly flat until the end, so use coarse levels (good / low / replace) and warn early.
 - "Replace both cells" in place of "put brim on a Qi charger". Reset the low-battery flag on new cells, not on charging.
 - Everything that relies on the charger needs a new trigger, e.g. double-tap: setup mode, unlocking settings, updates over Wi-Fi.
@@ -95,9 +95,9 @@ Reading through the wall and board adds lag and a low offset that has to be meas
   Self-tapping screws wear the plastic: test 10 open-and-close cycles, then a leak test.
 
 ## Check before ordering
-1. v1 passes with **touch sensing** (the sensing comparison) and an NTC proves good to ±0.5 °C.
+1. v1 passes with **touch sensing** (the sensing comparison), and its water-temperature offset is known.
 2. Choose the battery contact. Cells, contacts and vent patch in hand, measured against `build.py` and the pads.
-3. Look at U8, Q2 and U7 in JLC's placement preview: their rotation is not confirmed for this board.
+3. Look at U8, Q2, U3 and U7 in JLC's placement preview: their rotation is not confirmed for this board.
 4. Bench: Wi-Fi peaks from two nearly empty cells, and sleep current.
 5. Spring fingers: ~1.9 N each on paper against 0.17 N of float. Check the feel and that they don't snap off.
 6. Static test (IEC 61000-4-2) at the seam, screws and vent when closed, and at the battery contacts when open. It should survive and restart by itself.

@@ -26,6 +26,8 @@ for f in b.GetFootprints():
     for p in f.Pads():
         if p.GetNumber():
             groups[p.GetNetname() or f"NC {f.GetReference()}.{p.GetNumber()}"].add((f.GetReference(), p.GetNumber()))
+for g in groups.values():
+    g.discard(("U3", "7"))                     # TMP117 thermal pad: grounded on the board, no pin on KiCad's symbol (as on v1)
 pcb = {k: frozenset(v) for v in groups.values() for k in v}
 bad = [(k, "board only") for k in pcb if k not in sch and len(pcb[k]) > 1] + [(k, "schematic only") for k in sch if k not in pcb] + \
       [(k, "net differs", sorted(sch[k] ^ pcb[k])[:6]) for k in sch if k in pcb and sch[k] != pcb[k]]
