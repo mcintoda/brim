@@ -5,6 +5,8 @@ the firmware stay the same. Nothing here has been built yet: the numbers are han
 
 It works like a football: the balloon holds the air, the cover holds the shape.
 
+![balloon version](img/balloon_version.png)
+
 ## What to buy (per unit)
 
 | Item | Size that matters |
@@ -13,7 +15,7 @@ It works like a football: the balloon holds the air, the cover holds the shape.
 | Small **woven** cotton drawstring bag, 3 × 4 in | Taken in with a seam to **70 mm wide** laid flat (140 mm around). **Not stretchy** |
 | O-ring, 38 mm inside × 1.5 mm | Fits the groove already in the base |
 | 60 ml syringe, catheter (cone) tip, no needle | The pump |
-| Soft open-cell foam sheet, 1/16–1/8 in | Padding over the plates, the top and any edges |
+| Soft open-cell foam sheet, 1/16–1/8 in | Padding over the plates and any edges, not over the light |
 | Small rubber band | Closes the neck |
 
 Links are in [buy_list.md](buy_list.md).
@@ -33,7 +35,7 @@ A hand round the unit supports the wall too, so real numbers should be higher. M
 ## Put it on
 
 1. Finish steps 1–9 of [ordering.md](ordering.md) section 5, and close the base with its three screws. File every sharp edge of the chassis and the base's rim.
-2. Lay the foam over both plates and the top. Hold it with a little tape on the sides, not on the plates' edges: the plates must move freely.
+2. Lay the foam over both plates and round the top's edges. **Leave the light at the top uncovered.** Hold it with a little tape on the sides, not on the plates' edges: the plates must move freely.
 3. Cut the balloon straight across its **closed end**, opposite the neck. Pull that wide opening down over the chassis, so the **neck is on top**.
    Pull it past the groove in the base, without wrinkles.
 4. Snip a 5 mm hole in the middle of the bag's bottom seam and take out the drawstring. Pull the bag over the balloon, upside down, with the neck
@@ -45,7 +47,7 @@ A hand round the unit supports the wall too, so real numbers should be higher. M
 1. Push the syringe's tip into the neck and pinch the neck round it.
 2. Push air in slowly: about **15–20 ml**, until the unit feels like a ripe peach. It should give easily when you hold it. Too hard, and the plates never reach the hand.
 3. Pinch the neck, pull the syringe out, twist the neck, fold it over and close it with the rubber band.
-4. Tuck the neck under the cloth, on the foam.
+4. Tuck the neck under the cloth, to one side, so it doesn't cover the light.
 
 To let air out or add some, undo the rubber band. The estimated loss through the latex is about 0.4 ml a day, so expect to top it up every week or two. If it goes soft within an hour, there is a leak.
 
