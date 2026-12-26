@@ -1,3 +1,5 @@
 __pycache__/
 *.kicad_prl
 *-backups/
+hardware/v2-aaa/kicad/route/
+hardware/v2-aaa/kicad/*.kicad_prl

@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 import gen_schematic  # noqa: E402  loaded first: the shared tools put their own folder first and would find rev C's
 assert os.path.dirname(os.path.abspath(gen_schematic.__file__)) == HERE
 PCB = os.path.join(V2, "kicad", "brim_aaa.kicad_pcb")
+os.makedirs(os.path.join(V2, "kicad", "route"), exist_ok=True)
 
 
 def tool(name, *args):
