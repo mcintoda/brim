@@ -46,7 +46,7 @@ GND = "GND"
 
 # ---------------------------------------------------------------- ESP32-C3 module
 ESP_GND = ["1", "2", "11", "14"] + [str(n) for n in range(36, 54)]
-P("U1", "Squeeze:ESP32-C3-MINI-1U", "ESP32-C3-MINI-1U-N4",
+P("U1", "Squeeze:ESP32-C3-MINI-1", "ESP32-C3-MINI-1-N4",
   {**{n: GND for n in ESP_GND},
    "3": "+3V3", "8": "EN",
    "12": "V5_SENSE",     # GPIO0  ADC1_CH0 (GPIO1, pin 13: unused)
@@ -64,7 +64,7 @@ P("U1", "Squeeze:ESP32-C3-MINI-1U", "ESP32-C3-MINI-1U-N4",
    "30": "SERVO_EN",     # GPIO20
    "31": "TXD",          # GPIO21 U0TXD test pad
    },
-  lcsc="C2911374", note="External antenna on the module's U.FL: adhesive 2.4 GHz FPC antenna (hand part)")
+  lcsc="C2838502", note="Antenna on the module, at the back edge of the board. No copper on any layer there")
 C("C30", "10uF", "+3V3", GND, fp=C0603, rating="10V X5R 0603")
 C("C31", "100nF", "+3V3", GND, rating="16V X7R 0402")
 R("R30", "10k", "+3V3", "EN", note="EN pull-up; with C32 a ~10 ms reset delay")

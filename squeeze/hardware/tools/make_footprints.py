@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Write the project footprints into Squeeze.pretty (KiCad 7 format).
 
-ESP32-C3-MINI-1U:
+ESP32-C3-MINI-1:
 
 Pad geometry is taken from Espressif's official KiCad library (github.com/espressif/kicad-libraries,
-footprints/Espressif.pretty/ESP32-C3-MINI-1U.kicad_mod, which is KiCad 10 format and does not load in 7).
-The numbers below are copied from that file; the module body is 13.2 x 12.5 mm.
+footprints/Espressif.pretty/ESP32-C3-MINI-1.kicad_mod, which is KiCad 10 format and does not load in 7).
+The numbers below are copied from that file; the module body is 13.2 x 16.6 mm, its antenna in the top 5.4 mm.
 
 Wire_1xN_*: through-hole pads for hand-soldered wires (servo, LED).
 
@@ -14,19 +14,19 @@ Wire_1xN_*: through-hole pads for hand-soldered wires (servo, LED).
 import os
 
 LIB = os.path.join(os.path.dirname(__file__), "..", "kicad", "Squeeze.pretty")
-OUT = os.path.join(LIB, "ESP32-C3-MINI-1U.kicad_mod")
+OUT = os.path.join(LIB, "ESP32-C3-MINI-1.kicad_mod")
 
 pads = []
 for i in range(11):                                   # 1..11 left, 25..35 right (0.4 x 0.8, rotated)
-    pads.append((str(1 + i), -5.9, -3.3 + 0.8 * i, 0.8, 0.4))
-    pads.append((str(25 + i), 5.9, 4.7 - 0.8 * i, 0.8, 0.4))
+    pads.append((str(1 + i), -5.9, -1.3 + 0.8 * i, 0.8, 0.4))
+    pads.append((str(25 + i), 5.9, 6.7 - 0.8 * i, 0.8, 0.4))
 for i in range(13):                                   # 12..24 bottom, 36..48 top
-    pads.append((str(12 + i), -4.8 + 0.8 * i, 5.6, 0.4, 0.8))
-    pads.append((str(36 + i), 4.8 - 0.8 * i, -4.2, 0.4, 0.8))
+    pads.append((str(12 + i), -4.8 + 0.8 * i, 7.6, 0.4, 0.8))
+    pads.append((str(36 + i), 4.8 - 0.8 * i, -2.2, 0.4, 0.8))
 for x in (-1.975, 0.0, 1.975):                        # 49: 3 x 3 grid of 1.45 mm GND pads
-    for y in (-1.275, 0.7, 2.675):
+    for y in (0.725, 2.7, 4.675):
         pads.append(("49", x, y, 1.45, 1.45))
-for n, x, y in (("50", 5.95, -4.25), ("51", 5.95, 5.65), ("52", -5.95, 5.65), ("53", -5.95, -4.25)):
+for n, x, y in (("50", 5.95, -2.25), ("51", 5.95, 7.65), ("52", -5.95, 7.65), ("53", -5.95, -2.25)):
     pads.append((n, x, y, 0.7, 0.7))
 
 
@@ -38,14 +38,14 @@ def rect(x0, y0, x1, y1, layer, w):
     return "".join(line(*a, layer, w) for a in ((x0, y0, x1, y0), (x1, y0, x1, y1), (x1, y1, x0, y1), (x0, y1, x0, y0)))
 
 
-s = ['(footprint "ESP32-C3-MINI-1U" (version 20221018) (generator pcbnew)\n  (layer "F.Cu")\n',
-     '  (descr "ESP32-C3-MINI-1U, external antenna (U.FL), 13.2 x 12.5 mm; pads from Espressif kicad-libraries")\n',
+s = ['(footprint "ESP32-C3-MINI-1" (version 20221018) (generator pcbnew)\n  (layer "F.Cu")\n',
+     '  (descr "ESP32-C3-MINI-1, antenna on the module, 13.2 x 16.6 mm; pads from Espressif kicad-libraries")\n',
      '  (attr smd)\n',
-     '  (fp_text reference "REF**" (at 0 -7.4) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))\n',
-     '  (fp_text value "ESP32-C3-MINI-1U" (at 0 7.4) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))\n',
-     rect(-6.6, -6.2, 6.6, 6.3, "F.Fab", 0.1), rect(-6.85, -6.45, 6.85, 6.55, "F.CrtYd", 0.05),
-     line(-6.7, -6.3, -6.7, -5.0, "F.SilkS", 0.12), line(-6.7, -6.3, -5.4, -6.3, "F.SilkS", 0.12),
-     '  (fp_circle (center -6.9 -3.3) (end -6.75 -3.3) (stroke (width 0.3) (type solid)) (fill solid) (layer "F.SilkS"))\n']
+     '  (fp_text reference "REF**" (at 0 -9.4) (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))\n',
+     '  (fp_text value "ESP32-C3-MINI-1" (at 0 9.4) (layer "F.Fab") (effects (font (size 0.8 0.8) (thickness 0.12))))\n',
+     rect(-6.6, -8.3, 6.6, 8.3, "F.Fab", 0.1), line(-6.6, -2.9, 6.6, -2.9, "F.Fab", 0.1), rect(-6.85, -8.55, 6.85, 8.55, "F.CrtYd", 0.05),
+     line(-6.7, -8.4, -6.7, -3.0, "F.SilkS", 0.12), line(-6.7, -8.4, 6.7, -8.4, "F.SilkS", 0.12), line(6.7, -8.4, 6.7, -3.0, "F.SilkS", 0.12),
+     '  (fp_circle (center -6.9 -1.3) (end -6.75 -1.3) (stroke (width 0.3) (type solid)) (fill solid) (layer "F.SilkS"))\n']
 for n, x, y, w, h in pads:
     s.append(f'  (pad "{n}" smd rect (at {x:.4g} {y:.4g}) (size {w} {h}) (layers "F.Cu" "F.Paste" "F.Mask"))\n')
 s.append(")\n")

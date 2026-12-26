@@ -98,6 +98,23 @@ for kind, lim, attr in (("plated", 0.28, pcbnew.PAD_ATTRIB_PTH), ("unplated", 0.
     check(f"{kind} pad hole to other tracks >= {lim} mm", m[0] >= lim, f"{m[0]:.2f} mm ({m[1]})")
 
 # ---- outline
+# antenna on the module: nothing metal on any layer in its strip at the back edge
+import gen_pcb as G  # noqa: E402
+ax0, ay0, ax1, ay1 = (int((100 + v) * MM) for v in G.ANTENNA)
+strip = pcbnew.SHAPE_POLY_SET(); strip.NewOutline()
+for x, y in ((ax0, ay0), (ax1, ay0), (ax1, ay1), (ax0, ay1)):
+    strip.Append(x, y)
+metal = [t.GetNetname() for t in tracks + vias if t.GetEffectiveShape(t.GetLayer() if t in tracks else pcbnew.F_Cu).Collide(strip.Outline(0), 0)]
+metal += [f"{f.GetReference()}.{p.GetNumber()}" for f in b.GetFootprints() for p in f.Pads()
+          if p.GetAttribute() != pcbnew.PAD_ATTRIB_NPTH and p.GetEffectiveShape().Collide(strip.Outline(0), 0)]
+for z in b.Zones():
+    if not z.GetIsRuleArea():
+        for lay in z.GetLayerSet().Seq():
+            q = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(lay)); q.BooleanIntersection(strip, pcbnew.SHAPE_POLY_SET.PM_FAST)
+            if q.Area() > 1e6:
+                metal.append(f"{z.GetNetname()} pour {b.GetLayerName(lay)}")
+u1 = b.FindFootprintByReference("U1").GetPosition()
+check("antenna area of the module: no copper on any layer", not metal and abs(u1.y / MM - 100 - (ay1 / MM - 100 + 2.88)) < 0.05, " ".join(metal[:5]) or f"{(ax1 - ax0) / MM:.0f} x {(ay1 - ay0) / MM:.1f} mm")
 edges = [d for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts]
 e = min(gap(t.GetEffectiveShape(t.GetLayer() if t in tracks else pcbnew.F_Cu), d.GetEffectiveShape()) for t in tracks + vias for d in edges
         if close(t, d, 1))
@@ -142,7 +159,7 @@ for f, g in itertools.combinations(fps, 2):
                 m = min(m, (gap(p.GetEffectiveShape(side(q)), q.GetEffectiveShape(side(q))), f"{f.GetReference()} - {g.GetReference()}"))
 check("parts >= 0.25 mm apart (pad to pad)", m[0] >= 0.25, f"{m[0]:.2f} mm at {m[1]}")
 under = sorted(f.GetReference() for f in fps if f.IsFlipped())
-check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "J5", "R12", "R13", "R20", "R21"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
+check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "J5", "R12", "R13"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
 check("board is 1.6 mm thick", b.GetDesignSettings().GetBoardThickness() == 1.6 * MM)
 txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
 check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")

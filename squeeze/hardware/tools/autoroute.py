@@ -126,6 +126,8 @@ def main():
     if n != 1:
         sys.exit("could not mark In1.Cu as a plane in the DSN")
     open(dsn, "w").write(d)
+    if os.path.exists(ses):
+        os.remove(ses)                                    # never import an older result
     print("DSN written; running Freerouting ...", flush=True)
     # Freerouting keeps its settings in /tmp/freerouting/freerouting.json: set "allow_telemetry": false and
     # "disable_analytics": true there before the first run (it reports usage otherwise). Freerouting 2.1 takes the
@@ -134,7 +136,7 @@ def main():
         cmd = ["java", "-Djava.awt.headless=true", "-jar", a.jar, "-de", dsn, "-do", ses, "-mp", a.passes,
                "--gui.enabled=false"]
     else:   # 1.9.0 (used for rev A) opens a window even in batch mode: give it a virtual display
-        cmd = ["xvfb-run", "-a", "java", "-jar", a.jar, "-de", dsn, "-do", ses, "-mp", a.passes]
+        cmd = ["xvfb-run", "-a", "java", "-jar", a.jar, "-de", dsn, "-do", ses, "-mp", a.passes, "-da", "-mt", "0"]    # no usage reports; no optimizer (it can hang): tidy.py cleans up
     r = subprocess.run(cmd, capture_output=True, text=True)
     print(r.stdout[-1500:], r.stderr[-1500:])
     if not os.path.exists(ses):

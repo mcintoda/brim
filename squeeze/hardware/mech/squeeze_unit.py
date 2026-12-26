@@ -14,7 +14,7 @@ How it works mechanically (docs/design.md section 4)
     servo gears. Each boss slides in a tunnel in the CAM HOUSING, so the plates translate (no hinge).
   * POWER: an upright USB-C socket, soldered under the main board, reaches through the base's floor. A pocket in the floor holds it:
     its rubber ring seals the air in, the pocket takes a knock on the plug, the floor's edge a pull, and pins on the chassis, just
-    above the board, a push. The main board (ESP32-C3-MINI-1U,
+    above the board, a push. The main board (ESP32-C3-MINI-1,
     hardware/tools/gen_pcb.py) stands on four ledges of the base. A screwed SERVO BAR keeps the servo in its cradle.
 
 Coordinates: X = width (76), Y = thickness (42, palm <-> fingers, the plates move along Y),
@@ -70,8 +70,7 @@ HORN_BORE_R, HORN_ARM_L, HORN_ARM_W, HORN_ARM_T = 3.7, 10.4, 6.0, 1.8
 CAM_PLAY = 0.15                              # at rest the plates sit on the housing, not on the cam
 ROOF = 2.1                                   # housing roof over the cam
 HOUSING_Y = 12.0                             # half depth of the cam housing: the plates' stops land here
-ANT = (45.2, 7.2)                            # Linx ANT-2.4-FPC-LH100UF: outer face of the +X column
-Z_ANT = (11.5, 57.5)
+Z_ANT = (11.5, 57.5)                         # tall +X column: bottom, top
 SLIDE = 0.4                                  # play per side of the bosses in their tunnels (prints are +-0.2)
 SERVO_PLAY = 0.25                            # per end, servo in its cradle
 BOSS_W, BOSS_H = 11.7, 5.0                  # plate boss cross-section (x, z), cam runs in its middle
@@ -87,7 +86,7 @@ POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.35, 14.15), 11.5, 15.7, 1.85
 FOOT_GAP, FOOT_HW, FOOT_Z0 = 0.15, 8.5, 13.4
 PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
-# openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED, antenna) is wired to
+# openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
 FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3)]
 SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
@@ -97,7 +96,7 @@ PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.6       # main board: ellipse 43.2 x 33.2 x 
 PCB_FLAT = -13.5                             # straight edge at the front
 Z_PCB = 2.9                                  # on the ledges
 PARTS_H = 2.4                                # the ESP32 module; everything else is lower
-UFL = (-9.4 - 4.5, 2.6 + 5.0, 2.6)           # U.FL plug on the module (x, y in CAD frame, height above module)
+MODULE = (-4.0, 5.9, 13.2, 16.6)             # ESP32 module: center and size (CAD frame), its antenna end towards +Y, the back
 Z_FLOOR = (9.0, 11.5)                        # chassis floor
 SCREWS = [(-19.5, 0.0), (19.5, 0.0)]         # M2 from below through the base into the columns
 SCREW_L, SCREW_HEAD_D, SCREW_HEAD_H = 12.0, 4.0, 1.6   # M2 x 12 thread-forming, pan head
@@ -118,9 +117,8 @@ USB_RING = (9.95, 4.4, 1.8)                  # pocket round the sealing ring (10
 USB_FIT = (10.3, 4.8)                        # pocket above it; thin ribs in it hold the housing
 USB_RIB, USB_RIB_W, USB_RIB_END = 0.0, 0.9, 2.8    # play of the ribs per side (scrape them until the socket goes in firmly), their width: sides, ends
 # parts under the board (x, y, length in x, length in y, height): fuse, two resistors, two protectors
-UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (3.8, -0.65, 1.1, 0.6, 0.45), (-4.0, 2.8, 1.1, 0.6, 0.45), (-3.5, 0.8, 0.7, 1.1, 0.55), (-3.5, -0.8, 0.7, 1.1, 0.55),
-         (-13.86, 4.4, 0.6, 1.1, 0.45), (-14.84, 4.4, 0.6, 1.1, 0.45)]
-PINS, PIN_R, PIN_GAP = [(3.4, 3.6), (-6.4, -5.4), (7.6, -5.3)], 1.2, 0.1    # chassis pins just above the board: a plug pushed in ends here
+UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (-4.0, -1.6, 1.1, 0.6, 0.45), (-4.0, 2.2, 1.1, 0.6, 0.45), (4.0, -0.8, 0.7, 1.1, 0.55), (4.0, 0.8, 0.7, 1.1, 0.55)]
+PINS, PIN_R, PIN_GAP = [(4.15, 3.95), (-6.2, -5.3), (7.6, -5.3)], 1.2, 0.1    # chassis pins just above the board: a plug pushed in ends here
 # bar over the servo's open side, 2 x M2 x 6 into the columns
 BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
 # spare holes in the chassis, from an earlier version with a battery: (x, y, w, d) and (x, z). Harmless, kept so that the part keeps its strength tests
@@ -399,7 +397,7 @@ def chassis():
                                                        (cx + e + 2.6, Z_FLOOR[1]), (cx + e + 2.6, Z_FLOOR[1] - 1)])
                           .close().extrude(6.05 + 7.4).translate((0, 6.05, 0)))
     # columns carrying the cam housing
-    cols = column(-20.0, 4.9, Z_BOSS + BOSS_H + ROOF + 0.3).union(column(19.75, 5.0, Z_ANT[1]))   # +X: carries the antenna
+    cols = column(-20.0, 4.9, Z_BOSS + BOSS_H + ROOF + 0.3).union(column(19.75, 5.0, Z_ANT[1]))   # +X (once carried a stick-on antenna)
     cols = cols.union(box(17.5, -3.0, Z_FLOOR[1], 2.6, 12, 8.5).edges(">Z and <X").chamfer(2.0))    # thicker around its screw
     cols = cols.cut(cq.Workplane("XY").polyline([(16.0, 1.5), (17.25, 1.8), (20.5, 5.2), (20.5, 9.0), (16.0, 9.0)]).close()
                     .extrude(25.5))                                           # blunt corner
@@ -427,9 +425,8 @@ def chassis():
     housing = housing.cut(cq.Workplane("XY").circle(SERVO["hump_r"] + 0.6).extrude(3).translate((0, 0, zb - 1)))
     housing = housing.intersect(pebble(SKIN + GAP + PLATE + 0.5, foot=False))       # its corners clear the plates
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
-    # LED post to the dome (the LED tab and the FPC antenna live up here)
+    # LED post to the dome (the LED tab lives up here)
     post = box(0, 0, zt, 6, 6, 63.5 - zt).union(box(0, 0, zt, 9, 9, 3))
-    fl = fl.cut(cq.Workplane("XY").center(UFL[0], UFL[1]).circle(2.6).extrude(10.0))                 # room for the antenna plug and its cable
     for (x, y, w, d) in FLOOR_HOLES:
         fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
     cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
@@ -478,19 +475,19 @@ def electronics():
         .cut(box(0, PCB_FLAT - 10, 0, 80, 20, 20))
     for (x, y) in SCREWS:                                  # notches for the base screw bosses (r 2.4 + 0.5)
         pcb = pcb.cut(cq.Workplane("XY").center(x, y).circle(2.9).extrude(20))
-    # component envelope: everything within 2 mm of the edge stays lower (the base wall), U.FL plug on top
+    # component envelope: everything within 2 mm of the edge stays lower (the base wall), except the module
     comps = cq.Workplane("XY").ellipse(PCB_A - 2.0, PCB_B - 2.0).extrude(PARTS_H).translate((0, 0, Z_PCB + PCB_T)) \
         .cut(box(0, PCB_FLAT - 9, 0, 80, 20, 20))
-    ufl = box(UFL[0], UFL[1], Z_PCB + PCB_T + 2.4, 3.2, 3.2, UFL[2])
+    module = box(MODULE[0], MODULE[1], Z_PCB + PCB_T, MODULE[2], MODULE[3], PARTS_H)
     for (x, y) in SCREWS:                                  # no parts beside the bosses (gen_pcb.py placement)
         comps = comps.cut(cq.Workplane("XY").center(x, y).circle(3.4).extrude(20))
     for x, y in PINS:                                      # nothing under the chassis pins
         comps = comps.cut(cq.Workplane("XY").center(x, y).circle(PIN_R + 0.3).extrude(20))
-    parts_env = comps.union(ufl)
+    parts_env = comps.union(module)
     for x, y, w, d, h in UNDER:
         parts_env = parts_env.union(box(x, y, Z_PCB - h, w, d, h))
-    # light's cable (JST SH, 4 pins): socket and plug on the board, plug towards the floor opening at +X
-    parts_env = parts_env.union(box(6.7, 8.95, Z_PCB + PCB_T, 5.6, 6.8, 3.0)).union(box(10.4, 8.95, Z_PCB + PCB_T, 2.6, 5.4, 3.2))
+    # light's cable (JST SH, 4 pins): socket and plug on the board, under the floor opening at +X, plug towards the front
+    parts_env = parts_env.union(box(11.0, 5.9, Z_PCB + PCB_T, 6.8, 5.6, 3.0)).union(box(11.0, 2.2, Z_PCB + PCB_T, 5.4, 2.6, 3.2))
     # break-off LED tab: the LED above the post, the socket and its plug hanging beside the post, towards +X
     led = box(3.15, 0, 63.5, 12.3, 8.4, PCB_T).union(box(0, 0, 63.5 + PCB_T, 1.6, 1.5, 0.6)) \
         .union(box(6.2, 0, 60.5, 5.6, 6.8, 3.0)).union(box(10.0, 0, 60.3, 2.6, 5.4, 3.2))

@@ -43,8 +43,9 @@ cd squeeze/firmware
 ./build.sh child pattern flash monitor             # pattern mode (sends the whole sequence once you pause)
 
 # main board (KiCad 7: apt install kicad kicad-footprints kicad-symbols)
-git show 86643be:squeeze/hardware/kicad/squeeze.kicad_pcb > /tmp/revB.kicad_pcb    # rev B's finished tracks are reused
-OLD_BOARD=/tmp/revB.kicad_pcb python3 squeeze/hardware/tools/gen_pcb.py   # board from parts.py: outline, placement, 5 V path, planes
+cp squeeze/hardware/kicad/squeeze.kicad_pcb /tmp/old.kicad_pcb            # the finished tracks are reused
+OLD_BOARD=/tmp/old.kicad_pcb python3 squeeze/hardware/tools/gen_pcb.py    # board from parts.py: outline, placement, power, USB, planes
+# after moving many parts: gen_pcb.py without OLD_BOARD, then autoroute.py --jar freerouting-1.9.0.jar
 python3 squeeze/hardware/tools/widen.py           # widen power tracks where the copper allows, add the 5 V copper areas
 python3 squeeze/hardware/tools/drc.py             # must say "unconnected: 0"; if not, route.py draws what is missing
 python3 squeeze/hardware/tools/tidy.py            # redraw the tracks neatly (minutes): set TIDY_ONLY to every net but USB, VBUS, CC1, CC2, SERVO_PWM

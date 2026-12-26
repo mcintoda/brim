@@ -53,7 +53,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | TP3 | GND *(hand)* |  | 1: GND |  |
 | TP5 | +3V3 *(hand)* |  | 1: +3V3 |  |
 | TP6 | +5V *(hand)* |  | 1: +5V |  |
-| U1 | ESP32-C3-MINI-1U-N4 | C2911374 | 1,2,11,14,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53: GND; 3: +3V3; 5: IO2; 6: LED_R; 8: EN; 12: V5_SENSE; 16: SERVO_PWM; 18: LED_G; 19: LED_B; 20… | External antenna on the module's U.FL: adhesive 2.4 GHz FPC antenna (hand part) |
+| U1 | ESP32-C3-MINI-1-N4 | C2838502 | 1,2,11,14,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53: GND; 3: +3V3; 5: IO2; 6: LED_R; 8: EN; 12: V5_SENSE; 16: SERVO_PWM; 18: LED_G; 19: LED_B; 20… | Antenna on the module, at the back edge of the board. No copper on any layer there |
 | U3 | TLV76733DRVR | C2848334 | 1,2: +3V3; 3,5,7: GND; 4,6: +5V | 1 A LDO, input up to 16 V (18 V absolute), so it outlives D4's clamp voltage. SNS (2) to OUT |
 | U4 | BMP581 | C5362283 | 1,6,10: +3V3; 2: SCL; 3,5,7,8,9: GND; 4: SDA | I2C address 0x46 (SDO to GND), CSB high = I2C, INT unused = GND. Keep its port hole free of coating. Replaces the BMP280 (discontinued) |
 | U5 | TPS22810DBVR | C205990 | 1: +5V; 2: GND; 3: SERVO_EN; 4: SW_CT; 5,6: VSERVO | 2 A load switch, 79 mohm, 20 V, thermal shutdown. Off: servo disconnected and its capacitors emptied (QOD) |

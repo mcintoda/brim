@@ -118,20 +118,9 @@ def group_4():
     hit = max(vol(foot.translate((0, 0, z)), P["base"]) for z in (1, 4, 8))
     check("chassis lowers onto the base", hit < 0.5, f"worst overlap {hit:.2f} mm^3")
 
-    # antenna: a flat enough strip on the +X column
-    x0, w = U.ANT
-    zs = [U.Z_ANT[0] + 0.3 + i * x0 / 12 for i in range(13)]
-    face = []
-    col = P["chassis"].intersect(U.box(27, 0, 0, 20, 12, 70))
-    for z in zs:
-        e = [max([x / 20 for x in range(342, 460, 2) if solid(col, x / 20, y, z)], default=0) for y in (-3.5, 0, 3.5)]
-        face.append(e)
-    ok = all(min(e) > 17 for e in face) and max(max(e) - min(e) for e in face) < 1.2
-    check("antenna 45.2 x 7.2 mm fits the +X column", ok, f"face x {face[-1][1]:.1f}..{max(e[1] for e in face):.1f} mm")
-
 
 def group_6():
-    # wires (servo 3, LED 4, antenna: about 12 mm^2) and air get from the upper space down to the board (no part may close the floor)
+    # wires (servo 3, LED 4: about 10 mm^2) and air get from the upper space down to the board (no part may close the floor)
     z = U.Z_FLOOR[1] - 0.5
     pts = [(x, y) for x in range(-20, 21) for y in range(-15, 16)
            if (x / 21) ** 2 + (y / 16) ** 2 < 1 and not solid(P["chassis"], x, y, z)

@@ -39,7 +39,7 @@ Nothing here is aimed at certification or volume production. Section 10 notes wh
    hand ──► skin ──► air pressure ──► BMP581                 ──► servo ──► cam ──► plates ──► hand
                                          │ I2C 50 Hz              ▲ PWM          (3 mm)
                                          ▼                        │
-     5 V USB source ──► USB-C socket ──► fuse, clamp ──► 3.3 V ──► ESP32-C3-MINI-1U ──► RGB LED (through the silicone)
+     5 V USB source ──► USB-C socket ──► fuse, clamp ──► 3.3 V ──► ESP32-C3-MINI-1 ──►  RGB LED (through the silicone)
      (bank or adapter)                    │                  │  grip.c  turn.c  shaper.c
                                           └─► switch ─► servo│
                                                              ▼
@@ -119,8 +119,9 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
   These are for resin parts printed upright (the plates on their long edge), and a solver that also counts weaker layers, so they are lower than the figures given for rev B.
   Rev C's chassis has a tapered pad under its floor and thicker plate stops to stay above 2.
+  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; neither should make the chassis weaker. The calculation was not repeated.)
 
-  **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 700 microstrain at 20 N, a plug's usual limit, and 1400 at 40 N. Small
+  **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 740 microstrain at 20 N, a plug's usual limit, and 1480 at 40 N. Small
   ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.
 
   **Not met:** 300 N on the plates while they are out, all of it on the cam (0.9 to 1.4, rev B's figures); harder cases of your own on the 3D page: about 440 N on a
@@ -166,8 +167,9 @@ is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.p
 ![board](img/pcb_layers.png)
 
 **Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
-(only the socket had to move, so rev B's top side is nearly unchanged). 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-338 track segments and 129 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors; one ground pad (C32.2) has one relief spoke instead of two, plus its own via.
+The module sits left of the middle with its antenna at the back edge (away from the USB-C socket and the front screw), the pressure sensor at the left,
+the light's socket at the right. 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
+345 track segments and 112 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
@@ -178,14 +180,14 @@ U1 and U3 are solid on purpose: they carry heat.
 
 | Block | Part (LCSC) | Notes |
 |---|---|---|
-| Radio + MCU | **ESP32-C3-MINI-1U-N4** (C2911374) | External antenna on its U.FL: an adhesive 45 × 7 mm FPC antenna on the outer face of the chassis's tall side column |
+| Radio + MCU | **ESP32-C3-MINI-1-N4** (C2838502) | Antenna on the module, so nothing to plug in or stick on. It lies at the back edge of the board; the whole strip there (43 × 8 mm) has no copper on any layer. Espressif would like 15 mm free of metal all round, which this case can't give: the servo is about 9 mm above it, the USB-C socket 4 mm in front. So the range is less than the plug-in antenna's, by an amount only a test will show (§9). The ESP32-C3-MINI-1U with a plug-in antenna has the same pads and pins, but it is a different board layout |
 | 5 V input | **HRO TYPE-C-31-E-17** (C7424785): upright 16-pin USB-C socket, 6.0 mm high, with a rubber sealing ring, 5 A; 5.1 k from each CC pin to ground, so a USB-C source gives 5 V; fuse **nSMD200-12V** (C22436017: holds 2 A, trips at 3.5 A); surge clamp **SMF5.0A** (C151296: 9.2 V at most) | Plugging in a live cable rings up to about twice 5 V: everything on the 5 V rail is rated above the clamp. Only 10 µF at the plug, the USB limit |
 | 3.3 V | **TI TLV767-33** (C2848334), 1 A, 16 V input | Takes the clamp voltage without help, which most small regulators don't. 80 µA at rest: irrelevant on USB |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF (25 V) and a surge clamp **D6** (SMF5.0A, C151296) behind it | D6 takes what the servo motor feeds back when it brakes or a hand pushes it: 9.2 V at most. Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | Servo current | **TI INA232** (C5447660; it replaced the INA226, which was nearly sold out at JLC), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
 | LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | A plug-in cable to the board: a JST SH 4-pin socket (**SM04B-SRSS-TB**, C160404) at each end, J4 on the board and J5 under the tab, and a ready-made 100 mm Qwiic / STEMMA QT cable. It is not an I2C port. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
-| USB data | On the socket's D− and D+ | For flashing and the self-test. To the module's own USB through **R20, R21** (22 Ω, C25092) next to the module, as Espressif's guidelines suggest. **D2, D3** (TPD1E10B06, C2987697) sit 2.7 mm from the socket's contacts and lead static to ground through two vias each; the resistors come after them, so little of a discharge reaches the chip. The pair is 0.3 mm wide with a 0.2 mm gap, 90 Ω by calculation over the ground on the next layer (that layer is cut where four other tracks cross, so about 75 % of the length has it; the full ground layer lies behind). D+ and D− run side by side on the underside; the two rows of contacts are joined at the socket |
+| USB data | On the socket's D− and D+ | For flashing and the self-test. The module's own USB pins face the socket, so the lines are only about 12 mm long. **D2, D3** (TPD1E10B06, C2987697) sit 4 mm from the socket's middle, right on the lines, and lead static to ground through their own vias; then come **R20, R21** (22 Ω, C25092) next to the module, as Espressif's guidelines suggest, so little of a discharge reaches the chip. D+ and D− run side by side on the underside. At this length and at USB full speed (12 Mbit/s) the impedance hardly matters, so the lines are plain 0.2 mm tracks |
 
 ### Pins (`firmware/main/board.h`)
 | GPIO | Use |
@@ -220,7 +222,7 @@ up to ~4 s late, replayed with their rhythm. `SQZ_STAY_AWAKE` switches dozing of
   level, and flags (weak supply).
 - LEVEL frames go out at 50 per second while squeezing. Broadcast has no retries; at 50 Hz a lost frame
   doesn't matter, and if frames stop for 250 ms the receiver lets go (link-loss safety).
-- **Range:** ESP-NOW typically covers a house and garden at 2.4 GHz. Thick or many walls can drop it.
+- **Range:** ESP-NOW typically covers a house and garden at 2.4 GHz. Thick or many walls can drop it, and the antenna on the module sits low in the unit, under the servo.
   `SQZ_LONG_RANGE` enables Espressif's LR PHY on both units for extra margin.
 - **Different houses** (for example, a parent travelling) would need the internet: Wi-Fi to a home router
   and a small relay such as an MQTT broker. That costs about 50–200 ms of latency, which still feels live.
@@ -321,7 +323,7 @@ egg) and an adult's.
 | Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall over the plates, up to 14 mm of soft silicone at the sides; 51 cm³ (55 g) per unit. The room inside is unchanged by the wide outside, so the air volume is too. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
 | Base | SLA (JLC3DP), white | Flat bottom, four ledges for the board, groove for the skin bead, three screw holes with O-ring seats. The floor is solid, 5.7 mm thick, with the pocket and the opening for the USB-C socket |
-| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Three pins hold the board down over the USB-C socket. Servo cradle, two columns (the tall one carries the antenna), cam housing with the plate tunnels and stops, LED post |
+| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Three pins hold the board down over the USB-C socket. Servo cradle, two columns, cam housing with the plate tunnels and stops, LED post |
 | Servo bar | SLA (JLC3DP), 8228 | Two M2 × 6 screws |
 | Plates ×2, cam | SLA (JLC3DP), 8228 | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
 
@@ -396,7 +398,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
       partner must wake within ~2 s (~4 s after 10 min). Measure the dozing current if the meter can (simulated 2.3 mA, then 1.5 mA).
 - [ ] **Power bank:** leave the unit on the bank for an hour without touching it. One squeeze must still call the partner. If not, the bank switched
       itself off: use another one.
-- [ ] Range: carry one unit through the house. Out of range, a squeeze gives the 3-blink "nobody answered".
+- [ ] Range: carry one unit through the house, held in the hand. Out of range, a squeeze gives the 3-blink "nobody answered". Too short: switch on `SQZ_LONG_RANGE` in both units.
 - [ ] Check the thresholds against the measured squeeze pressures. They follow each holder's noise by themselves
       (never below `on_pa` 150 Pa, `WAKE_PA_MIN` 100 Pa); the simulation assumed ~72 Pa per newton of grip, the CAD
       0.5–2.0 kPa. Pick the unit up and put it down: the partner must not swell.
@@ -417,7 +419,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
   plugged in unattended. This is a condition of the design, since nothing stops a child from peeling the skin off.
 - **Materials:** Dragon Skin is a platinum-cure silicone, skin-safe once fully cured. Post-bake at 60 °C for a few hours to finish the cure.
 - Not certified. Selling it would mean toy safety testing (ASTM F963 / CPSIA in the US, EN 71 / IEC 62115
-  in the EU) and FCC/CE radio approval. The ESP32-C3-MINI-1U module is pre-certified, which helps.
+  in the EU) and FCC/CE radio approval. The ESP32-C3-MINI-1 module is pre-certified, which helps.
 
 ---
 

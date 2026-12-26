@@ -6,7 +6,7 @@ Everything for **one pair** (a parent's unit and a child's unit). Prices are rou
 |---|---|---|---|---|
 | 1 | Main board, assembled (parts on both sides) | **JLCPCB** PCB + PCBA | `hardware/fab/squeeze-gerbers.zip`, `bom_jlc.csv`, `cpl_jlc.csv` | 60–90 for 2 assembled (5 bare), more for the second side: see the quote |
 | 2 | Printed parts for both units + the skin mold | **JLC3DP** | `hardware/mech/out/*.stl` | 40–60 |
-| 3 | Parts JLC does not mount (servo, antenna, O-rings, screws) | Amazon / DigiKey | `hardware/fab/hand_parts.csv`, list below | 30–50 |
+| 3 | Parts JLC does not mount (servo, O-rings, screws) | Amazon | `hardware/fab/hand_parts.csv`, list below | 30–50 |
 | – | Two 5 V sources and USB cables, a USB power meter | [power.md](power.md) | | 30–90 |
 | 4 | Silicone for the skins | Smooth-On dealer / Amazon | the mold from #2 | 70–80 |
 
@@ -52,10 +52,10 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 - Choose **Standard PCBA**, not Economic: Economic assembles one side only.
 - The board is 43 × 44 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
   JLCPCB**, or let JLC panelize it. Remark for the order: "Please add rails, do not break off the LED tab."
-- Assemble **both sides**, quantity 2 (or 3). Nine parts are on the bottom: the light's socket J5 (on the LED tab), the USB-C socket J1, the fuse F1, R12, R13, R20, R21, D2 and D3. Tooling holes: added by JLC.
+- Assemble **both sides**, quantity 2 (or 3). Seven parts are on the bottom: the light's socket J5 (on the LED tab), the USB-C socket J1, the fuse F1, R12, R13, D2 and D3. Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
 - **BOM check:** every line carries its JLC part number. All 29 were in stock on 2026-12-26. The scarcest are the
-  USB-C socket (958), the fuse (2,330) and the ESP32 module (2,365).
+  USB-C socket (958) and the fuse (2,330).
 - **Placement preview: check pin 1 of the polarized parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the corrections listed in the community's JLC rotation database:
   U5, U6 and D5 (SOT-23) +270°, U3 (WSON) +270°. The rest have no database entry. **Compare all of them** with
@@ -63,20 +63,20 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 
   | Part | Pad 1 should be | Board mark |
   |---|---|---|
-  | U1 ESP32-C3-MINI-1U | GND, near the bottom-right corner of the module (module rotated 180°, antenna socket up) | silk circle |
+  | U1 ESP32-C3-MINI-1 | GND, on the left side, just below the antenna. The antenna end points to the LED tab | silk circle |
   | U3 TLV76733 | top-left (OUT) | silk triangle |
   | U4 BMP581 | right side, lower of the two pads (VDDIO) | silk triangle at the bottom-right corner |
   | U5 TPS22810 | top-right (VIN) | silk triangle |
   | U6 INA232 | top row, right end (IN+), nearest the servo pads | silk triangle |
   | D4 SMF5.0A | the band (cathode) on the left | silk bar at the left end |
   | D6 SMF5.0A | the band (cathode) towards the straight front edge | silk bar at that end |
-  | J4 light socket | the contact nearest the board's middle; the opening faces the word LIGHT | silk triangle |
+  | J4 light socket | the contact nearest the board's middle; the opening faces away from the word LIGHT, towards the servo pads | silk triangle |
   | J5 light socket (bottom, on the tab) | the opening faces the tab's outer edge, away from the board | — |
   | D5 BAV99 | top-left of the two pads on the left side | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
-  On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12, R13, R20 and R21 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
+  On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12 and R13 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
   **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side. **D6 the wrong way round** would short the servo's supply.
 - The servo's wires are **not** placed: they are through-hole wire pads you solder yourself. The light plugs in.
 
@@ -118,7 +118,6 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 2 | **Small power bank**, 5 V 2 A or more, and a **short USB-C cable** | see [power.md](power.md) | |
 | 1 | **USB power meter** with maximum hold | Amazon | For the current checks at bring-up |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
-| 2 | **2.4 GHz FPC antenna with U.FL, adhesive**, ~100 mm cable | e.g. TE/Linx ANT-2.4-FPC-LH100UF (DigiKey), SparkFun 18086 | 45 × 7 mm fits the tall side column. Clicks onto the module's U.FL |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
 | 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach |
 | 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, at the front |
@@ -149,9 +148,9 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 2. **Fit the base's pocket.** With a loose socket (or carefully with the board), scrape the six ribs a little at a time until the socket slides in **firmly**. Loose is worse than
    tight: the ribs are what protects the solder joints from a knock on the plug. A plug must go through the opening freely; file the opening if not.
 3. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base. Push one end of the 100 mm cable into the socket under the tab.
-4. **Thread the chassis, before soldering:** the servo's wires (plug cut off), the light's cable and the antenna's wire go from above down through the opening in its floor.
+4. **Thread the chassis, before soldering:** the servo's wires (plug cut off) and the light's cable go from above down through the opening in its floor.
    The servo's wires cannot be passed through later. Then solder the servo's red / brown / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm, push the light's
-   cable into the socket marked **LIGHT**, and click the antenna's U.FL onto the module. Leave board, base and chassis lying loose side by side.
+   cable into the socket marked **LIGHT**. Leave board, base and chassis lying loose side by side.
    The light's plugs fit one way only. **Don't plug a Qwiic sensor in here:** it is the same plug, but not the same signals.
 5. **Flash** through the socket, from a computer:
    ```
@@ -178,8 +177,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Plug the unit in: the servo returns to rest. Unplug it. Slide the plates' bosses into the tunnels and stretch the two
      10 mm O-rings across the pegs. The plates must sit on the housing, with the cam just free between them.
    - Press the bottom of each plate inwards: its foot must touch the post on the floor.
-   - Stick the antenna to the outer face of the tall side column and
-     the LED tab to the post: LED facing up over the post, the socket beside the post on the side of the floor opening. Tuck the cable's slack beside the post.
+   - Stick the LED tab to the post: LED facing up over the post, the socket beside the post on the side of the floor opening. Tuck the cable's slack beside the post.
 10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Lower the chassis until it stands on the base rim: its three pins end just above the board. If it
     rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten. Stretch the skin over until its bead snaps into the
     base groove.
@@ -192,6 +190,6 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.6 mm, ENIG, Standard PCBA on both sides with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
 - [ ] Two loose USB-C sockets for fitting (LCSC C7424785), two small power banks (5 V, 2 A or more), two short cables, a USB power meter
 - [ ] JLC3DP: one set of 6 parts + mold set + cam gauge first; the second set after the trial build
-- [ ] MG90S servos, antennas, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
+- [ ] MG90S servos, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
 - [ ] Base's pocket fitted to a loose socket, cable goes in fully
 - [ ] Dragon Skin 10 MEDIUM, Silc Pig, Ease Release 200, clear acrylic

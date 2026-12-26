@@ -5,7 +5,7 @@
 
 | Part | Datasheet | Checked against the board |
 |---|---|---|
-| U1 ESP32-C3-MINI-1U-N4 | Espressif v2.3 | All 53 pins; 3.0-3.6 V supply |
+| U1 ESP32-C3-MINI-1-N4 | Espressif v2.3 | All 53 pins, land pattern (figure 11-1), antenna area; 3.0-3.6 V supply |
 | U3 TLV76733DRVR | TI TLV767 | WSON-6 pins (OUT, SNS, GND, EN, GND, IN, pad to GND); 16 V input (18 V absolute); 1 A; 1.4 V dropout at most at 1 A; at least 1 uF out |
 | U4 BMP581 | Bosch DS004-13, April 2025 | Pins, I2C wiring (CSB to supply, SDO and INT to ground), pads, no tracks, vias or solder mask under the sensor. Bosch draws one 100 nF at each supply pin; both pins share one supply here with a single 100 nF (C25), 3-4 mm away |
 | U6 INA232AIDDFR | TI SBOSAA2 | Pins, address 0x40 (A0 to ground), 1.7-5.5 V supply, input up to 48 V, 50 uV offset (1 mA here), maker ID in register 0x3E, own 100 nF, separate sense tracks from the pads of R19 (50 mohm: 1.1 A gives 55 mV, range 1.64 A) |

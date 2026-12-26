@@ -24,7 +24,7 @@ IMG = os.path.join(HW, "..", "docs", "img", "pin1_check.png")
 PX_PER_MM = 60
 # (ref, what pad 1 is, half-width of the close-up in mm)
 PARTS = [
-    ("U1", "ESP32-C3-MINI-1U: pin 1 GND, circle mark", 9.5),
+    ("U1", "ESP32-C3-MINI-1: pin 1 GND, circle mark", 9.5),
     ("U3", "TLV76733: pin 1 OUT, triangle mark", 2.0),
     ("U4", "BMP581: pin 1 VDDIO (right side, lower), triangle at that corner", 2.0),
     ("U5", "TPS22810: pin 1 VIN, triangle mark", 2.5),

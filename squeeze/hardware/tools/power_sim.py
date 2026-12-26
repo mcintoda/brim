@@ -3,7 +3,7 @@
 
 A servo starting (or stalled) draws its stall current for tens of ms, far longer than the capacitors can help, so each case
 is a steady state: USB source -> cable, contacts, fuse -> 5 V rail -> 3.3 V regulator -> ESP32, and -> load switch ->
-servo. Taken from datasheets: TLV767 (1.4 V dropout at most at 1 A), TPS22810 (79 mohm), ESP32-C3-MINI-1U. The servo's
+servo. Taken from datasheets: TLV767 (1.4 V dropout at most at 1 A), TPS22810 (79 mohm), ESP32-C3-MINI-1. The servo's
 current and the source's sag are assumptions: measure at bring-up (docs/design.md section 9).
 
     python3 power_sim.py [--tx MA] [--n 20000]
