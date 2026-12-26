@@ -19,8 +19,8 @@ import fit_and_render as F  # noqa: E402
 # ---------------- cells and contacts (mm; PCB coordinates, y down from the antenna edge) ----------------
 CELL_D, CELL_L = 10.5, 44.5                       # largest AAA / FR03 (Energizer L92: 9.5-10.5 x 43.3-44.5)
 CELL_X = (13.4, 24.6)                             # side by side, 0.7 mm apart
-CELL_Y0 = 50.5                                    # top end of the cells; bottom end at 95.0
-CONTACT_L = 2.5                                   # room for a spring or leaf contact at each end (part not chosen yet)
+CELL_Y0 = 46.5                                    # top end of the cells; bottom end at 91.0
+CONTACT_L = 6.5                                   # room for a leaf contact at each end (part not chosen; board pads 8 x 5.8 mm)
 FILM_T = 0.2                                      # insulating film between the cells and the board
 FOAM_FREE, FOAM_NOM = 1.6, 1.25                   # same soft 1/16" foam as v1, one strip per cell
 FOAM_W, FOAM_L = 6.0, 36.0
@@ -139,10 +139,10 @@ def inner_parts():
     p = {"pcb": F.pcb()}
     mx, my = E.pcb_to_dev(19.0, 20.65 / 2)
     p["module"] = F.box(mx, my, 15.5, 20.65, zb, 2.4)
-    ex, ey = E.pcb_to_dev(19.0, (4.6 + 47.0) / 2)                      # everything else on the board: y 4.6..47
-    comps = F.box(ex, ey, E.PCB_W - 0.2, 47.0 - 4.6, zb, 1.35).cut(F.box(mx, my, 15.7, 20.85, zb - 0.1, 2))
-    nx, ny = E.pcb_to_dev(19.0, 98.6)                                  # water NTC (0402) at the bottom edge, clear of the contacts
-    p["parts"] = comps.union(F.box(nx, ny, 0.5, 1.0, zb, 0.55))
+    ex, ey = E.pcb_to_dev(19.0, (4.6 + 30.5) / 2)                      # everything else on the board: y 4.6..30.5
+    comps = F.box(ex, ey, E.PCB_W - 0.2, 30.5 - 4.6, zb, 1.35).cut(F.box(mx, my, 15.7, 20.85, zb - 0.1, 2))
+    nx, ny = E.pcb_to_dev(19.0, 93.0)                                  # water NTC (0402) between the bottom contacts, behind PAD1
+    p["parts"] = comps.union(F.box(nx, ny, 1.0, 0.5, zb, 0.55))
     cy = y_dev(CELL_Y0 + CELL_L / 2)
     cells = film = foam = cont = None
     for x in CELL_X:
