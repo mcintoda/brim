@@ -1,4 +1,6 @@
-# brim v2 case changes
+# brim v2 case changes (Qi version)
+
+> The current v2 direction is the lower-cost AAA version in [`../v2-aaa/`](../v2-aaa/). This one is kept as the alternative.
 
 v1 (`hardware/release/revC-proto-2026-11-23/`, made by `hardware/mech/`) is **ordered: don't change it**.
 Fixes found since then go here. Files to print are in [`out/`](out/); rebuild and check with
