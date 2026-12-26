@@ -101,7 +101,10 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 (`skin.stl` is the cast part: don't print it.)
 
 - Units are **mm**. All files pass `hardware/mech/check_print.py`: closed surfaces, no sealed hollows, walls ≥ 0.8 mm, and
-  room for JLC's ±0.2 mm tolerance in every fit.
+  0.2 mm or more of play in the moving fits. Tighter on purpose, so they may need a file or fine sandpaper: the USB socket's pocket (scraped to fit) and the mold's pins and keys (0.13 mm).
+- **JLC may ask about thin walls.** Its minimum is 0.8 mm, but its general advice is 2 mm or more. Here the base's rim behind the skin's groove is 1.0 mm all the way round,
+  and small spots of the chassis are 0.8 mm. Accept the warning if it says "thin wall"; stop and ask if it says a part cannot be printed.
+- **Keep the resin parts cool:** 8228 starts to soften at about 56 °C (JLC's data sheet). Never leave a unit in a hot car, and never put resin parts in the oven with the skins.
 - Ask for **no support marks inside the mold cavity or on the core's dome** (order remark): they would show on the skin.
 - **Print direction** (order remark): "chassis upright, plates standing on their long edge". The strength figures assume this: lying the other way, the chassis came out
   at 1.3 instead of about 2 in the hard-grip calculation.
