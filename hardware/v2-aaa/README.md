@@ -4,7 +4,11 @@ Replaces the Qi-charged v2 in [`../v2/`](../v2/), which is kept in case Qi wins 
 **Don't order any v2 parts until v1 is fully tested.** Nothing here has been made or tested.
 Rebuild and check the case with `python3 hardware/v2-aaa/build.py`; files are in [`out/`](out/).
 
+![Front, back, and in its bracket](out/view_closed.png)
+![Opened up](out/view_exploded.png)
 ![Sections through the case](out/section.png)
+
+The battery contacts are drawn as plain blocks: the part is not chosen. The color pictures come from `tools/render3d.py`.
 
 ## What changes from v1
 | | v1 | v2 AAA |

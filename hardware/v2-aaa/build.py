@@ -53,6 +53,12 @@ def y_dev(y):
     return E.pcb_to_dev(19.0, y)[1]
 
 
+def back_dev(x, y):
+    """PCB x, y (seen from the front) -> device X, Y with the parts side toward the plug: left and right swap. E.pcb_to_dev does
+    not swap them, which is fine only for things on or symmetric about the center line (x = 19), as everything in v1's case is."""
+    return -E.pcb_to_dev(x, y)[0], E.pcb_to_dev(x, y)[1]
+
+
 def br_y0():
     return -E.OUT_L / 2 - 2.0
 
@@ -111,7 +117,7 @@ def make_cover():
     cx, cy = E.pcb_to_dev((x0 + x1) / 2, (y0 + y1) / 2)
     c = F.box(cx, cy, x1 - x0, y1 - y0, F.Z_BACK_PCB + 2.4 + COVER_TAPE, COVER_T).edges("|Z").fillet(COVER_R)
     x, y, w, l = COVER_WIRE
-    hx, hy = E.pcb_to_dev(x, y)
+    hx, hy = back_dev(x, y)
     return c.cut(F.box(hx, hy, w, l, F.Z_BACK_PCB, 10).edges("|Z").fillet(1.0))
 
 
@@ -161,7 +167,7 @@ def inner_parts():
     comps = F.box(ex, ey, E.PCB_W - 0.2, 30.5 - 4.6, zb, 1.35).cut(F.box(mx, my, 15.7, 20.85, zb - 0.1, 2))
     p["parts"] = comps
     for x, y, w, l, h in ((19.0, 92.3, 2.0, 2.0, 0.8), (18.2, 89.2, 0.9, 1.7, 0.95)):      # M117Z and its capacitor, between the cells
-        p["parts"] = p["parts"].union(F.box(*E.pcb_to_dev(x, y), w, l, zb, h))
+        p["parts"] = p["parts"].union(F.box(*back_dev(x, y), w, l, zb, h))
     cy = y_dev(CELL_Y0 + CELL_L / 2)
     cells = film = foam = cont = None
     for x in CELL_X:
@@ -176,7 +182,7 @@ def inner_parts():
     p.update(cells=cells, film=film, foam=foam, contacts=cont)
     x, y, w, l = COVER_TAPE_BOX
     p["cover"] = make_cover()
-    p["tape"] = F.box(*E.pcb_to_dev(x, y), w, l, zb + 2.4, COVER_TAPE)
+    p["tape"] = F.box(*back_dev(x, y), w, l, zb + 2.4, COVER_TAPE)
     p["piezo"] = (cq.Workplane("XY").workplane(offset=E.DEPTH - E.T_BACK - 0.46).center(0, y_dev(23.5)).circle(10.0).extrude(0.45))
     p["screws"] = F.parts()["screws"]
     return p
