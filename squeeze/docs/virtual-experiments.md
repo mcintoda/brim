@@ -290,7 +290,7 @@ supply rules (`supply.c`), with the same protection against judging the voltage 
 
 ## 9. Round 6: the servo current monitor
 
-U6 (INA226) was added so that the unit notices a servo close to stalling by itself. The simulator now has the chip, a jammed mechanism (`B at 8 jam 1`) and
+U6 (INA232) was added so that the unit notices a servo close to stalling by itself. The simulator now has the chip, a jammed mechanism (`B at 8 jam 1`) and
 the servo's starting surge (0.9 A), which must not count as a stall.
 
 | Run | Before | With the monitor |

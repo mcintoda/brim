@@ -119,9 +119,9 @@ P("D6", "Diode_SMD:D_SOD-123F", "SMF5.0A", {"1": "VSERVO", "2": GND}, lcsc="C151
   note="clamp for what the servo motor feeds back when it brakes or is pushed; same part as D4")
 P("R19", "Resistor_SMD:R_0805_2012Metric", "50m", {"1": "VSERVO", "2": "SERVO_5V"}, rating="1% 0805 750mW", lcsc="C42389461",
   note="servo current sense: 1 A gives 50 mV and 50 mW. Behind C17 + C18, so it sees the servo alone")
-P("U6", "Package_SO:VSSOP-10_3x3mm_P0.5mm", "INA226AQDGSRQ1",
-  {"1": GND, "2": GND, "3": None, "4": "SDA", "5": "SCL", "6": "+3V3", "7": GND, "8": "SERVO_5V", "9": "SERVO_5V", "10": "VSERVO"},
-  lcsc="C2653835", note="servo current and voltage monitor, I2C address 0x40. 0.05 mA per step, up to 1.64 A. ALERT (3) unused")
+P("U6", "Package_TO_SOT_SMD:SOT-23-8", "INA232AIDDFR",
+  {"1": "VSERVO", "2": "SERVO_5V", "3": GND, "4": "+3V3", "5": "SCL", "6": "SDA", "7": GND, "8": None},
+  lcsc="C5447660", note="servo current monitor, I2C address 0x40 (A0 to GND). 0.05 mA per step, up to 1.64 A. ALERT (8) unused")
 C("C26", "100nF", "+3V3", GND, rating="16V X7R 0402")
 P("J2", WIRE3, "Servo MG90S", {"1": "SERVO_5V", "2": GND, "3": "SERVO_SIG"}, placed=False,
   note="metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3")

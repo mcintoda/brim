@@ -27,7 +27,7 @@
 #include "grip.h"
 #include "pattern.h"
 #include "hw.h"
-#include "ina226.h"
+#include "ina232.h"
 #include "radio.h"
 #include "sdkconfig.h"
 #include "shaper.h"
@@ -137,7 +137,7 @@ static woke_t doze(bool sensor_ok)
     if (sensor_ok)
         bmp581_sleep();
     if (ina_ok)
-        ina226_sleep();
+        ina232_sleep();
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS;
     for (;;) {
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
@@ -202,9 +202,9 @@ static void session(woke_t woke, bool sensor_ok)
     if (sensor_ok)
         bmp581_start_stream();
     if (!ina_ok)
-        ina_ok = ina226_init() == ESP_OK;
+        ina_ok = ina232_init() == ESP_OK;
     if (ina_ok)
-        ina_ok = ina226_start() == ESP_OK;
+        ina_ok = ina232_start() == ESP_OK;
 
     grip_cfg_t gc = grip_default_cfg();
     grip_t grip;
@@ -521,12 +521,12 @@ static void session(woke_t woke, bool sensor_ok)
         if (supply.no_servo || sags() >= SAGS_NO_SERVO)
             target = 0.0f;
         /* the servo's current: close to stalling = give way, also when the pressure sensor or the skin fails */
-        if (ina_ok && ina226_read(&servo_ma) == ESP_OK) {
+        if (ina_ok && ina232_read(&servo_ma) == ESP_OK) {
             ina_bad = 0;
         } else {
             servo_ma = 0.0f;
             if (++ina_bad % 50 == 0)   /* once a second: it may come back */
-                ina_ok = ina226_init() == ESP_OK && ina226_start() == ESP_OK;
+                ina_ok = ina232_init() == ESP_OK && ina232_start() == ESP_OK;
         }
         push_ma = fmaxf(push_ma, servo_ma);
         bool was_stalled = stall.tripped;
@@ -642,7 +642,7 @@ static void selftest(bool sensor_ok)
     ESP_LOGI(T, "servo: slowly out and back, then two quick pushes (watch the plates move 3 mm and back; no buzzing at the ends)");
     int v_min = v5;
     float ma = 0.0f, ma_slow = 0.0f, ma_quick = 0.0f, ma_rest = 0.0f;
-    bool meter = ina_ok && ina226_start() == ESP_OK, trip = false;
+    bool meter = ina_ok && ina232_start() == ESP_OK, trip = false;
     stall_cfg_t stc = stall_default_cfg(CONFIG_SQZ_STALL_MA);
     stall_t stall;
     stall_init(&stall, &stc);
@@ -650,7 +650,7 @@ static void selftest(bool sensor_ok)
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG * f, false, now_ms());
         vTaskDelay(pdMS_TO_TICKS(30));
-        if (meter && ina226_read(&ma) == ESP_OK)
+        if (meter && ina232_read(&ma) == ESP_OK)
             ma_slow = fmaxf(ma_slow, ma);
     }
     for (int i = 0; i < 60; i++) {   /* two sudden pushes, 0.3 s out and 0.3 s back: the servo's highest current */
@@ -661,7 +661,7 @@ static void selftest(bool sensor_ok)
             if (v < v_min)
                 v_min = v;
         }
-        if (meter && ina226_read(&ma) == ESP_OK) {
+        if (meter && ina232_read(&ma) == ESP_OK) {
             ma_quick = fmaxf(ma_quick, ma);
             trip |= stall_update(&stall, ma, i % 15 == 0, true, true, DT);
         }
@@ -669,7 +669,7 @@ static void selftest(bool sensor_ok)
     for (int i = 0; i < 40; i++) {   /* hold rest, then its 5 V switches off */
         servo_set(CONFIG_SQZ_SERVO_REST_DEG, true, now_ms());
         vTaskDelay(pdMS_TO_TICKS(20));
-        if (i == 19 && meter && ina226_read(&ma) == ESP_OK)
+        if (i == 19 && meter && ina232_read(&ma) == ESP_OK)
             ma_rest = ma;
     }
     ok = v_min > PUSH_MIN_MV;
@@ -678,7 +678,7 @@ static void selftest(bool sensor_ok)
              ok ? "PASS" : "FAIL (expected more than 4.3 V: use a thicker or shorter cable, or a 2 A port)");
     if (!meter) {
         fails++;
-        ESP_LOGE(T, "servo current: FAIL (no INA226 at 0x40: check U6 soldering)");
+        ESP_LOGE(T, "servo current: FAIL (no INA232 at 0x40: check U6 soldering)");
     } else {
         ok = ma_quick > SERVO_MIN_MA && !trip;
         fails += !ok;
@@ -710,7 +710,7 @@ void app_main(void)
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
-    ina_ok = ina226_init() == ESP_OK;
+    ina_ok = ina232_init() == ESP_OK;
     if (!ina_ok)
         ESP_LOGE(TAG, "servo current monitor missing: only the pressure sensor protects the servo");
     servo_init(CONFIG_SQZ_SERVO_REST_DEG);

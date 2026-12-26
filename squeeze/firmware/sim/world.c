@@ -416,7 +416,7 @@ static void bmp_run(unit_t *u)
     else u->conv_end += ((now - u->conv_end) / 10000 + 1) * 10000;
 }
 
-/* INA226: powers up running; the last result stays in the register when it is switched off */
+/* INA232: powers up running; the last result stays in the register when it is switched off */
 static void w_ina_write(int k, uint8_t reg, uint16_t val)
 {
     account(&U[k], 0);
@@ -424,7 +424,7 @@ static void w_ina_write(int k, uint8_t reg, uint16_t val)
 }
 static uint16_t w_ina_read(int k, uint8_t reg)
 {
-    return reg == 0xFE ? 0x5449 : reg == 1 ? (uint16_t)(int16_t)lround(fmin(U[k].ina_ma, 1638) * 20) : 0;   /* 50 mohm, 2.5 uV */
+    return reg == 0x3E ? 0x5449 : reg == 1 ? (uint16_t)(int16_t)lround(fmin(U[k].ina_ma, 1638) * 20) : 0;   /* 50 mohm, 2.5 uV */
 }
 
 static void w_i2c_write(int k, uint8_t reg, uint8_t val)
