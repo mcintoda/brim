@@ -124,13 +124,13 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 1 | **USB power meter** with maximum hold | Amazon | For the current checks at bring-up |
 | 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
-| 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach |
+| 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach. An "M2 self-tapping, pan head" kit with 6, 10 and 12 mm covers all three lengths. Not machine screws, not M2.6 |
 | 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, at the front |
 | 4 | the same, **M2 × 6** | | 2 per unit, for the servo bar |
 | 6 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under the heads of the three base screws: seals the air volume |
 | — | 5-minute epoxy | | Fixes the horn in the cam |
 | 2 | Loose USB-C socket **HRO TYPE-C-31-E-17** | LCSC C7424785 | Only to fit the base's pocket before the boards arrive |
-| 2 | **Qwiic / STEMMA QT cable, 100 mm**, JST SH 4-pin plug at **both** ends | Adafruit 4210 or SparkFun's 100 mm Qwiic cable | For the light. 50 mm is too short |
+| 2 | **Qwiic / STEMMA QT cable, 100 mm**, JST SH 4-pin plug at **both** ends | SparkFun PRT-17259 (in stock 2026-12-26), PiShop.us, or Adafruit 4210 (out of stock that day) | For the light. 50 mm is too short |
 | — | **Neutral-cure** RTV silicone | | For the skin's groove, if it leaks. Not the kind that smells of vinegar: it corrodes copper |
 
 ## 4. Skins (the only home process)
