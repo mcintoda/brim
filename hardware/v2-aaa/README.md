@@ -55,6 +55,10 @@ Through a regulator at 85–88 % from ~3 V that is about 2 mAh/day. 1,200 mAh gi
 - **The cells must not be charged:** nothing on the board, USB included, may feed current back into them.
 - **Vent:** a 3 mm hole in the plug under a stick-on waterproof membrane, meant to let slow gas out of the sealed case.
   It isn't sized for a failing cell. The patch sits above the full line but still gets wet and can be under water.
+- **Failing cell:** Energizer's application manual says not to obstruct the cell's own pressure vent (opens at ~150 °C), so leave the cell
+  ends open: no potting. What a venting cell does to this sealed case has not been worked out.
+- **Peak current:** Wi-Fi draws ~0.35 A at 3.3 V, about 0.6 A from the cells. Energizer gives 2.0 A continuous for the AA size; a seller lists
+  1.5 A for AAA. Confirm it on the L92 datasheet.
 - **Door:** four screws, so it needs a tool to open. That is meant to keep children away from the cells.
 - **The user opens the seal.** This is the main leak risk of this version. Pack a spare greased O-ring and show the steps.
   Self-tapping screws wear the plastic: test 10 open-and-close cycles, then a leak test.
