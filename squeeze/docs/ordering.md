@@ -58,7 +58,9 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   USB-C socket (958) and the fuse (2,330).
 - **Placement preview: check pin 1 of the polarized parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the corrections listed in the community's JLC rotation database:
-  U5, U6 and D5 (SOT-23) +270°, U3 (WSON) +270°. The rest have no database entry. **Compare all of them** with
+  U5, U6 and D5 (SOT-23) +270°. U3 (WSON) has +270° too, taken from similar packages: the database doesn't list it. The rest have no entry.
+  **Look hardest at U1, J4 and J5:** related modules are turned 90° and related JST sockets 180° in that database, so these may well
+  look wrong in the preview until you turn them. **Compare all of them** with
   **[docs/img/pin1_check.png](img/pin1_check.png)** (red ring = pad 1):
 
   | Part | Pad 1 should be | Board mark |

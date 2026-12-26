@@ -6,14 +6,14 @@
 Writes:
   squeeze-gerbers.zip   upload at jlcpcb.com (4 layers, 1.6 mm)
   bom_jlc.csv           assembly BOM: Comment, Designator, Footprint, LCSC Part #
-  cpl_jlc.csv           placement: the USB-C socket and five small parts on Bottom, the rest on Top
+  cpl_jlc.csv           placement: seven parts on Bottom, the rest on Top
   hand_parts.csv        what JLC does not place (wired by hand)
 
 Values and LCSC numbers come from parts.py (the source of truth); the board's footprint values
 are synced from it first, so a value change never needs a re-route.
 JLC rotations: KiCad and JLC sometimes disagree per package. ROT_FIX holds the corrections for the
 packages on this board that JLCKicadTools' rotation database (cpl_rotations_db.csv, the community record
-of JLC's placement previews) lists. The rest (U1, U4, D1, D4, D6) have no entry: check them in the preview
+of JLC's placement previews) lists. U3's is inferred from similar packages. The rest (U1, U4, J4, J5, D1, D4, D6) have no entry: check them in the preview
 against docs/img/pin1_check.png and add a line here if one is turned.
 """
 import csv
@@ -34,7 +34,7 @@ OUT = os.path.join(HW, "fab")
 LAYERS = "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,F.Paste,B.Paste,Edge.Cuts"
 ROT_FIX = [           # (footprint name regex, degrees to add), from JLCKicadTools/cpl_rotations_db.csv
     (r"^SOT-23", 270),                                               # U5, U6, D5
-    (r"^WSON-6", 270),                                               # U3
+    (r"^WSON-6", 270),                                               # U3: not listed; inferred from VSON-8, USON-10
 ]
 
 
