@@ -15,7 +15,7 @@ Rebuild: `python3 hardware/v3-wired/build.py` (parts and fit check), `render.py`
 | In the water | Everything, with 2 lithium cells | Sensors only, filled solid with potting |
 | Changing batteries | Opens the waterproof seal | Opens the dry box; the probe is never opened |
 | Batteries | 2 × AAA lithium only | 2 × AA, ordinary alkaline |
-| Battery life (estimate) | ~1.5 years | ~1.5 years |
+| Battery life (estimate) | ~1.5 years | ~2 years |
 | Thickness in the tub | 15.7 mm + bracket | 8.1 mm (13.1 at the suction cup mounts), 41.8 × 79.6 mm |
 | Wi-Fi | Radio partly below the water line | Radio outside the tub, should be better |
 | Parts and assembly, printed / molded | $32.50 / $22.90 | about $36 / $25.50, many parts guessed |
@@ -25,6 +25,7 @@ Rebuild: `python3 hardware/v3-wired/build.py` (parts and fit check), `render.py`
 - **Same electrodes as v1**, same size and 1.2 mm front wall, so v1's measurements and level code should carry over. Check after potting: it changes the dry readings a little.
 - **The FDC1004 sits in the probe.** Only digital signals run in the cable. Running the electrodes through 1.5 m of cable would add far more capacitance
   than the ~4 pF the water adds, and it would change whenever the cable moved.
+- FDC1004DGSR (C2865994) was in stock at JLC on 2026-12-26: 5,293 at $2.38 each for 100.
 - M117Z for water temperature, at the bottom. LIS2DW12 for tilt: it has to be in the probe, or a probe knocked loose goes unnoticed.
 - No openings, screws or O-ring. The weak point is the cable entry: water can creep along inside the jacket. Strip each wire bare for a few mm inside the
   potting so it is blocked there, and rough up the jacket so the potting grips.
@@ -45,8 +46,8 @@ Rebuild: `python3 hardware/v3-wired/build.py` (parts and fit check), `render.py`
 
 ## Noticing the water
 v1 wakes when water touches a pad wired to the main chip. That can't work through the cable, so the box has to look:
-- The ESP32-S3's low-power core reads PAD1 every 5 s while the main chip sleeps. Estimate: about 12 µA extra, ~1.5 years per pair of AA at one bath a day.
-- Waking the whole chip instead is simpler, but costs about 200 µA: roughly 5 months. Good enough for a first prototype.
+- The ESP32-S3's low-power core reads PAD1 every 5 s while the main chip sleeps. Estimate: about 12 µA extra on v2's ~12 µA sleep and 1.35 mAh/day of use, through an 87 % regulator from ~2.6 V: about 2.8 mAh/day. 2,200 mAh usable gives ~2 years at one bath a day.
+- Waking the whole chip instead is simpler, but costs about 200 µA: roughly 7 months. Good enough for a first prototype.
 
 ## Hazards to settle
 - **Cable:** a loop over a tub rim can catch a child or trip someone. Keep it short, clip it at the rim, and consider a plug that pulls apart. brim is not a safety device.

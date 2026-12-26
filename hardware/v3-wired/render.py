@@ -66,7 +66,7 @@ def view_open():
             b += R.actor(R.poly_of(w, n), C[n], 1, dz.get(n, 26))
     out = []
     for i, (acts, labels) in enumerate(((a, (("Back, holds 2 suction cups", 205, 278), ("Potting fills it solid", 470, 212), ("Sensor board", 640, 165), ("Case, water side", 1040, 1112))),
-                                        (b, (("Lid", 330, 1120), ("Gasket", 235, 368), ("2 × AA", 515, 362), ("Holder", 640, 283), ("Wi-Fi board", 930, 940), ("Base", 880, 203)))))):
+                                        (b, (("Lid", 330, 1120), ("Gasket", 235, 368), ("2 × AA", 515, 362), ("Holder", 640, 283), ("Wi-Fi board", 930, 940), ("Base", 880, 203))))):
         p = os.path.join(R.TMP, f"open{i}.png"); R.shoot(acts, p, (1300, 1300), 52, 20, (1.15, 0.98)[i]); im = Image.open(p).convert("RGB")
         d = ImageDraw.Draw(im); f = ImageFont.truetype(R.FONT, 28)
         for t, x, y in labels:
