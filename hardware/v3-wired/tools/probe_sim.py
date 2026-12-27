@@ -21,7 +21,8 @@ OUT = os.path.join(sch.V3, "out", "probe_sim.json"); H = 0.5
 S.PCB = os.path.join(sch.V3, "kicad", "brim_probe.kicad_pcb"); S.BOARD = (100.0, 138.0, 50.0, 125.8); Y1 = 125.0      # PAD1's bottom edge
 S.COND = {"SHIELD": ["SHIELD"], "PAD1": ["PAD1"], "PAD5": ["PAD5"], "PAD6": ["PAD6"], "REF": ["PAD_REF"], "WATER": []}
 S.NAMES = list(S.COND); S.NET2C = {n: i + 1 for i, c in enumerate(S.NAMES) for n in S.COND[c]}
-PADS = ("PAD1", "PAD5", "PAD6", "REF"); FRONT, ER_CASE, POT, ER_POT, BACK, SIDE = 1.2, 2.9, 4.4, 3.5, 1.5, 1.9
+PADS = ("PAD1", "PAD5", "PAD6", "REF"); RIB, WALL, ER_CASE, POT, ER_POT, BACK, SIDE = 0.3, 1.2, 2.9, 5.0, 3.5, 1.5, 1.9
+FRONT = RIB + WALL      # potting under the board's front, then the case wall
 
 
 def solve(level, ground=True):
@@ -36,7 +37,7 @@ def solve(level, ground=True):
     brd = (xc[:, None] > x0) & (xc[:, None] < x1) & (yc[None] > y0) & (yc[None] < y1)
     for k, q in enumerate(zc):
         if zb < q < FRONT:
-            case = q > 0 or q < -0.89 - POT
+            case = q > RIB or q < -0.89 - POT
             c.E[:, :, k] = np.where(inn, np.where(brd, c.E[:, :, k] if -0.89 < q < 0 else (ER_CASE if case else ER_POT), ER_CASE), 1.0)
         elif q > FRONT:
             c.E[:, :, k] = 1.0

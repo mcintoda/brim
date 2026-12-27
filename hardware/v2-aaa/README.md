@@ -18,6 +18,7 @@ The battery contacts are drawn as plain blocks: the part is not chosen. The colo
 | Water sensing | FDC1004 | The ESP32-S3's own touch inputs, same electrodes |
 | Water temperature | TMP117 | M117Z, lower cost, same pads |
 | Thickness | 10.45 mm | 15.7 mm |
+| Plug | Screw holes open into the case, 0.1 mm gap to the cup, 0.6 mm lip | Screw holes end in solid plastic (≥ 1 mm), 0.2 mm gap, 1.0 mm lip, screws further from the edge, deeper lettering |
 | Outline, board size, O-ring, screws | 43.8 × 107.6 mm | The same |
 | Weight (estimate) | | ~55 g. It floats, so the bracket has two spring fingers that click into the cup |
 | Bracket | 18.1 cm³ | 12.7 cm³: 2.5 mm plate, thick only at the keyholes. 40 mm cups |

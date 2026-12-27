@@ -16,7 +16,7 @@ import render3d as R  # noqa: E402
 
 C = {"probe_tray": "#dfe9ee", "probe_back": "#8fa5b3", "probe_board": "#1d6b3f", "probe_chips": "#26292d", "cable_in_probe": "#33393f", "potting": "#e8d9a8",
      "box_base": "#c3cdd2", "box_lid": "#dfe9ee", "holder": "#33393f", "aa": "#c9a24a", "main_board": "#1d6b3f", "module": "#b9bec3", "main_chips": "#26292d",
-     "buzzer": "#d8b24a", "button": "#e6e8ea", "probe_plug": "#f2efe4", "gasket": "#4a4f55"}
+     "buzzer": "#d8b24a", "button": "#e6e8ea", "probe_plug": "#f2efe4", "cable_in_box": "#33393f", "grommet": "#111416", "lid_screws": "#5b6670", "gasket": "#4a4f55"}
 
 
 def board_face(name, side, x, y, z):
@@ -64,7 +64,7 @@ def view_set():
         a += place(R.actor(R.poly_of(w, n), C[n]), 45, 0, 0)
     top = -10 + B.P_OL / 2
     a += tube([(-75, top + 2, 12 - B.CABLE_Z), (-75, top + 20, 7), (-62, top + 38, 7), (-40, top + 34, 7), (-26, top, 7), (-22, -45, 7), (-5, -72, 7),
-               (30, -78, 9), (45 + B.MX, -62, 11), (45 + B.MX, -B.B_OL / 2 + 1, 11.5)], B.CABLE_D / 2)
+               (30, -78, 9), (45 + B.MX, -62, B.GROM_Z), (45 + B.MX, -B.B_OL / 2 + 1, B.GROM_Z)], B.CABLE_D / 2)
     R.shoot(a, os.path.join(OUT, "view_set.png"), (2200, 1500), -16, 20, 1.35)
 
 
@@ -73,14 +73,14 @@ def view_open():
     dz = {"probe_tray": 0, "probe_board": 24, "probe_chips": 24, "cable_in_probe": 24, "potting": 46, "probe_back": 74}
     for n, w in {"probe_tray": B.make_tray(), "probe_back": B.make_back(), **B.probe_inner()}.items():
         a += R.actor(R.poly_of(w, n), C[n], .55 if n == "potting" else 1, dz[n])
-    a += board_face("probe", "B", 0, 0, B.P_FRONT + B.P_T + dz["probe_board"])
+    a += board_face("probe", "B", 0, 0, B.P_FRONT + B.P_RIB + B.P_T + dz["probe_board"])
     b = board_face("box", "F", B.MX, 0, B.B_BACK + B.MB_UP + B.MB_T + 26)
     dz = {"box_base": 0, "holder": 26, "aa": 52, "gasket": 86, "box_lid": 104}
     for n, w in {"box_base": B.make_base(), "box_lid": B.make_lid(), **B.box_inner()}.items():
-        if n != "buzzer":                                 # hidden behind the lid
+        if n not in ("buzzer", "lid_screws"):                                 # hidden behind the lid
             b += R.actor(R.poly_of(w, n), C[n], 1, dz.get(n, 26))
     out = []
-    for i, (acts, labels) in enumerate(((a, (("Back, holds 2 suction cups", 205, 278), ("Potting fills it solid", 470, 212), ("Sensor board", 640, 165), ("Case, water side", 1040, 1112))),
+    for i, (acts, labels) in enumerate(((a, (("Back, holds 2 suction cups", 205, 278), ("Potting fills it solid", 430, 165), ("Sensor board", 650, 108), ("Case, water side", 1040, 1112))),
                                         (b, (("Lid", 330, 1120), ("Gasket", 235, 368), ("2 × AA", 515, 362), ("Holder", 640, 283), ("Wi-Fi board", 930, 940), ("Base", 880, 203))))):
         p = os.path.join(R.TMP, f"open{i}.png"); R.shoot(acts, p, (1300, 1300), 52, 20, (1.15, 0.98)[i]); im = Image.open(p).convert("RGB")
         d = ImageDraw.Draw(im); f = ImageFont.truetype(R.FONT, 28)

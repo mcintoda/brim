@@ -34,9 +34,14 @@ COVER_TAPE_BOX = (19.0, 13.5, 13.0, 12.0)         # tape on the can only, clear 
 
 E.STACK = E.PCB_T + FILM_T + CELL_D + FOAM_NOM
 E.DEPTH = E.T_FRONT + E.STACK + E.T_BACK
-E.SKIRT_Z0 = E.DEPTH - 6.4
-E.GROOVE_Z0 = E.SKIRT_Z0 + 0.6
-E.SCREW_Z = E.DEPTH - 2.1
+# weak spots and leak path found in the 2026-12-27 check of the ordered v1 parts
+E.PLUG_CLR, E.GLAND_DEPTH = 0.20, 0.95            # v1: 0.10, 1.05. More room for print error, same O-ring squeeze when centered
+E.SKIRT_Z0 = E.DEPTH - 7.9
+E.GROOVE_Z0 = E.SKIRT_Z0 + 1.0                    # lip under the O-ring: v1 0.6
+E.SCREW_Z, E.SCREW_Y = E.DEPTH - 3.0, (-40.0, 30.0)   # v1's screw head recess stopped 0.1 mm from the edge
+E.SCREW_BOSS = 5.0                                # screw holes end in solid plastic (v1: open into the case)
+BACK_DEBOSS = 0.5                                 # lettering depth on the back (v1: 0.35)
+brand.FONT_SMALL = brand.FONT_LOGO                # bold small text
 
 # ---------------- gas vent: a hole through the plug covered by a bought stick-on waterproof membrane ----------------
 VENT_Y, VENT_HOLE, VENT_PATCH, VENT_RECESS = 36.0, 3.0, 10.4, 0.4    # patch 10 mm across; above the full line
@@ -97,7 +102,9 @@ def make_cup():
 
 
 def make_plug():
+    old, brand.DEBOSS = brand.DEBOSS, BACK_DEBOSS
     plug = E.make_plug()
+    brand.DEBOSS = old
     vy = y_dev(VENT_Y)
     wp = cq.Workplane("XY").workplane(offset=E.DEPTH - E.T_BACK - 0.5).center(0, vy)
     plug = plug.cut(wp.circle(VENT_HOLE / 2).extrude(E.T_BACK + 1))
@@ -247,6 +254,7 @@ def main():
         if v > 1e-3:
             bad = True
             print(f"OVERLAP {a} vs {b}: {v:.3f} mm3")
+    bad |= not F.plug_checks(made["plug"])
     # buoyancy: does it float out of the bracket?
     solid = (cq.Workplane("XY").placeSketch(E.rrect(E.OUT_W, E.OUT_L, E.OUT_R)).extrude(E.DEPTH).faces("<Z").edges().fillet(E.EDGE_FILLET))
     vol = solid.val().Volume() / 1000

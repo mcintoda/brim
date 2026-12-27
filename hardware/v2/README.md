@@ -15,13 +15,19 @@ Fixes found since then go here. Files to print are in [`out/`](out/); rebuild an
 | Bracket | Slots run up | Slots run sideways, one each way | Lifting brim out can't slide the bracket up and off its cups |
 | Bracket | Upper drain slot cuts into a keyhole pocket | Slots moved between the keyholes, 10.75 mm clear | No weak spot |
 | Bracket | Plate corners R3, 0.5 mm sliver at the side wall | R1 | No sliver |
-| Cup, plug | Old logo (as ordered) | New B logo and BRIM wordmark | New branding. The cup's shape is otherwise unchanged, and a v2 plug or bracket also fits a v1 cup |
+| Plug | Screw holes open into the case, behind the O-ring | They end in solid plastic, at least 1 mm thick | Water at a screw could get in without passing the O-ring |
+| Cup, plug | 0.1 mm between the screw head recess and the edge | 0.8 mm; lower screws moved to clear the coil | It could chip |
+| Plug | 0.6 mm lip under the O-ring | 0.9 mm | Under JLC's 0.8 mm minimum |
+| Plug | 0.1 mm gap to the cup | 0.2 mm, same 22 % squeeze when centered | JLC's tolerance is about ±0.2 mm, so it could jam |
+| Plug | 1.5 mm back, lettering 0.35 mm deep | 2.0 mm back, bold lettering 0.5 mm deep | Room for the above. The case is 0.5 mm thicker (10.95 mm), and so is the gap to the Qi pad |
+| Cup, plug | Old logo (as ordered) | New B logo and BRIM wordmark | New branding. **v1 and v2 parts don't mix:** order a full set |
 
 Both versions use the same O-ring (82 × 1.5 mm) and 1/16" soft foam. The v2 bracket takes 40 mm suction cups.
 **Don't order any v2 parts until v1 is fully tested.**
 
 ## Decide after testing v1
-- **O-ring squeeze:** set `GLAND_DEPTH` from whichever v1 plug (nominal, tight or loose) seals best.
+- **O-ring squeeze:** with the wider gap, a plug pushed fully to one side has 8 % squeeze on the loose side (v1: 15 %). The screws are meant to
+  center it. Set `GLAND_DEPTH` from whichever v1 plug (nominal, tight or loose) seals best.
 - **IP68:** put it back in `brand.RATING` (`build.py`) only once units have passed the leak test.
 - **Clamp posts:** they stop 0.2 mm short of the radio module on purpose, so they can't bend the board. Shorten that gap
   only if the top of the board moves in v1.

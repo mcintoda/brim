@@ -88,8 +88,48 @@ def vol(a, b):
     return sum(v.Volume() for v in r.vals()) if r.vals() else 0.0
 
 
+def plug_checks(plug):
+    """v2: the weak spots of the ordered v1 parts, measured on the finished solids. True = all pass."""
+    ok = True
+    body = mesh(plug)
+
+    def solid(p, d, length, step=0.02):
+        """Unbroken plastic along a line from p in direction d, mm."""
+        k = (np.arange(int(length / step)) + 0.5) * step
+        gap = np.flatnonzero(~body.contains(np.array(p, float) + k[:, None] * np.array(d, float)))
+        return (gap[0] if len(gap) else len(k)) * step
+
+    pw = E.CAV_W / 2 - E.PLUG_CLR
+    for sy in E.SCREW_Y:
+        for side in (-1, 1):
+            end = side * (pw - E.PILOT_DEPTH)
+            wall = [solid((end, sy, E.SCREW_Z), (-side, 0, 0), 1.5)]
+            for dep in (2.4, 3.2, 3.9):           # around the hole, behind the skirt
+                for d in ((0, 0, -1), (0, 1, 0), (0, -1, 0)):
+                    r = E.SCREW_PILOT / 2
+                    wall.append(solid((side * (pw - dep), sy + d[1] * r, E.SCREW_Z + d[2] * r), d, 1.5))
+            good = min(wall) >= 0.79
+            ok &= good
+            print(f"screw hole y {sy:.0f} side {side:+d}: thinnest plastic between it and the inside {min(wall):.2f} mm{'' if good else '  <- TOO THIN'}")
+    lip = solid((pw - 0.3, 0, E.GROOVE_Z0), (0, 0, -1), 3)
+    land = solid((pw - 0.3, E.SCREW_Y[1], E.GROOVE_Z0 + E.GLAND_W), (0, 0, 1), 3)
+    rim = E.DEPTH - E.SCREW_Z - 2.0
+    back = min(v for v in (solid((x, E.pcb_to_dev(19, y)[1], E.DEPTH - E.T_BACK), (0, 0, 1), E.T_BACK) for x in np.arange(-15, 15.1, 1.0) for y in range(5, 98, 3)) if v > 0)
+    cs = E.ORING_CS * (1 - 0.5 * (oring_stretch()))
+    sq = [(cs - E.GLAND_DEPTH - c) / cs for c in (2 * E.PLUG_CLR, E.PLUG_CLR, 0)]
+    fill = np.pi / 4 * cs ** 2 / ((E.GLAND_DEPTH + E.PLUG_CLR) * E.GLAND_W)
+    print(f"O-ring lip {lip:.2f} mm, groove to screw hole {land:.2f} mm, screw head recess to edge {rim:.2f} mm, clearance {E.PLUG_CLR:.2f} mm per side")
+    print(f"O-ring squeeze {sq[1]:.0%} centered, {sq[0]:.0%}-{sq[2]:.0%} pushed fully to one side; groove {fill:.0%} full")
+    print(f"thinnest back wall found under the lettering {back:.2f} mm")
+    return ok and lip >= 0.8 and land >= 0.55 and rim >= 0.75
+
+
+def oring_stretch():
+    return E.oring_groove_perimeter()[0] / (np.pi * E.ORING_ID) - 1
+
+
 def mesh(wp):
-    path = "/tmp/_part.stl"
+    path = f"/tmp/_part{os.getpid()}.stl"
     cq.exporters.export(wp, path, tolerance=0.05, angularTolerance=0.2)
     return trimesh.load(path)
 

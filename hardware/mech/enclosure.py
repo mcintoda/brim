@@ -7,7 +7,8 @@ Sealing concept
     is pushed into the cup bore: a RADIAL (piston) seal. Squeeze is set by geometry, not by
     screw torque, so there is no flange and nothing to glue.
   * Four M2 A4-stainless self-tapping screws through the side walls into the plug hold it in.
-    They sit OUTBOARD of the O-ring: water can reach the screw holes but stops at the O-ring.
+    They sit OUTBOARD of the O-ring. v1 AS ORDERED: the pilot holes run through the 2.2 mm skirt into the case, so water at
+    the screws gets past the O-ring: seal them at assembly (docs/enclosure.md 2.5). v2 closes them with SCREW_BOSS.
   * The internal stack (PCB, battery, Qi coil, 1.6 mm PORON foam) is clamped by the plug, pressing
     the electrodes flat onto the front wall (no air gap).
   * The BRACKET stays on the tub (2 suction cups); the device slides in from the top and is
@@ -67,6 +68,8 @@ BORE_CHAMFER = 0.6                                # lead-in at the cup opening (
 # retention screws: M2 self-tapping, axis at Z = 9.6 (outboard of the groove)
 SCREW_Z, SCREW_Y = DEPTH - 2.1, (-30.0, 30.0)     # screw axis outboard of the groove
 SCREW_CLEAR, SCREW_PILOT = 2.3, 1.6
+SCREW_BOSS = 0.0                                  # > 0: block this deep from the plug's side, so the pilot holes end in solid plastic (v2)
+PILOT_DEPTH, BOSS_W = 4.0, 5.0                    # pilot depth from the plug's side; width of the block
 COIL_PAD_T, COIL_PAD_D = 0.0, 31.0                # raised pad on the plug behind the coil (0 = none: v1 as ordered; v2 sets it)
 
 
@@ -129,11 +132,17 @@ def make_plug():
     g_in = (cq.Workplane("XY").workplane(offset=GROOVE_Z0)
             .placeSketch(rrect(pw - 2 * GLAND_DEPTH, pl - 2 * GLAND_DEPTH, pr - GLAND_DEPTH)).extrude(GLAND_W))
     plug = plug.cut(g_out.cut(g_in))
+    if SCREW_BOSS:
+        z0 = SCREW_Z - SCREW_PILOT / 2 - 1.0
+        for sy in SCREW_Y:
+            for side in (-1, 1):
+                plug = plug.union(cq.Workplane("XY").workplane(offset=z0).center(side * (pw / 2 - GLAND_DEPTH - 0.3 - (SCREW_BOSS - GLAND_DEPTH - 0.3) / 2), sy)
+                                  .rect(SCREW_BOSS - GLAND_DEPTH - 0.3, BOSS_W).extrude(DEPTH - T_BACK - z0 + 0.1))
     # pilot holes for the M2 self-tapping screws
     for sy in SCREW_Y:
         for side in (-1, 1):
             pil = (cq.Workplane("YZ").workplane(offset=side * (pw / 2 + 0.5))
-                   .center(sy, SCREW_Z).circle(SCREW_PILOT / 2).extrude(-side * 4.5))
+                   .center(sy, SCREW_Z).circle(SCREW_PILOT / 2).extrude(-side * (PILOT_DEPTH + 0.5)))
             plug = plug.cut(pil)
     # two posts that press the PCB (on the module can) in the electronics band
     for px in (-5.0, 5.0):

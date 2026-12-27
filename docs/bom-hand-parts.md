@@ -22,8 +22,9 @@ rows to Digi-Key's BOM Manager, which matches on the manufacturer part number).
 | 13 | 1 | 0402 resistor assortment, 1 % | any | Amazon | [search](https://www.amazon.com/s?k=0402+resistor+assortment+1%25) | 10 | FOD tuning spares: R2 = 196R (try 150–249R) |
 | 14 | 1 | Clear PET or polycarbonate sheet, 0.25 mm (0.010 in) thick | any | Amazon | [search](https://www.amazon.com/s?k=0.25mm+clear+PET+sheet) | 8 | Cut 30 mm discs: between the coil and the foam. Flat clear packaging of that thickness works. No metal or metallized film |
 | 15 | 1 | Thermal putty or soft gap filler, non-conductive, small tub | any | Amazon | [search](https://www.amazon.com/s?k=thermal+putty+non+conductive) | 10 | Dab between TH1 and the edge of the battery (docs/enclosure.md 2.5) |
+| 16 | 1 | Neutral-cure silicone sealant, small tube (says "neutral cure"; not the vinegar-smelling kind) | any | Amazon | [search](https://www.amazon.com/s?k=neutral+cure+silicone+sealant+small+tube) | 8 | Seals the four screw holes of the ordered v1 plug, which open into the case ([enclosure.md 2.5](enclosure.md)) |
 
-**Three suppliers only:** Amazon (items 1, 7, 10–15), Digi-Key (items 2–6) and McMaster-Carr (items 8, 9). Approximate total: **about US$210** plus shipping. Prices are search snapshots: check them in the cart.
+**Three suppliers only:** Amazon (items 1, 7, 10–16), Digi-Key (items 2–6) and McMaster-Carr (items 8, 9). Approximate total: **about US$210** plus shipping. Prices are search snapshots: check them in the cart.
 
 **Bundling a charger in production:** a plain 5 W Qi pad is a commodity part. OEM factories quote it per 1,000 units
 (Alibaba / Global Sources listings for higher-power Qi2 pads sit around US$4.6–5.8 at 100–1,000 MOQ, so a basic 5 W pad

@@ -51,9 +51,10 @@ Sources: [Hammond 1555 datasheet](https://www.mouser.com/datasheet/2/177/1555-12
 - **Radial (piston) O-ring seal.** The O-ring sits in a groove around the plug's skirt and is squeezed
   between the groove bottom and the cup's bore. Squeeze is set by the geometry, not by screw torque,
   so there is no flange, no gasket to crush evenly, and no glue.
-- **Retention:** 4 × M2 × 4 mm A4-stainless self-tapping screws (for plastics) go through the side walls into the plug,
-  on the **outside of the O-ring** (axis at Z 8.35 mm, groove at Z 4.65–6.95). Water can enter a
-  screw hole but stops at the O-ring. The screws only stop the plug backing out, for example when warm water
+- **Retention:** 4 × M2 × 6 mm stainless thread-forming screws (for plastics) go through the side walls into the plug,
+  on the **outside of the O-ring** (axis at Z 8.35 mm, groove at Z 4.65–6.95). **Leak path in the ordered v1 plug:** the screw holes run
+  through the 2.2 mm skirt into the case, so water that enters a screw hole gets past the O-ring. Seal all four at assembly (2.5, step 2).
+  v2's holes end in solid plastic. The screws only stop the plug backing out, for example when warm water
   heats the trapped air: +30 °C gives about 10 kPa, which is about 50 N on the plug.
 - **Grip:** 13 shallow grooves (0.8 mm wide, 0.35 mm deep, 2 mm pitch) on each long side of the dry top band
   (above the bracket), only in the front half of the wall so they read differently from the full-depth
@@ -121,6 +122,7 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
 | 1 | Plastic shim (PET or PC) 0.25 mm, Ø30 mm, between the coil and the foam. Not needed with a v2 plug |
 | 2 | Suction cup **Ø30 mm** with mushroom head for the v1 bracket (v2: Ø40 mm), see section 2.7 (Amazon) |
 | – | Silicone O-ring grease (no epoxy anywhere) |
+| – | Neutral-cure silicone sealant, small tube: the four screw holes of the v1 plug (2.5) |
 
 ### 2.5 Assembly and leak test
 0. Flash the firmware through the test-pad cable (docs/bring-up.md §0), then unsolder the three wires. The cavity leaves 0.7 mm per side around the board (the fit check still models a 0.6 mm margin on the right edge, where the flash tab used to be).
@@ -131,7 +133,13 @@ Sources: [JLC3DP capabilities](https://jlc3dp.com/capabilities/3d-printing-servi
    - Bridge TH1 to the edge of the cell with a small dab of soft, non-conductive thermal putty, so charging still
      follows the cell's temperature. Don't put putty under the cell.
    - The coil and foam stay centered on PCB y 68.
-2. Grease the O-ring lightly, roll it into the plug groove, and press the plug in (the lead-in chamfer guides it). Fit the 4 screws.
+2. Grease the O-ring lightly, roll it into the plug groove, and press the plug in (the lead-in chamfer guides it).
+   - **Check the fit first.** Cup opening 39.4 × 103.2 mm, plug 39.2 × 103.0 mm. The gap is only 0.1 mm a side and the print can be off by ±0.2 mm.
+     Too tight: sand the plug's outer sides lightly, never the groove or the inside of the cup.
+   - **v1 only: seal the four screw holes.** They open into the case behind the O-ring. With the plug in, fill each hole with neutral-cure
+     silicone sealant (not the vinegar-smelling kind, which corrodes copper), coat the screw, drive it in, wipe, and let it cure 24 h.
+     Do this before the leak test, and again every time the case is opened. Not tried yet: the leak test decides.
+   - Tighten the screws by hand and stop when the heads are flush: only 0.1 mm of plastic is left at the back edge.
 3. **Leak test before first bath use.** Put the closed device in a jar of water and pull a light vacuum
    (a hand vacuum pump or a food-saver jar). A stream of bubbles marks a leak. Then do 1 h at 0.5 m in 45 °C
    water, and 20 cycles between 15 °C and 45 °C. A humidity-indicator dot inside makes any ingress visible.
