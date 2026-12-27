@@ -51,11 +51,11 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 
 **PCB Assembly** (switch it on in the same order):
 - Choose **Standard PCBA**, not Economic: Economic assembles one side only.
-- The board is 43 × 33 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
+- The board is 43 × 30 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
   JLCPCB**, or let JLC panelize it. Remark for the order: "Please add rails."
 - Assemble **both sides**, quantity 2 (or 3). Six parts are on the bottom: the USB-C socket J1, the fuse F1, R12, R13, D2 and D3. Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
-- **BOM check:** every line carries its JLC part number. All 28 were in stock on 2026-12-26. The scarcest are the
+- **BOM check:** every line carries its JLC part number. All 28 were in stock on 2026-12-27. The scarcest are the
   USB-C socket (958) and the fuse (2,330).
 - **Placement preview: check pin 1 of the polarized parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the corrections listed in the community's JLC rotation database:
