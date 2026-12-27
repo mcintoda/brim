@@ -93,6 +93,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `plate_neg.stl` | 2 | SLA **8228** | |
 | `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle. Walls are 1 mm or more, so MJF nylon (PA12) works too |
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
+| `cam.stl`, again | 1, with the first set | **MJF nylon PA12** | A spare to compare with the resin cam: estimated about 2.5 times stronger if the servo stalls, but still below the target. Keep the one that fits the horn and turns more freely; if it is the nylon one, order one more for the second unit. A separate line in the order, about $1 |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
 | `stand.stl` | 2, optional | PLA or PETG on a home printer, or any resin | Holds a unit upright while plugged in. Print it standing as it is, without supports. Stick four small rubber feet under it |
@@ -113,7 +114,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
   62 MPa and 6.8 % stretch, 8001 48 MPa and 12 % (read through a web search on 2026-12-23: check them when ordering). Calculated with
   those figures, the frame and cam need 8228. Numbers in [design.md](design.md), section 4.
   If 8228 isn't offered, take the resin with the highest tensile strength, 60 MPa or more.
-- Choose SLA resin, not FDM (layers leak air and show on the skin) and not nylon (porous).
+- Choose SLA resin, not FDM (layers leak air and show on the skin) and not nylon for the base or chassis (porous). The cam and servo bar hold no air, so nylon is fine there.
 
 ## 3. Hand parts (per pair)
 
@@ -195,7 +196,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 ## Order checklist
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.6 mm, ENIG, Standard PCBA on both sides with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
 - [ ] Two loose USB-C sockets for fitting (LCSC C7424785), two small power banks (5 V, 2 A or more), two short cables, a USB power meter
-- [ ] JLC3DP: one set of 6 parts + cam gauge first (no mold files for the balloon version); the second set after the trial build
+- [ ] JLC3DP: one set of 6 parts + cam gauge + one extra cam in MJF nylon (PA12) first (no mold files for the balloon version); the second set after the trial build
 - [x] MG90S servos: DiGiYes 2-pack, 180°, ordered December 2026
 - [ ] Servo measured (body, height, horn) and it matches the case, **before the printed parts are ordered**
 - [ ] O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, 3 mm clear acrylic rod
