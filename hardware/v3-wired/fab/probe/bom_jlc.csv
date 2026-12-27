@@ -1,0 +1,6 @@
+Comment,Designator,Footprint,LCSC Part #,Status
+100nF 50V X7R,"C20,C24,C28",C_0603_1608Metric,C1591,confirmed
+1uF 25V X5R,C25,C_0402_1005Metric,C52923,confirmed
+M117Z,U3,WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,C3010933,confirmed
+FDC1004DGSR,U5,VSSOP-10_3x3mm_P0.5mm,C2865994,confirmed
+LIS2DW12TR,U7,LGA-12_2x2mm_P0.5mm,C189624,confirmed

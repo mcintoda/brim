@@ -16,7 +16,21 @@ import render3d as R  # noqa: E402
 
 C = {"probe_tray": "#dfe9ee", "probe_back": "#8fa5b3", "probe_board": "#1d6b3f", "probe_chips": "#26292d", "cable_in_probe": "#33393f", "potting": "#e8d9a8",
      "box_base": "#c3cdd2", "box_lid": "#dfe9ee", "holder": "#33393f", "aa": "#c9a24a", "main_board": "#1d6b3f", "module": "#b9bec3", "main_chips": "#26292d",
-     "buzzer": "#d8b24a", "gasket": "#4a4f55"}
+     "buzzer": "#d8b24a", "button": "#e6e8ea", "probe_plug": "#f2efe4", "gasket": "#4a4f55"}
+
+
+def board_face(name, side, x, y, z):
+    """the board's real copper and lettering as a picture just above its face"""
+    sys.path.insert(0, os.path.join(HERE, "tools"))
+    import view as V
+    im = np.asarray(V.picture(name, side).convert("RGB")); al = np.where((im > 250).all(axis=2), 0, 255).astype(np.uint8)
+    px = np.dstack([im, al])[::-1].copy(); w, h = V.CASES[name]
+    vi = vtk.vtkImageData(); vi.SetDimensions(px.shape[1], px.shape[0], 1)
+    vi.GetPointData().SetScalars(R.numpy_to_vtk(px.reshape(-1, 4), deep=1, array_type=vtk.VTK_UNSIGNED_CHAR))
+    t = vtk.vtkTexture(); t.SetInputData(vi); t.InterpolateOn(); t.MipmapOn()
+    s = vtk.vtkPlaneSource(); s.SetOrigin(x - w / 2, y - h / 2, z + 0.03); s.SetPoint1(x + w / 2, y - h / 2, z + 0.03); s.SetPoint2(x - w / 2, y + h / 2, z + 0.03)
+    m = vtk.vtkPolyDataMapper(); m.SetInputConnection(s.GetOutputPort()); a = vtk.vtkActor(); a.SetMapper(m); a.SetTexture(t); a.GetProperty().LightingOff()
+    return [a]
 
 
 def tube(pts, r, color="#33393f"):
@@ -59,7 +73,8 @@ def view_open():
     dz = {"probe_tray": 0, "probe_board": 24, "probe_chips": 24, "cable_in_probe": 24, "potting": 46, "probe_back": 74}
     for n, w in {"probe_tray": B.make_tray(), "probe_back": B.make_back(), **B.probe_inner()}.items():
         a += R.actor(R.poly_of(w, n), C[n], .55 if n == "potting" else 1, dz[n])
-    b = []
+    a += board_face("probe", "B", 0, 0, B.P_FRONT + B.P_T + dz["probe_board"])
+    b = board_face("box", "F", B.MX, 0, B.B_BACK + B.MB_UP + B.MB_T + 26)
     dz = {"box_base": 0, "holder": 26, "aa": 52, "gasket": 86, "box_lid": 104}
     for n, w in {"box_base": B.make_base(), "box_lid": B.make_lid(), **B.box_inner()}.items():
         if n != "buzzer":                                 # hidden behind the lid

@@ -59,10 +59,36 @@ def make_back():
     return b                                      # keyholes are blind: nothing goes through to the potting
 
 
+HEIGHT = {"U": 0.95, "Q": 1.1, "D": 0.7, "L": 1.2, "C": 0.85, "R": 0.4, "SW": 1.5, "J": 8.0}      # J: header with the plug in it
+
+
+def board_parts(name, to_xy, z0):
+    """boxes over the pads of every part on the real board file; the module, button and connector have their own names"""
+    import pcbnew
+    out = {}
+    for f in pcbnew.LoadBoard(os.path.join(HERE, "kicad", f"brim_{name}.kicad_pcb")).GetFootprints():
+        ref = f.GetReference(); k = "SW" if ref.startswith("SW") else ref[0]
+        if k not in HEIGHT or ref in ("U1", "J1"):
+            continue
+        bb = [p.GetBoundingBox() for p in f.Pads()]
+        x0, x1 = min(q.GetLeft() for q in bb) / 1e6 - 100, max(q.GetRight() for q in bb) / 1e6 - 100
+        y0, y1 = min(q.GetTop() for q in bb) / 1e6 - 50, max(q.GetBottom() for q in bb) / 1e6 - 50
+        X, Y = to_xy((x0 + x1) / 2, (y0 + y1) / 2)
+        out[ref] = box(X, Y, max(x1 - x0, 0.5), max(y1 - y0, 0.5), z0, HEIGHT[k])
+    return out
+
+
+def merge(ws):
+    ws = list(ws); w = ws[0]
+    for q in ws[1:]:
+        w = w.union(q)
+    return w
+
+
 def probe_inner():
     zb = P_FRONT + P_T
     p = {"probe_board": rbox(P_W, P_L, P_R, P_FRONT, P_T)}
-    p["probe_chips"] = box(-9, py(27.6), 3.0, 4.9, zb, 1.1).union(box(9, py(27.6), 6, 3, zb, 0.9)).union(box(14.5, py(27.6), 2, 2, zb, 0.7)).union(box(0, py(95.5), 2, 2, zb, 0.8))
+    p["probe_chips"] = merge(board_parts("probe", lambda x, y: (P_W / 2 - x, P_L / 2 - y), zb).values())      # front view x runs toward -X
     p["cable_in_probe"] = cyl_y(0, CABLE_Z, CABLE_D / 2, py(29.5), P_OL / 2 + NOSE_L)
     fill = rbox(P_W + 2 * P_CLR, P_L + 2 * P_CLR, P_R + P_CLR, P_FRONT, P_CAV)
     for w in list(p.values()):
@@ -77,11 +103,13 @@ B_OW, B_OL = B_IW + 2 * B_WALL, B_IL + 2 * B_WALL
 RIM = B_BACK + B_IH                               # height of the base's rim
 GASKET, LID_T, SKIRT, SKIRT_T, SKIRT_GAP = 0.8, 1.8, 6.0, 1.6, 0.25    # foam gasket squeezed to 0.8 mm; the lid's skirt sheds water
 HOLD_W, HOLD_L, HOLD_H = 31.5, 58.5, 15.5         # typical 2 x AA holder (part not chosen)
-MB_W, MB_L, MB_UP = 34.0, 62.0, 3.0               # main board on 3 mm posts
+MB_W, MB_L, MB_T, MB_UP = 34.0, 62.0, 1.6, 3.0     # main board on 3 mm posts
 MX = B_IW / 2 - MB_W / 2 - 0.5
 HX = -B_IW / 2 + HOLD_W / 2 + 0.5
 AA_D, AA_L = 14.5, 50.5
 SCREW_ZB = RIM - 3.0
+BTN = (MX, 4.0)                                   # silence button, board (17, 27); the light is 5.7 mm to its right
+THIN, POST_GAP = 0.8, 0.3                         # lid over the button and light; travel before the post touches the button
 
 
 def make_base():
@@ -89,7 +117,11 @@ def make_base():
     for sx in (-1, 1):
         for sy in (-1, 1):
             b = b.union(cq.Workplane("XY").workplane(offset=B_BACK - 0.1).center(MX + sx * 13.5, sy * 27.5).circle(2.4).extrude(MB_UP + 0.1))
-            b = b.cut(cq.Workplane("XY").workplane(offset=B_BACK).center(MX + sx * 13.5, sy * 27.5).circle(0.8).extrude(MB_UP + 1))
+            post = cq.Workplane("XY").center(MX + sx * 13.5, sy * 27.5)
+            if sy > 0:                            # beside the antenna: plain plastic pegs, no metal
+                b = b.union(post.workplane(offset=B_BACK + MB_UP - 0.1).circle(1.0).extrude(MB_T + 1.1))
+            else:
+                b = b.cut(post.workplane(offset=B_BACK).circle(0.8).extrude(MB_UP + 1))
     b = b.cut(cyl_y(MX, 11.5, CABLE_D / 2 + 0.1, -B_OL / 2 - 1, -B_OL / 2 + 3))      # cable leaves downward, for a drip loop
     for s in (-1, 1):                             # M2 screws through the skirt hold the lid
         b = b.cut(cq.Workplane("YZ", origin=(s * (B_OW / 2 - 1.7), 0, 0)).center(0, SCREW_ZB).circle(0.8).extrude(s * 3))
@@ -103,6 +135,11 @@ def make_lid():
     d = d.cut(rbox(B_OW + 2 * SKIRT_GAP, B_OL + 2 * SKIRT_GAP, B_R + SKIRT_GAP, RIM - SKIRT - 1, SKIRT + GASKET + 1))
     for s in (-1, 1):
         d = d.cut(cq.Workplane("YZ", origin=(s * B_OW / 2, 0, 0)).center(0, SCREW_ZB).circle(1.1).extrude(s * 4))
+    zi, wp = RIM + GASKET, lambda z: cq.Workplane("XY").workplane(offset=z)
+    d = d.cut(wp(zi - 0.01).center(BTN[0] + 2.8, BTN[1]).slot2D(15.6, 10.0, 0).extrude(LID_T - THIN + 0.01))     # thin spot: bends, lets the light through
+    d = d.union(wp(z1 - 0.05).center(*BTN).circle(4.0).circle(3.2).extrude(0.45))                                # ring a finger can find
+    zt = B_BACK + MB_UP + MB_T + HEIGHT["SW"] + POST_GAP
+    d = d.union(wp(zt).center(*BTN).circle(1.6).extrude(z1 - THIN + 0.05 - zt))
     mark, word = brand.logo_feats(16.0, 8.0)
     d = d.cut(brand.back(mark, 0, 10.0, z1)).cut(brand.back(word, 0, -6.5, z1))
     for y, s, t in ((-16.5, 3.0, brand.TAGLINE), (-25.0, 2.8, "2 × AA · keep out of the water")):
@@ -116,10 +153,13 @@ def box_inner():
     for s in (-1, 1):
         c = cyl_y(HX + s * (AA_D / 2 + 0.1), B_BACK + 0.95 + AA_D / 2, AA_D / 2 - 0.05, -AA_L / 2, AA_L / 2)
         p["aa"] = c if p["aa"] is None else p["aa"].union(c)
-    p["main_board"] = box(MX, 0, MB_W, MB_L, zb, 1.0)
-    p["module"] = box(MX, MB_L / 2 - 10.3, 15.4, 20.5, zb + 1, 2.4)
-    p["main_chips"] = box(MX - 9, -8, 2.5, 2.5, zb + 1, 0.9).union(box(MX - 9, -13, 4, 4, zb + 1, 1.9)).union(box(MX + 8, -10, 2, 2, zb + 1, 0.8)) \
-        .union(box(MX + 12, 5, 1.6, 1.6, zb + 1, 0.7)).union(box(MX, -24, 9, 5, zb + 1, 3.5))
+    p["main_board"] = box(MX, 0, MB_W, MB_L, zb, MB_T)
+    for s in (-1, 1):
+        p["main_board"] = p["main_board"].cut(cq.Workplane("XY").workplane(offset=zb - 1).pushPoints([(MX + s * 13.5, 27.5), (MX + s * 13.5, -27.5)]).circle(1.1).extrude(5))
+    zt = zb + MB_T
+    p["module"] = box(MX + 3, MB_L / 2 - 10.25, 15.4, 20.5, zt, 2.4)
+    parts = board_parts("box", lambda x, y: (MX - MB_W / 2 + x, MB_L / 2 - y), zt)
+    p["probe_plug"] = parts.pop("J2"); p["button"] = parts.pop("SW1"); p["main_chips"] = merge(parts.values())
     p["buzzer"] = cq.Workplane("XY").workplane(offset=RIM + GASKET - 0.46).center(MX, -16).circle(10).extrude(0.45)
     p["gasket"] = rbox(B_OW - 0.4, B_OL - 0.4, B_R - 0.2, RIM, GASKET).cut(rbox(B_IW + 0.4, B_IL + 0.4, B_R - B_WALL + 0.2, RIM - 1, 4))
     return p
