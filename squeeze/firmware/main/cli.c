@@ -118,13 +118,11 @@ static void run(char *line, cli_req_t *r, uint32_t now)
         r->squeeze_until = now + (uint32_t)a;
         r->squeeze_pa = (float)b;
     } else if (!strcmp(c, "led")) {
-        char *end = NULL;
-        unsigned long rgb = arg[1] ? strtoul(arg[1], &end, 16) : 0;
         if (arg[1] && !strcmp(arg[1], "off")) {
             r->led = false;
-        } else if (arg[1] && strlen(arg[1]) == 6 && !*end) {
+        } else if (arg[1] && strlen(arg[1]) == 6 && strspn(arg[1], "0123456789abcdefABCDEF") == 6) {
             r->led = true;
-            r->led_rgb = (uint32_t)rgb;
+            r->led_rgb = (uint32_t)strtoul(arg[1], NULL, 16);
             r->led_until = now + 10000;
         } else {
             cli_print("led takes a color like FF8000, or off\n");
@@ -156,7 +154,9 @@ static void run(char *line, cli_req_t *r, uint32_t now)
     } else if (!strcmp(c, "crash")) {
         if (!arg[1])
             crash_show();
-        else if (!strcmp(arg[1], "clear") && plates_in(r))
+        else if (strcmp(arg[1], "clear"))
+            cli_print("crash, or crash clear\n");
+        else if (plates_in(r))
             crash_clear();
     } else if (!strcmp(c, "freeze")) {
         r->freeze = true;
@@ -174,7 +174,7 @@ void cli_poll(cli_req_t *r, uint32_t now)
     static int n, esc;
     static bool hello, too_long;
     if (!power_computer()) {
-        n = 0;
+        n = esc = 0;
         hello = too_long = false;
         return;
     }
@@ -186,7 +186,9 @@ void cli_poll(cli_req_t *r, uint32_t now)
         int ch = usb_getc();
         if (ch < 0)
             return;
-        if (esc) {                              /* arrow keys and the like: ESC [ ... letter */
+        if (ch == '\t')
+            ch = ' ';
+        if (esc && ch != '\n' && ch != '\r') {                        /* arrow keys and the like: ESC [ ... letter */
             esc = esc == 1 && ch == '[' ? 2 : esc == 2 && !(ch >= '@' && ch <= '~') ? 2 : 0;
         } else if (ch == 27) {
             esc = 1;
@@ -197,7 +199,7 @@ void cli_poll(cli_req_t *r, uint32_t now)
                 cli_print("that line is too long\n");
             else
                 run(line, r, now);
-            n = 0;
+            n = esc = 0;
             too_long = false;
             if (!r->status)
                 cli_print("> ");

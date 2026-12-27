@@ -22,6 +22,10 @@
 #include <stdint.h>
 
 #define PAT_MAX 16
+#define PAT_MAX_MS 15000        /* no new squeeze joins a pattern after this long */
+#define PAT_LAST_MS 10000       /* ...but the last one may still last this long (grip.c: max_squeeze_s) */
+/* most frames pat_render() can make of one pattern: every pause may be stretched, and 5 frames of silence follow */
+#define PAT_FRAMES_MAX(tick_ms, min_gap_ms) ((PAT_MAX_MS + PAT_LAST_MS + PAT_MAX * (min_gap_ms)) / (tick_ms) + PAT_MAX + 5)
 
 typedef struct {
     uint16_t on_ms;  /* how long the squeeze lasted */

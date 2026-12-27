@@ -25,9 +25,9 @@ It doesn't judge or score; it just passes squeezes back and forth.
 | [`docs/power.md`](docs/power.md) | **USB power:** what power bank and cable to buy, currents, protection, and why there is no battery |
 | [`docs/schematic.md`](docs/schematic.md) | The board's netlist, part by part (generated from `hardware/tools/parts.py`) |
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
-| [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
+| [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Unit tests for everything but `main.c`: `make -C firmware/test` |
 | [`hardware/mech/`](hardware/mech/) | CadQuery model, fit check, build check and renders. STEP/STL in `out/` |
-| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: nine rounds, before and after |
+| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: ten rounds, before and after |
 | [`firmware/sim/`](firmware/sim/) | Test bench: the real firmware for both units against simulated hardware and people |
 
 ```

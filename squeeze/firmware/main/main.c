@@ -55,7 +55,7 @@ static const char *TAG = "squeeze";
 #define INIT_TRIES       3      /* at power-on: a chip caught in mid-transfer by a restart holds the wires until the 2nd try */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
-#define FIFO_N           1024   /* replay outbox / playback queue: 20 s at 50 Hz */
+#define FIFO_N           1536   /* replay outbox / playback queue: 30 s at 50 Hz. The longest pattern must fit */
 #define CONFIRM_LEVEL    0.5f   /* a squeeze this strong (0.5 s average) is sent at once; weaker ones when released */
 #define STRONG_LEVEL     0.6f   /* ...or this strong for STRONG_TICKS in a row (a pickup + tremor is not) */
 #define STRONG_TICKS     2
@@ -69,6 +69,7 @@ static const char *TAG = "squeeze";
 #define CONFIG_SQZ_PATTERN_END_MS 1200
 #endif
 #define PATTERN_MIN_GAP_MS 180 /* pattern playback: a pause lasts at least this (plates fully back) */
+#define PATTERN_REPEAT_MS 1000  /* the same id within this time is a repeat; later, a restarted partner counting from 1 again */
 #define PATTERN_REPEATS  3      /* a pattern frame is sent this many times (no ACK); repeats are dropped by id */
 #define SENT_FLASH_MS    400    /* pattern mode: own colour blinks twice when a pattern is sent */
 #define MIN_SENT_LEVEL   0.25f  /* a squeeze is sent at least this strong */
@@ -89,6 +90,8 @@ static const char *TAG = "squeeze";
 #define SERVO_MIN_MA     20     /* self-test: a servo that moves draws more than this */
 #define RUN_DEG          5.0f   /* a step this large (250 deg/s): the servo may draw its running current. Near full squeeze a level wobble is 3 deg */
 #define YIELD_TICKS      5      /* the holder squeezes harder than yield_pa for 100 ms: plates give way */
+
+_Static_assert(FIFO_N >= PAT_FRAMES_MAX(TICK_MS, PATTERN_MIN_GAP_MS), "a long pattern would be lost");
 
 #if CONFIG_SQZ_ROLE_PARENT
 #define IS_PARENT     true
@@ -210,6 +213,9 @@ static void session(woke_t woke, bool *sensor_found)
 {
     bool sensor_ok = *sensor_found;
     radio_resume();
+    if (woke == WOKE_POWER_ON)   /* our frame numbers start again: the partner must hear a WAKE first, or it takes them for old ones. */
+        for (int i = 0; i < 3; i++)   /* Now, not later: together with the first servo push it can pull a weak supply down */
+            radio_send(SQ_WAKE, 0, 0);
     if (sensor_ok)
         bmp581_start_stream();
     if (!ina_ok)
@@ -256,12 +262,13 @@ static void session(woke_t woke, bool *sensor_found)
     float k_own = 400.0f;            /* Pa per mm of own-plate lift in this hand (learned while playing) */
     /* pattern mode: the recogniser, the finished pattern waiting to go, and repeats of the partner's */
     static pat_rec_t prec;
-    pat_rec_init(&prec, &(pat_cfg_t){ .end_gap_ms = CONFIG_SQZ_PATTERN_END_MS, .min_on_ms = 60, .max_ms = 15000 });
+    pat_rec_init(&prec, &(pat_cfg_t){ .end_gap_ms = CONFIG_SQZ_PATTERN_END_MS, .min_on_ms = 60, .max_ms = PAT_MAX_MS });
     static pattern_t pending;
     bool have_pending = false;
     int pat_repeats = 0;
     static uint8_t pat_id;           /* static: a fresh session never reuses the last id */
     int rx_pat_id = -1;
+    uint32_t rx_pat_at = 0;
     int pat_frames = 0;              /* frames of a received pattern still in the playback queue */
     uint32_t sent_until = now_ms();
 
@@ -443,13 +450,15 @@ static void session(woke_t woke, bool *sensor_found)
                 uint8_t id;
                 pattern_t rp;
                 static uint8_t frames[FIFO_N];
-                if (!pat_decode(m.data, m.len, &id, &rp) || id == rx_pat_id)
+                if (!pat_decode(m.data, m.len, &id, &rp) ||
+                    (id == rx_pat_id && now - rx_pat_at < PATTERN_REPEAT_MS))
                     break;   /* a repeat of one already queued */
                 int nf = pat_render(&rp, TICK_MS, PATTERN_MIN_GAP_MS, frames,
                                     FIFO_N - playq.n);
                 if (nf < 0)
                     break;
                 rx_pat_id = id;
+                rx_pat_at = now;
                 for (int k = 0; k < nf; k++)
                     fifo_push(&playq, frames[k]);
                 pat_frames = playq.n;   /* play all of it at the real pace: no catching up */

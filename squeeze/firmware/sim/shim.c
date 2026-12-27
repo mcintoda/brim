@@ -211,6 +211,8 @@ QueueHandle_t xQueueCreate(uint32_t len, uint32_t size)
     return q;
 }
 
+BaseType_t xQueueReset(QueueHandle_t h) { ((q_t *)h)->count = 0; return pdTRUE; }
+
 BaseType_t xQueueSend(QueueHandle_t h, const void *item, TickType_t ticks)
 {
     (void)ticks;

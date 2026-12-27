@@ -2,5 +2,6 @@
 #include "FreeRTOS.h"
 typedef void *QueueHandle_t;
 QueueHandle_t xQueueCreate(uint32_t len, uint32_t item_size);
+BaseType_t xQueueReset(QueueHandle_t q);
 BaseType_t xQueueSend(QueueHandle_t q, const void *item, TickType_t ticks);
 BaseType_t xQueueReceive(QueueHandle_t q, void *item, TickType_t ticks);

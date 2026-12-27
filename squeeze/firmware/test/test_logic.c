@@ -366,6 +366,8 @@ static void test_supply(void)
     CHECK(p.no_servo);                              /* hysteresis */
     supply_update(&p, 4300, true);
     CHECK(!p.no_servo && p.low);
+    supply_update(&p, 4540, true);
+    CHECK(p.low);
     supply_update(&p, 4560, true);
     CHECK(!p.low);
     supply_init(&p, 5000);
@@ -447,8 +449,75 @@ static void test_manual(void)
     NEAR(a, 45, 0.1f);
 }
 
+/* the paths the tests above do not reach */
+static void test_corners(void)
+{
+    /* the longest pattern the recogniser can deliver fits the playback queue (main.c asserts FIFO_N >= PAT_FRAMES_MAX) */
+    pattern_t p = { .n = PAT_MAX }, q;
+    for (int i = 0; i < PAT_MAX; i++)
+        p.s[i] = (pat_sq_t){ .on_ms = i == PAT_MAX - 1 ? PAT_LAST_MS : (PAT_MAX_MS - 15 * 70) / 15, .gap_ms = 70, .level = 255 };
+    static uint8_t fr[PAT_FRAMES_MAX(20, 180)];
+    int n = pat_render(&p, 20, 180, fr, sizeof fr);
+    CHECK(n > 1250 && n <= (int)sizeof fr);
+    CHECK(grip_default_cfg().max_squeeze_s * 1000 <= PAT_LAST_MS);
+
+    /* random patterns survive the radio, and playback never overruns its buffer */
+    srand(1);
+    for (int k = 0; k < 20000; k++) {
+        uint8_t b[SQ_MAX_DATA], id;
+        size_t len = (size_t)(rand() % (SQ_MAX_DATA + 1));
+        for (size_t i = 0; i < len; i++)
+            b[i] = (uint8_t)rand();
+        if (k & 1) { b[1] = (uint8_t)(1 + rand() % PAT_MAX); len = 2 + 4u * b[1]; }
+        if (pat_decode(b, len, &id, &q)) {
+            int got = pat_render(&q, 20, 180, fr, sizeof fr);
+            CHECK(got == -1 || (got > 0 && got <= (int)sizeof fr && fr[got - 1] == 0));
+        }
+        sq_msg_t m;
+        CHECK(!sq_unpack(b, len, 1, &m));
+    }
+
+    /* 16 squeezes end the pattern at once; the peak counts; a squeeze that is rejected on its own is no pattern */
+    pat_rec_t r;
+    pat_cfg_t cfg = { .end_gap_ms = 1200, .min_on_ms = 60, .max_ms = PAT_MAX_MS };
+    pat_rec_init(&r, &cfg);
+    int done = 0;
+    uint32_t t = 0xFFFFF000u;                       /* across the clock's wrap */
+    for (int i = 0; i < PAT_MAX; i++) {
+        for (int k = 0; k < 10; k++) done += pat_rec_update(&r, true, k == 5 ? 0.9f : 0.3f, false, t += 20, &q);
+        for (int k = 0; k < 10; k++) done += pat_rec_update(&r, false, 0, false, t += 20, &q);
+    }
+    CHECK(done == 1 && q.n == PAT_MAX && q.s[0].on_ms == 200 && q.s[0].gap_ms == 200 && q.s[15].gap_ms == 0 && q.s[7].level == 230);
+    pat_rec_init(&r, &cfg);
+    pat_rec_update(&r, true, 0.5f, false, 20, &q);
+    CHECK(r.recording && !pat_rec_update(&r, true, 0.5f, true, 40, &q) && !r.recording);
+    q.n = 3;
+    uint8_t small[13];
+    CHECK(pat_encode(&q, 1, small, sizeof small) == 0);
+    q = (pattern_t){ .n = 1, .s = { { 5, 0, 0 } } };   /* too short and too weak still shows as one frame */
+    CHECK(pat_render(&q, 20, 180, fr, sizeof fr) == 6 && fr[0] == 1 && fr[1] == 0);
+
+    /* a shaky hand that picks the unit up: its wobble raises the threshold */
+    grip_cfg_t c = grip_default_cfg();
+    grip_t g;
+    grip_init(&g, &c);
+    run(&g, P0, 100, false);
+    for (int i = 0; i < 200 && !g.rezeroed; i++) grip_update(&g, P0 + 300 + ((i / 3) & 1 ? 60 : -60), DT, false);
+    CHECK(g.rezeroed && !g.active && sqrtf(g.noise_var) > 40);
+    CHECK(run(&g, g.baseline + 160, 1, false) == 0 && !g.active);
+
+    shaper_cfg_t sc = shaper_cfg();
+    sc.cam_a_mm = sc.cam_b_mm = 0;                      /* no cam: no lift, straight line */
+    shaper_t s;
+    shaper_init(&s, &sc);
+    for (int i = 0; i < 50; i++) shaper_update(&s, 0.5f, DT);
+    NEAR(s.angle, 90, 0.01f);
+    CHECK(shaper_lift_mm(&s) == 0);
+}
+
 int main(void)
 {
+    test_corners();
     test_manual();
     test_grip();
     test_shaper();

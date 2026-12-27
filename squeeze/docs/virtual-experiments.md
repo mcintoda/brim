@@ -370,3 +370,23 @@ All other runs give the same results as before. Random abuse, now with commands,
 All three builds compile with ESP-IDF v5.3.6, 0 warnings, 20 % of the app's space free. In the machine code, a crash switches the servo off before anything else is written.
 
 **Not covered:** the real USB console, flash and crash record, and the debugger: checked at bring-up (design.md section 9).
+
+## 13. Round 10: a bug hunt, and unit tests for the chip side
+
+Every firmware file was read again, and each suspicion tried on the bench before anything was changed.
+
+| Bug | Before | Now |
+|---|---|---|
+| Pattern mode: a unit restarts (unplugged for a moment), and its pattern counter starts again. The partner took the new pattern for a repeat | First pattern after the restart lost at 50 of 50 moments tried, if the two numbers matched | 0 of 50 lost: only the same number within 1 s is a repeat |
+| Live mode: the unit restarts and hears the partner before it has said that it is new. Its messages looked old | First squeeze after the restart lost at 1 of 50 moments | 0 of 50: it always says so first |
+| Pattern mode: ten or more squeezes that end in a long hold did not fit the playback queue | Nothing felt, though the sender's light said "sent" | Played in full; the build stops if the longest pattern does not fit |
+| Command line: a tab between words was dropped, Esc before Enter swallowed the Enter, `led 0x1234` was taken for a color | | Fixed |
+
+**R14** repeats the restart at ten moments. The first version of the second fix added one more restart on a very thin cable (2.5 ohm), because the greeting went out together with
+the first servo push. It now goes out about 25 ms earlier.
+
+**Unit tests** (`make -C firmware/test`, 3 s, with memory checks): besides the logic, they now cover the command line, saved settings, servo, LED, supply, both I2C chips and the radio.
+`make -C firmware/test coverage` lists the lines no test reaches: 92 % or more of every file is reached. `main.c` is tested on the bench instead. To test the tests, the code was broken
+on purpose in 27 places: all 27 were noticed.
+
+All other runs give the same results: every squeeze is still felt, and delays and lengths moved by one 20 ms turn of the loop at most; 90 new random runs in both modes: nothing stuck, no memory errors. All three builds compile with ESP-IDF v5.3.6, 0 warnings.

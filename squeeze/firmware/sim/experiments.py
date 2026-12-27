@@ -339,6 +339,18 @@ def exp_robust(outdir, R):
                      "servo 110 against a strong hand: worst overload ms": round(1000 * max([b - a for a, b in intervals(ev, "B", "overload_start", "overload_end")], default=0)),
                      "restarts": len(kinds(ev, "B", "restart")) + len(kinds(ev, "B", "watchdog")), "freeze with the plates out: back after s": [round(b - 53, 1) for a, b in moved if a < 53 < b], "normal squeeze after it": sum(70 <= a < 73 for a, b in moved)}
     R["R13_command_line"] = res
+    # R14 B restarts while A stays on, at 10 moments of A's one-second beat: is the first squeeze after it felt?
+    first = second = 0
+    for k in range(10):
+        t = 12 + 0.1 * k + (0.08 if k == 5 else 0)      # 12.58: the moment that used to fail in live mode
+        gap = 8 if WINDOW > 5 else 4
+        scn = (f"duration {t + 4 + 2 * gap}\nA start 0\nB start 0.3\nB host 1\nB squeeze 7 0.6 20\nB type {t:.2f} reboot\n"
+               f"B squeeze {t + 2.5:.2f} 0.6 20\nB squeeze {t + 2.5 + gap:.2f} 0.6 20\n")
+        ev, _, _ = run(scn, f"restart_{k}", outdir)
+        felt = kinds(ev, "A", "felt_start")
+        first += any(t + 2.5 < x < t + 2.5 + gap for x in felt)
+        second += any(t + 2.5 + gap < x for x in felt)
+    R["R14_partner_restarts"] = {"first squeeze after it felt": f"{first}/10", "second": f"{second}/10"}
     # R3 how leaky may the skin be? pressure decays with this time constant
     res = {}
     for tau in (0.2, 0.5, 1, 2, 5, 20):

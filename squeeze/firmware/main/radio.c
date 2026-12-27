@@ -40,6 +40,7 @@ static bool s_inited, s_on;
 
 static void espnow_up(void)
 {
+    xQueueReset(s_rx);   /* nothing from before the sleep */
     ESP_ERROR_CHECK(esp_wifi_start());
     ESP_ERROR_CHECK(esp_wifi_set_channel(CONFIG_SQZ_CHANNEL, WIFI_SECOND_CHAN_NONE));
     esp_wifi_set_ps(WIFI_PS_NONE); /* lowest latency while awake */
