@@ -2,6 +2,8 @@
 #pragma once
 #define CONFIG_IDF_TARGET "esp32c3"
 #define CONFIG_FREERTOS_HZ 1000
+#define CONFIG_ESP_TASK_WDT_PANIC 1
+#define CONFIG_ESP_TASK_WDT_TIMEOUT_S 3
 #define CONFIG_SQZ_ROLE_@ROLE@ 1
 #define CONFIG_SQZ_PAIR_SECRET "change-me-before-flashing"
 #define CONFIG_SQZ_CHANNEL 1

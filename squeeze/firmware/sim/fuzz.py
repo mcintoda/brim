@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Random abuse of both units: squeezes, junk radio frames, lost frames, chips dropping off the bus, a computer coming and
-going, any uptime. Each run ends quiet, then each unit squeezes once: both squeezes must be felt on the other side, or the
+going, a frozen program, any uptime. Each run ends quiet, then each unit squeezes once: both squeezes must be felt on the other side, or the
 firmware got stuck. Built with the address and undefined-behaviour sanitizers (make asan).
 
     python3 fuzz.py --runs 60 --first 1 [--sim sim_asan]
@@ -38,6 +38,9 @@ def scenario(n):
                 t = r.uniform(0, CHAOS - 8)
                 s += [f"{u} at {t:.2f} {what} {on}", f"{u} at {t + r.uniform(0.05, 8):.2f} {what} {off}"]
         s += [f"{u} at {CHAOS} sensor 1", f"{u} at {CHAOS} ina 1", f"{u} at {CHAOS} jam 0"]
+    f = random.Random(n + 10**6)      # its own dice: the other faults stay as they were
+    for u in "AB":
+        s += [f"{u} at {f.uniform(3.5, CHAOS - 1):.2f} freeze 1" for _ in range(f.choice([0, 0, 1, 2]))]
     s += [f"A squeeze {QUIET} 0.6 12", f"B squeeze {QUIET + 20} 0.6 12"]
     return "\n".join(s) + "\n"
 
@@ -52,6 +55,11 @@ def one(n):
     if os.path.exists(p + ".events.csv"):
         ev = [x.split(",", 3) for x in open(p + ".events.csv").read().splitlines()[1:]]
         felt = lambda u, t: any(e[1] == u and e[2] == "felt_start" and t <= float(e[0]) < t + a.window for e in ev)  # noqa: E731
+        for u in "AB":      # every freeze ends in a restart within the 3 s (one in sleep: 3 s awake); no restart without a freeze
+            fz = [float(e[0]) for e in ev if e[1] == u and e[2] == "change" and e[3].startswith("freeze")]
+            wd = [float(e[0]) for e in ev if e[1] == u and e[2] == "watchdog"]
+            if any(not any(0 <= w - t <= 3.2 for w in wd) for t in fz): bad.append(f"{u} froze at {fz}, watchdog at {wd}")
+            if any(not any(0 <= w - t <= 3.2 for t in fz) for w in wd): bad.append(f"watchdog of {u} at {wd} without a freeze ({fz})")
         weak = "supply 4.0" in scenario(n) or any(e[2] == "brownout" for e in ev)   # servo off by design, or a restart
         if not weak and not felt("B", QUIET): bad.append("the last squeeze of A was not felt on B")
         if not weak and not felt("A", QUIET + 20): bad.append("the last squeeze of B was not felt on A")

@@ -10,11 +10,26 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_log.h"
+#include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "hw";
+
+/* ---------------- watchdog ---------------- */
+#if !CONFIG_ESP_TASK_WDT_PANIC
+#error "the watchdog must restart the chip: build with ./build.sh (sdkconfig.defaults sets CONFIG_ESP_TASK_WDT_PANIC)"
+#endif
+
+void watchdog_start(void)
+{
+    esp_err_t err = esp_task_wdt_add(NULL);
+    if (err != ESP_OK)
+        ESP_LOGE(TAG, "watchdog not running (%d): a freeze would not restart this unit", (int)err);
+}
+
+void watchdog_feed(void) { esp_task_wdt_reset(); }
 
 /* ---------------- servo: LEDC timer 0, 50 Hz, 14 bit ---------------- */
 #define SERVO_CH   LEDC_CHANNEL_0

@@ -298,6 +298,19 @@ def exp_robust(outdir, R):
     ov = intervals(ev, "B", "overload_start", "overload_end")
     R["R10_jammed"] = {"overloads": len(ov), "longest_ms": round(1000 * max([b - a for a, b in ov], default=0)), "total_ms": round(1000 * sum(b - a for a, b in ov)),
                        "freed: felt": f"{sum(a > 84 for a, b in intervals(ev, 'B', 'felt_start', 'felt_end'))}/3"}
+    # R11 the software freezes: mid-push, while waiting, while dozing. How long do the plates stay out, and does the game go on?
+    res = {}
+    for what, t, extra in (("mid-push", 10.6, ""), ("waiting", 15, ""), ("dozing", 130, ""), ("mid-push, on a computer", 10.6, "B host 1\n")):
+        end = t + 12
+        scn = f"duration {end + 15}\nA start 0\nB start 0.3\nA squeeze 10 1.5 20\nB at {t} freeze 1\nA squeeze {end} 0.6 20\nB squeeze {end + 7} 0.6 20\n" + extra
+        ev, log, _ = run(scn, "freeze_" + what.replace(" ", "_").replace(",", ""), outdir)
+        wd = kinds(ev, "B", "watchdog")
+        out = [b - t for a, b in intervals(ev, "B", "felt_start", "felt_end") if a < t < b]
+        stuck = any(r[1] == "B" and r[2] == "felt_start" and float(r[0]) < t for r in ev) and not any(r[1] == "B" and r[2] == "felt_end" for r in ev)
+        felt = lambda u, s: any(s <= x < s + 7 for x in kinds(ev, u, "felt_start"))  # noqa: E731
+        res[what] = {"restart after s": [round(x - t, 2) for x in wd], "plates back after s": "never" if stuck else [round(x, 2) for x in out],
+                     "next A->B felt": felt("B", end), "next B->A felt": felt("A", end + 7), "self-tests": log.count("computer attached")}
+    R["R11_freeze"] = res
     # R3 how leaky may the skin be? pressure decays with this time constant
     res = {}
     for tau in (0.2, 0.5, 1, 2, 5, 20):

@@ -290,6 +290,10 @@ plates off, light only. Each step needs three low readings in a row, taken 0.4 s
 does not count. If a push pulls a thin cable down so far that the chip restarts, the unit remembers it: gentler plates
 at first, and after three restarts in a row light only (red blink) until it is unplugged and plugged in again.
 
+**Frozen software** (watchdog). The main loop must check in with the chip's own watchdog timer at least every 3 s. If it does not, the chip restarts:
+its pins let go, the servo's 5 V goes off and the O-rings pull the plates back, about 3.2 s after the freeze (simulated). The unit then goes straight back to
+the game, without a self-test. Before this, a freeze in mid-push would have left the plates out until the unit was unplugged.
+
 **Plugging in and out** is allowed at any time. Nothing is stored in the unit, so unplugging stops it at once: the plates are pulled back by
 their O-rings.
 
@@ -399,6 +403,8 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 - [ ] Partner link: power the second unit; both show the other's color faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Static, in dry air: rub the finished unit hard on a sleeve, then touch the USB-C shell and each base screw, running from the power bank. It must not restart, freeze or change color
+- [ ] **Watchdog:** in `session()` in `main.c`, add `if (now > 30000 && shaper_busy(&shaper)) for (;;) {}` after `servo_set(...)` and flash it. Wait 30 s, then squeeze the other
+      unit: the plates must go out, then back by themselves within about 4 s, and the console must say `restarted: the software froze`. Take the line out and flash again.
 - [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
       within a second, the skin leaks: add RTV.
 - [ ] Only without `SQZ_STAY_AWAKE`: on an adapter or an always-on bank (not a computer), put it down for 90 s (it dozes), then squeeze briefly: it must call (own color breathing) and the

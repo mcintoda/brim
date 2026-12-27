@@ -303,3 +303,20 @@ the servo's starting surge (0.9 A), which must not count as a stall.
 | Random abuse, now with jams and a current monitor that drops out | | 70 runs of the final firmware in both modes: no memory errors, nothing stuck |
 
 `erc.py`: 39 checks, all pass. **The limit of 400 mA is a guess**, because the model's servo figures (128 mA pushing, 500 mA and more stalled) are assumed: measure and set it at bring-up.
+
+## 10. Round 7: frozen software
+
+The main loop is now watched by the chip's watchdog timer: 3 s without a check-in restarts the chip. The simulator can freeze a unit's program at any moment
+(`B at 10.6 freeze 1`) while its pins and the servo signal carry on, as on the chip. A restart now also clears the program's memory, as on the chip.
+
+| Run | Before | With the watchdog |
+|---|---|---|
+| **R11** frozen in mid-push | Plates stay out until unplugged; no more squeezes | Restart after 3.0 s, plates back after **3.2 s**; the next squeeze is felt both ways |
+| **R11** frozen while waiting, or while dozing | Dead until unplugged | Restart after 3.0 s and 3.1 s; the next squeeze is felt both ways |
+| **R11** frozen in mid-push with a computer attached | The same | The same, and the servo test does not run again by itself |
+| All other runs | | Same results, and no restart without a freeze |
+| Random abuse, now with freezes | | 244 runs in both modes: every freeze ended in a restart, nothing stuck, no memory errors |
+
+All three builds (parent, child, pattern mode) compile with ESP-IDF v5.3.6, 0 warnings, with the watchdog settings in place.
+
+**Not covered:** the watchdog here is a stand-in. The real one is checked at bring-up (design.md section 9).

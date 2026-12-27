@@ -14,4 +14,9 @@ void led_rgb(uint32_t rgb, float brightness); /* rgb = 0xRRGGBB, brightness 0..1
 
 void power_init(void);
 int power_5v_mv(void);        /* the 5 V input, behind the cable and the fuse */
+/* A frozen main loop restarts the chip: its pins let go, so the servo's 5 V goes off (SERVO_EN pull-down) and the plate
+ * bands pull the plates back. The calling task must feed it at least every CONFIG_ESP_TASK_WDT_TIMEOUT_S. */
+void watchdog_start(void);
+void watchdog_feed(void);
+
 bool power_computer(void);    /* plugged into a computer (flashing / monitoring), not just a supply: stay awake */

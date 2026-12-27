@@ -10,6 +10,8 @@
  * replayed when it answers; the receiver plays at the real pace and skips silence to catch up.
  * 90 s with no squeeze on either side -> BYE -> doze.
  *
+ * A frozen loop restarts the chip after 3 s, which releases the plates (watchdog_start in hw.h).
+ *
  * Plugged into a computer at power-on: self-test first (bring-up, docs/design.md section 9).
  * See docs/design.md section 7 for the behaviour and the LED legend, docs/virtual-experiments.md for the
  * simulated bring-up and usability runs that shaped it.
@@ -140,6 +142,7 @@ static woke_t doze(bool sensor_ok)
         ina232_sleep();
     uint32_t start = now_ms(), next_listen = start + CONFIG_SQZ_SLEEP_PERIOD_MS;
     for (;;) {
+        watchdog_feed();
         light_sleep_ms(DOZE_SAMPLE_MS - DOZE_CONV_MS);
         if (sensor_ok && bmp581_start_fast() == ESP_OK) {
             light_sleep_ms(DOZE_CONV_MS);
@@ -279,6 +282,7 @@ static void session(woke_t woke, bool sensor_ok)
 
     TickType_t wake_tick = xTaskGetTickCount();
     for (;;) {
+        watchdog_feed();
         uint32_t now = now_ms();
 
         if (now - last_5v >= 1000) {
@@ -631,6 +635,7 @@ static void selftest(bool sensor_ok)
     static const char *cn[3] = { "red", "green", "blue" };
     for (int i = 0; i < 3; i++) {
         ESP_LOGI(T, "LED %s for 0.4 s: look", cn[i]);
+        watchdog_feed();
         led_rgb(col[i], 1.0f);
         vTaskDelay(pdMS_TO_TICKS(400));
     }
@@ -647,6 +652,7 @@ static void selftest(bool sensor_ok)
     stall_t stall;
     stall_init(&stall, &stc);
     for (int i = 0; i <= 40; i++) {
+        watchdog_feed();
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG * f, false, now_ms());
         vTaskDelay(pdMS_TO_TICKS(30));
@@ -654,6 +660,7 @@ static void selftest(bool sensor_ok)
             ma_slow = fmaxf(ma_slow, ma);
     }
     for (int i = 0; i < 60; i++) {   /* two sudden pushes, 0.3 s out and 0.3 s back: the servo's highest current */
+        watchdog_feed();
         servo_set(CONFIG_SQZ_SERVO_REST_DEG + ((i / 15) & 1 ? 0 : CONFIG_SQZ_SWELL_DEG), false, now_ms());
         for (int k = 0; k < 4; k++) {
             vTaskDelay(pdMS_TO_TICKS(5));
@@ -667,6 +674,7 @@ static void selftest(bool sensor_ok)
         }
     }
     for (int i = 0; i < 40; i++) {   /* hold rest, then its 5 V switches off */
+        watchdog_feed();
         servo_set(CONFIG_SQZ_SERVO_REST_DEG, true, now_ms());
         vTaskDelay(pdMS_TO_TICKS(20));
         if (i == 19 && meter && ina232_read(&ma) == ESP_OK)
@@ -706,6 +714,10 @@ void app_main(void)
     } else if (why == ESP_RST_POWERON) {
         sags_set(0);
     }
+    bool froze = why == ESP_RST_TASK_WDT || why == ESP_RST_INT_WDT || why == ESP_RST_WDT || why == ESP_RST_PANIC;
+    if (froze)
+        ESP_LOGE(TAG, "restarted: the software froze or crashed (reason %d)", (int)why);
+    watchdog_start();
     power_init();
     bool sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
@@ -717,7 +729,7 @@ void app_main(void)
     led_init();
 
     woke_t woke = WOKE_POWER_ON;
-    if (why != ESP_RST_BROWNOUT) {   /* a weak supply: do not load it again */
+    if (why != ESP_RST_BROWNOUT && !froze) {   /* a weak supply: do not load it again. A freeze: straight back to the game */
         bool host = power_computer();
         for (int t = 0; !host && t < HOST_WAIT_MS; t += 50) {
             vTaskDelay(pdMS_TO_TICKS(50));
@@ -726,6 +738,7 @@ void app_main(void)
         if (host)
             selftest(sensor_ok);
     }
+    watchdog_feed();
     radio_start();
     for (;;) {
         session(woke, sensor_ok);

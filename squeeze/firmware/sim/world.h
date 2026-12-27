@@ -17,6 +17,8 @@ typedef struct world_api {
     void (*ina_write)(int unit, uint8_t reg, uint16_t val);   /* INA232 at 0x40: 16-bit registers */
     uint16_t (*ina_read)(int unit, uint8_t reg);
     bool (*browned_out)(int unit);    /* the 3.3 V rail collapsed since the last call: restart */
+    bool (*frozen)(int unit);         /* the scenario froze this unit's program ("A at 12 freeze 1") */
+    void (*chip_reset)(int unit);     /* the watchdog restarted the chip: its pins and radio let go, sensors keep running */
     int64_t (*uptime_us)(int unit);   /* esp_timer starts here at the first boot (long-running tests) */
     void (*gpio_set)(int unit, int pin, int level);
     int (*usb_host)(int unit);                                            /* a computer on the USB port */

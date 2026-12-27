@@ -40,6 +40,7 @@ python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.pn
 - **Overload:** above 26 N per plate the servo stalls (500 mA at 5 V) and the event log gets `overload_start` / `overload_end`.
 - **Current monitor** (INA232): the servo's current averaged over 18 ms, with a 0.9 A surge whenever the servo has 12° or more to go. `B at 8 jam 1`: the mechanism is stuck.
 - **Leak** (`A leak 0.5`): the pressure decays with that time constant, s.
+- **Freeze** (`B at 12 freeze 1`): the program stops while pins and PWM carry on. The watchdog counts while the chip is awake; when it runs out the chip restarts with its variables cleared (`RTC_NOINIT_ATTR` kept).
 - **Radio:** ESP-NOW broadcast, delivered in ~2 ms only if the receiver's radio is on, on the same channel, in range, and
   not lost (`loss`).
 - **Current at 5 V, by state:**
@@ -59,7 +60,7 @@ out_of_range 20 60      # s
 A start 0               # power on (A = parent's build, B = child's)
 A host 1 | A leak 0.5 | A sensor 0 | A supply 4.4 | A held 155 1e9      # host: a computer on the data wires; supply: V
 A uptime_days 30 | A cable_ohm 1.2    # switched on 30 days ago | a thin cable: the servo's start can restart the chip
-A at 20 sensor 0        # a change at a given time: sensor, ina (current monitor), jam, host, supply, cable_ohm, grip
+A at 20 sensor 0        # a change at a given time: sensor, ina (current monitor), jam, freeze, host, supply, grip
 junk 40                 # damaged and fake radio frames per second (until: junk_until 60, loss_until 60)
 A grip 4 | A tremor 0.5   # while held: a steady grip and a tremor, N
 B squeeze 130.0 0.3 8   # t, duration s, force N

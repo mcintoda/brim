@@ -70,7 +70,7 @@ typedef struct {
     double mah;             /* drawn from the 5 V source */
     double volts, ohm;      /* the source's open-circuit voltage; source + cable + fuse resistance */
     double uptime_s;
-    int brownout; int64_t tx_at;
+    int brownout, frozen; int64_t tx_at;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
     /* people */
@@ -242,6 +242,7 @@ static void changes(void)
         if (!strcmp(chg[i].what, "sensor")) { u->sensor = v; if (v) { u->osr = 0; u->odr = 0x70; u->last_p = 0; } }   /* back after a power glitch: reset */
         else if (!strcmp(chg[i].what, "ina")) { u->ina = v; if (v) u->ina_on = 1; }   /* the current monitor; back = reset, running */
         else if (!strcmp(chg[i].what, "jam")) u->jam = v;
+        else if (!strcmp(chg[i].what, "freeze")) u->frozen = v;   /* the program stops; PWM and pins carry on */
         else if (!strcmp(chg[i].what, "host")) u->host = v;
         else if (!strcmp(chg[i].what, "supply")) u->volts = chg[i].v;
         else if (!strcmp(chg[i].what, "grip")) u->grip_n = chg[i].v;   /* holds it tighter or looser */
@@ -529,9 +530,19 @@ static void w_light_sleep(int k, bool on)
 }
 
 static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
+static bool w_frozen(int k) { return U[k].frozen; }
+static void w_chip_reset(int k)
+{
+    unit_t *u = &U[k];
+    account(u, 0);
+    event(k, "watchdog", "");
+    u->frozen = 0; u->pulse_us = 0; u->led[0] = u->led[1] = u->led[2] = 0; u->nrx = 0; u->radio_on = 0; u->lightsleep = 0;
+    if (u->servo_en) event(k, "servo_power", "0");
+    u->servo_en = 0;                                     /* SERVO_EN floats: its pull-down switches the servo off */
+}
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_uptime,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_frozen, w_chip_reset, w_uptime,
                                  w_gpio_set, w_usb_host, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 

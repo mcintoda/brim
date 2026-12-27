@@ -18,12 +18,14 @@
 #include "esp_netif.h"
 #include "esp_now.h"
 #include "esp_sleep.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
 #include "esp_system.h"
+#include "sdkconfig.h"
 #include "world.h"
 
 void app_main(void);
@@ -43,11 +45,34 @@ static struct { int gpio, timer, invert, configured; uint32_t duty; } chans[6];
 /* ---------------- logging, time, sleep ---------------- */
 static esp_reset_reason_t reset_reason;
 esp_reset_reason_t esp_reset_reason(void) { return reset_reason; }
+
+/* Task watchdog (task_wdt.c with CONFIG_ESP_TASK_WDT_PANIC): counts while the chip is awake, stands still in light sleep. */
+static bool wdt_on, in_light_sleep;
+static int64_t wdt_fed;
+esp_err_t esp_task_wdt_add(void *task) { (void)task; wdt_on = true; wdt_fed = W->now_us(); return ESP_OK; }
+esp_err_t esp_task_wdt_reset(void) { wdt_fed = W->now_us(); return wdt_on ? ESP_OK : ESP_ERR_INVALID_STATE; }
+
+/* Every blocking call passes here: where a frozen program stops, and where a missed feed restarts the chip. */
+static void wdt_check(int64_t t)
+{
+    bool frozen = W->frozen(U);
+    int64_t due = wdt_fed + CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000000LL;
+    if (wdt_on && !in_light_sleep && (frozen || t > due)) {
+        W->wait_until(U, due);
+        W->chip_reset(U);
+        longjmp(reboot, 3);
+    }
+    while (frozen)          /* nobody watches: stuck until unplugged */
+        W->wait_until(U, W->now_us() + 1000000);
+}
+
 static void wait_until(int64_t t)
 {
+    wdt_check(t);
     W->wait_until(U, t);
     if (W->browned_out(U))
         longjmp(reboot, 2);
+    wdt_check(0);           /* frozen meanwhile */
 }
 
 void sim_log(char level, const char *tag, const char *fmt, ...)
@@ -89,9 +114,29 @@ void esp_deep_sleep_start(void)
 esp_err_t esp_light_sleep_start(void)
 {
     W->light_sleep(U, true);
-    wait_until(W->now_us() + (int64_t)sleep_timer_us);
+    in_light_sleep = true;
+    W->wait_until(U, W->now_us() + (int64_t)sleep_timer_us);
+    in_light_sleep = false;
     W->light_sleep(U, false);
+    wdt_fed += (int64_t)sleep_timer_us;
+    if (W->browned_out(U))
+        longjmp(reboot, 2);
+    wdt_check(0);
     return ESP_OK;
+}
+
+/* A restart clears the firmware's variables, except RTC_NOINIT_ATTR (the Makefile puts them in this section). */
+#define CAT2(a, b) a##b
+#define CAT(a, b) CAT2(a, b)
+extern char CAT(__start_, FW_RAM)[], CAT(__stop_, FW_RAM)[];
+static void ram_init(void)
+{
+    static char *fresh;
+    size_t n = (size_t)(CAT(__stop_, FW_RAM) - CAT(__start_, FW_RAM));
+    if (!fresh)
+        memcpy(fresh = malloc(n), CAT(__start_, FW_RAM), n);
+    else
+        memcpy(CAT(__start_, FW_RAM), fresh, n);
 }
 
 void sim_unit_run(const world_api_t *w, int unit)
@@ -101,9 +146,19 @@ void sim_unit_run(const world_api_t *w, int unit)
     cause = ESP_SLEEP_WAKEUP_UNDEFINED;
     uptime_us = W->uptime_us(unit);
     reset_reason = ESP_RST_POWERON;
+    ram_init();
     int why = setjmp(reboot);
+    if (why == 2 || why == 3) {
+        ram_init();
+        wifi_started = false;
+        recv_cb = NULL;
+    }
     if (why == 2) {
         reset_reason = ESP_RST_BROWNOUT;
+        cause = ESP_SLEEP_WAKEUP_UNDEFINED;
+        uptime_us = 0;
+    } else if (why == 3) {
+        reset_reason = ESP_RST_TASK_WDT;
         cause = ESP_SLEEP_WAKEUP_UNDEFINED;
         uptime_us = 0;
     } else if (why) {
@@ -115,6 +170,7 @@ void sim_unit_run(const world_api_t *w, int unit)
     for (;;) {
         memset(timers, 0, sizeof timers);   /* peripherals reset on a (deep sleep) reboot */
         memset(chans, 0, sizeof chans);
+        wdt_on = in_light_sleep = false;
         boot_us = W->now_us();
         wait_until(boot_us + 30000);   /* ROM + bootloader (skip-validate-in-deep-sleep): ~30 ms */
         boot_us = W->now_us() - 0;           /* esp_timer starts near 0 at app start */
@@ -171,6 +227,7 @@ BaseType_t xQueueReceive(QueueHandle_t h, void *item, TickType_t ticks)
         }
         if (W->now_us() >= deadline)
             return pdFALSE;
+        wdt_check(deadline);
         W->wait_radio(U, deadline);
     }
 }
