@@ -2,8 +2,8 @@
 """Build squeeze/hardware/kicad/squeeze.kicad_pcb from parts.py (KiCad 7 pcbnew API).
 
 Board: 4 layers, 1.6 mm. The USB-C socket and the parts of its input are on the underside, everything else on top (two-sided JLC assembly).
-  * Outline: the base pocket's ellipse (43.2 x 33.2 mm) with notches for the two base screw bosses,
-    a flat at the front, and a break-off LED tab (mouse bites) above the top edge.
+  * Outline: the base pocket's ellipse (43.2 x 33.2 mm) with notches for the two base screw bosses
+    and a flat at the front.
   * In1 = solid GND, F.Cu / B.Cu GND pours, In2 = signals. Up to 1.5 A of 5 V runs on the top layer (POWER_TRACKS, POURS).
   * Placement and GND fan-out vias here; routing by autoroute.py (Freerouting) + route.py.
 
@@ -11,6 +11,7 @@ Rev C was made like this (OLD_BOARD is rev B's board file, whose finished tracks
     git show 86643be:squeeze/hardware/kicad/squeeze.kicad_pcb > /tmp/revB.kicad_pcb
     OLD_BOARD=/tmp/revB.kicad_pcb python3 gen_pcb.py;  widen.py;  tidy.py (TIDY_ONLY = every net except USB_DP, USB_DN,
     VBUS, CC1, CC2, SERVO_PWM);  widen.py;  stitch.py;  drc.py, check_tracks.py;  jlc_outputs.py;  check_dfm.py
+Rev D (the LED on the board, under a light pipe): rev_d.py edits rev C's finished board
 """
 import math
 import os
@@ -31,7 +32,6 @@ OX, OY = 100.0, 100.0                       # board centre on the sheet
 EA, EB = 21.6, 16.6                         # base pocket ellipse 22.5 x 17.5 minus 0.9 clearance
 NOTCH_X, NOTCH_R = 19.5, 2.9                # screw bosses (r 2.4) + 0.5
 FLAT_Y = 13.5                               # front edge
-TAB = (-4.2, -30.4, 4.2, -18.1)             # LED tab (x0, y0, x1, y1), joined by one 5.9 mm neck with mouse bites (JLC: at least 5 mm)
 THICK = 1.6                                 # stiff: a plug pushed in bends it between the chassis pins
 
 TRACK, CLEAR, VIA_D, VIA_H = 0.2, 0.15, 0.5, 0.25
@@ -52,8 +52,8 @@ PLACE = {
     "C31": (-11.95, -5.6, 180), "C30": (-12.5, -6.9, 180), "R31": (-11.95, -4.1, 0), "C32": (-11.95, -1.6, 180), "R30": (-11.95, -0.5, 0),
     # pressure sensor at the left, far from the warm LDO; pull-ups of its data lines and of GPIO8
     "U4": (-13.2, 6.2, 270), "C25": (-15.4, 6.2, 90), "R6": (-14.2, 8.9, 0), "R7": (-14.2, 9.9, 0), "R32": (-2.85, 3.45, 0),
-    # LED: series diodes and resistors, and the socket for its cable at the right, away from the antenna
-    "D5": (14.4, 5.2, 0), "R16": (4.95, -8.0, 0), "R17": (4.95, -7.05, 0), "R18": (4.95, -6.1, 0), "J4": (11.0, -5.9, 0),
+    # LED: series diodes and resistors; the LED itself under the end of the light pipe (CAD: LIGHT in squeeze_unit.py)
+    "D5": (9.0, -2.5, 90), "D1": (14.7, 6.0, 0), "R16": (4.95, -8.0, 0), "R17": (4.95, -7.05, 0), "R18": (4.95, -6.1, 0),
     # 5 V sense near GPIO0
     "C24": (-9.4, 3.4, 0), "R5": (-9.4, 4.4, 0), "R4": (-9.1, 5.7, 180),
     # underside ("B"): the USB-C socket in the middle of the unit, long side front to back; protectors, CC resistors and fuse beside it
@@ -69,14 +69,11 @@ PLACE = {
     "U3": (7.0, 1.5, 0), "C15": (4.2, 1.6, 270), "C14": (10.0, 1.7, 90),
     # test pads
     "TP1": (-3.4, 5.6, 0), "TP2": (16.9, -6.6, 0), "TP5": (-17.4, -5.0, 0), "TP3": (-17.6, 5.0, 0), "TP6": (12.6, 1.5, 0),
-    # LED tab
-    "D1": (0.0, -21.1, 0), "J5": (0.0, -27.3, 0, "B"),
 }
 SILK = [  # (text, x, y, size). Wire labels sit beside the pad they name (pad 1 is the square one).
     # J2 pads at x 0.2 / 2.4 / 4.6: 1 5V (servo red), 2 GND (brown), 3 signal (orange)
     ("5V", 0.0, 10.75, 0.8), ("GND", 2.4, 10.75, 0.8), ("SIG", 4.7, 10.75, 0.8), ("SERVO", 11.8, 12.0, 0.8),
-    ("LIGHT", 11.0, -10.0, 0.8),
-    ("rev C", -13.8, -9.6, 1.0),
+    ("rev D", -13.8, -9.6, 1.0),
 ]
 # 5 V, up to 1.5 A, and the regulator: tracks laid before the autorouter runs (net, width, points, layer), and the copper areas that widen.py
 # adds around them afterwards (net, corners)
@@ -88,10 +85,12 @@ POWER_TRACKS = [
     # 3.3 V straight to the module, under it between two rows of its ground vias
     ("+3V3", 0.4, [(6.11, 0.85), (6.11, 0.0), (6.7, -0.59)]), ("+3V3", 0.4, [(6.7, -0.59), (6.7, -1.5), (3.64, -4.56), (-10.46, -4.56), (-10.75, -4.85)], pcbnew.In2_Cu),
     ("+3V3", 0.4, [(-10.75, -4.85), (-10.75, -5.6)]), ("+3V3", 0.4, [(-9.9, -5.6), (-11.47, -5.6)]),
-    ("TAB_A", 0.2, [(-0.625, -20.625), (-1.2, -20.625), (-1.5, -20.925), (-1.5, -23.4)]), ("TAB_A", 0.2, [(-1.5, -23.4), (-1.5, -25.3)], B),
-    ("TAB_R", 0.2, [(-0.625, -21.575), (-0.625, -23.4)]), ("TAB_R", 0.2, [(-0.625, -23.4), (-0.5, -23.525), (-0.5, -25.3)], B),
-    ("TAB_G", 0.2, [(0.625, -21.575), (0.625, -23.4)]), ("TAB_G", 0.2, [(0.625, -23.4), (0.5, -23.525), (0.5, -25.3)], B),
-    ("TAB_B", 0.2, [(0.625, -20.625), (1.2, -20.625), (1.5, -20.925), (1.5, -23.4)]), ("TAB_B", 0.2, [(1.5, -23.4), (1.5, -25.3)], B),
+    # LED under the light pipe: common + from D5, green on top, red and blue underneath (the LED's pads run the other way round)
+    ("+5V", 0.4, [(8.5, 0.85), (8.5, -0.2), (8.05, -0.65), (8.05, -1.5625)]),
+    ("LED_A", 0.2, [(9.95, -1.56), (11.2, -1.56), (13.4, 0.64), (13.4, 6.475), (14.075, 6.475)]),
+    ("LED_GK", 0.2, [(5.46, -7.05), (13.0, -7.05), (15.325, -4.725), (15.325, 5.525)]),
+    ("LED_RK", 0.2, [(5.46, -7.8), (8.2, -7.8)]), ("LED_RK", 0.2, [(8.2, -7.8), (8.2, -0.8), (13.6, 4.6), (14.075, 4.6)], B), ("LED_RK", 0.2, [(14.075, 4.6), (14.075, 5.525)]),
+    ("LED_BK", 0.2, [(5.46, -6.1), (7.4, -6.1)]), ("LED_BK", 0.2, [(7.4, -6.1), (7.4, -0.4), (14.275, 6.475), (16.2, 6.475)], B), ("LED_BK", 0.2, [(16.2, 6.475), (15.325, 6.475)]),
     # USB: from the socket past the protectors, up beside the 22 ohm resistors and into the module: about 12 mm in all
     ("USB_DP", 0.2, [(0.805, 0.25), (0.25, 0.25), (-0.25, -0.25), (-0.805, -0.25)], B),
     ("USB_DP", 0.2, [(0.805, 0.25), (3.5, 0.25), (3.7, 0.45), (4.93, 0.45), (5.38, 0.0), (5.38, -1.85), (5.13, -2.1), (4.85, -2.1)], B), ("USB_DP", 0.2, [(4.85, -2.1), (4.26, -2.1)]),
@@ -124,7 +123,7 @@ POWER_TRACKS = [
     ("GND", 0.3, [(-0.805, -2.75), (0.805, -2.75)], B), ("GND", 0.3, [(-0.805, 2.75), (0.805, 2.75)], B),
 ]
 POWER_VIAS = [("LED_B", (-3.02, -6.45)), ("LED_B", (4.35, -5.42)), ("GND", (-6.95, 8.1)), ("GND", (-7.175, 12.95)),
-              ("TAB_A", (-1.5, -23.4)), ("TAB_R", (-0.625, -23.4)), ("TAB_G", (0.625, -23.4)), ("TAB_B", (1.5, -23.4)),
+              ("LED_RK", (8.2, -7.8)), ("LED_RK", (14.075, 4.6)), ("LED_BK", (7.4, -6.1)), ("LED_BK", (16.2, 6.475)),
               ("USB_DP", (4.85, -2.1)), ("USB_DN", (4.85, -0.7)), ("USB_DN", (2.75, -0.25)), ("USB_DN", (-1.55, 0.25)), ("CC1", (2.75, 0.75)), ("+3V3", (6.7, -0.59)), ("+3V3", (-10.75, -4.85)),
               ("GND", (4.9, -1.42)), ("GND", (5.0, 1.5)),
               ("+5V", (5.3, 5.6)), ("+5V", (5.3, 6.3)), ("+5V", (6.0, 5.6)), ("+5V", (6.0, 6.3)),
@@ -188,7 +187,6 @@ def y_edge(x):
     return -EB * math.sqrt(max(0.0, 1 - (x / EA) ** 2))
 
 
-NECK = 2.95                                 # half width of the tab neck
 
 
 def ellipse_points(n=720):
@@ -206,45 +204,11 @@ def ellipse_points(n=720):
     return pts
 
 
-def outline_loop():
-    """Board + LED tab, joined by one neck."""
-    x0, y0, x1, y1 = TAB
-    outer, spliced = [], False
-    for x, y in ellipse_points():
-        if y < 0 and abs(x) < NECK:
-            if not spliced:
-                spliced = True
-                outer += [(-NECK, y_edge(-NECK)), (-NECK, y1), (x0, y1), (x0, y0), (x1, y0), (x1, y1), (NECK, y1),
-                          (NECK, y_edge(NECK))]
-            continue
-        outer.append((x, y))
-    return outer
-
-
 def add_outline(board):
-    loop = outline_loop()
+    loop = ellipse_points()
     for a, b in zip(loop, loop[1:] + loop[:1]):
         seg(board, a, b, w=0.05)
-    return [p for p in ellipse_points()]
-
-
-def add_mouse_bites(board):
-    """0.5 mm non-plated holes on the board edge line across the neck: snap the tab off there."""
-    fp = pcbnew.FOOTPRINT(board)
-    fp.SetReference("MB1"); fp.SetValue("mouse bites"); fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
-    fp.SetAttributes(pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES | pcbnew.FP_BOARD_ONLY)
-    board.Add(fp)
-    fp.SetPosition(V(0, 0))
-    for sx in (-1, 1):
-        for x in (0.375, 1.125, 1.875, 2.625):                       # 0.5 mm holes, 0.25 mm apart
-            pad = pcbnew.PAD(fp)
-            pad.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
-            pad.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
-            pad.SetSize(pcbnew.VECTOR2I(mm(0.5), mm(0.5))); pad.SetDrillSize(pcbnew.VECTOR2I(mm(0.5), mm(0.5)))
-            pad.SetLayerSet(pad.UnplatedHoleMask())
-            fp.Add(pad)
-            pad.SetPos0(pcbnew.VECTOR2I(mm(sx * x), mm(y_edge(x) - 0.1)))   # relative to the footprint at (0, 0)
-            pad.SetPosition(V(sx * x, y_edge(x) - 0.1))
+    return loop
 
 
 def place(board):
@@ -325,7 +289,7 @@ def thermal_vias(board, nets):
 
 KEEP = {n: n for n in (
     "GND", "+3V3", "+5V", "VSERVO", "SW_CT", "SDA", "SCL", "EN", "CC1", "CC2", "IO2", "IO8", "BOOT", "TXD", "SERVO_EN", "SERVO_PWM", "SERVO_SIG", "V5_SENSE", "LED_A", "LED_R",
-    "LED_G", "LED_B", "LED_RK", "LED_GK", "LED_BK", "TAB_A", "TAB_R", "TAB_G", "TAB_B")}
+    "LED_G", "LED_B", )}
 
 
 RELAID = {}
@@ -422,7 +386,7 @@ def gnd_fanout(board, nets):
     skip = {("U1", "49"), ("U3", "7")}                   # exposed pads: thermal vias already
     added = 0
     for f in board.GetFootprints():
-        if f.GetReference().startswith(("TP", "J2", "J4", "J5", "MB")):
+        if f.GetReference().startswith(("TP", "J2")):
             continue
         if f.GetReference() == "U4" and any(t.GetClass() == "PCB_VIA" and (t.GetPosition() - f.GetPosition()).EuclideanNorm() < mm(3) for t in board.GetTracks()):
             continue                                                       # carried over
@@ -479,7 +443,6 @@ def main():
     pts = add_outline(board)
     nets = place(board)
     set_reliefs(board)
-    add_mouse_bites(board)
     for t, x, y, s in SILK:
         tx = pcbnew.PCB_TEXT(board)
         tx.SetText(t); tx.SetPosition(V(x, y)); tx.SetLayer(pcbnew.F_SilkS)

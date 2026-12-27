@@ -46,39 +46,34 @@ Upload `hardware/fab/squeeze-gerbers.zip` at jlcpcb.com → *Order now*.
 | Quantity | 5 (minimum) | Assemble 2, or 3 to keep a spare |
 | Everything else | default | |
 
-The outline includes the **LED tab** above the top edge. It is joined by one 5.9 mm neck with mouse-bite holes, and JLC
-routes it as one board.
-
-`hardware/tools/check_dfm.py` measures the board against JLC's published limits (tracks, holes, pads, mask, edge, tab, order
+`hardware/tools/check_dfm.py` measures the board against JLC's published limits (tracks, holes, pads, mask, edge, order
 files): all pass. Run it with `--stock` just before ordering: it asks JLC for the live stock of every line in the BOM.
 
 **PCB Assembly** (switch it on in the same order):
 - Choose **Standard PCBA**, not Economic: Economic assembles one side only.
-- The board is 43 × 44 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
-  JLCPCB**, or let JLC panelize it. Remark for the order: "Please add rails, do not break off the LED tab."
-- Assemble **both sides**, quantity 2 (or 3). Seven parts are on the bottom: the light's socket J5 (on the LED tab), the USB-C socket J1, the fuse F1, R12, R13, D2 and D3. Tooling holes: added by JLC.
+- The board is 43 × 33 mm and Standard assembly needs at least 70 × 70 mm, so ask for **edge rails and fiducials added by
+  JLCPCB**, or let JLC panelize it. Remark for the order: "Please add rails."
+- Assemble **both sides**, quantity 2 (or 3). Six parts are on the bottom: the USB-C socket J1, the fuse F1, R12, R13, D2 and D3. Tooling holes: added by JLC.
 - Upload `bom_jlc.csv` and `cpl_jlc.csv`.
-- **BOM check:** every line carries its JLC part number. All 29 were in stock on 2026-12-26. The scarcest are the
+- **BOM check:** every line carries its JLC part number. All 28 were in stock on 2026-12-26. The scarcest are the
   USB-C socket (958) and the fuse (2,330).
 - **Placement preview: check pin 1 of the polarized parts.** KiCad and JLC sometimes disagree by 90/180°.
   `hardware/fab/cpl_jlc.csv` already carries the corrections listed in the community's JLC rotation database:
   U5, U6 and D5 (SOT-23) +270°. U3 (WSON) has +270° too, taken from similar packages: the database doesn't list it. The rest have no entry.
-  **Look hardest at U1, J4 and J5:** related modules are turned 90° and related JST sockets 180° in that database, so these may well
-  look wrong in the preview until you turn them. **Compare all of them** with
+  **Look hardest at U1:** related modules are turned 90° in that database, so it may well
+  look wrong in the preview until you turn it. **Compare all of them** with
   **[docs/img/pin1_check.png](img/pin1_check.png)** (red ring = pad 1):
 
   | Part | Pad 1 should be | Board mark |
   |---|---|---|
-  | U1 ESP32-C3-MINI-1 | GND, on the left side, just below the antenna. The antenna end points to the LED tab | silk circle |
+  | U1 ESP32-C3-MINI-1 | GND, on the left side, just below the antenna. The antenna end points to the back edge, the one without copper | silk circle |
   | U3 TLV76733 | top-left (OUT) | silk triangle |
   | U4 BMP581 | right side, lower of the two pads (VDDIO) | silk triangle at the bottom-right corner |
   | U5 TPS22810 | top-right (VIN) | silk triangle |
   | U6 INA232 | top row, right end (IN+), nearest the servo pads | silk triangle |
   | D4 SMF5.0A | the band (cathode) on the left | silk bar at the left end |
   | D6 SMF5.0A | the band (cathode) towards the straight front edge | silk bar at that end |
-  | J4 light socket | the contact nearest the board's middle; the opening faces away from the word LIGHT, towards the servo pads | silk triangle |
-  | J5 light socket (bottom, on the tab) | the opening faces the tab's outer edge, away from the board | — |
-  | D5 BAV99 | top-left of the two pads on the left side | silk triangle |
+  | D5 BAV99 | left one of the two pads nearest the straight front edge | silk triangle |
   | D1 RGB LED | the LED's pin 1 (red cathode) is at top-left, by the silk dot (datasheet-checked) | silk dot |
 
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
@@ -136,7 +131,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 6 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under the heads of the three base screws: seals the air volume |
 | — | 5-minute epoxy | | Fixes the horn in the cam |
 | 2 | Loose USB-C socket **HRO TYPE-C-31-E-17** | LCSC C7424785 | Only to fit the base's pocket before the boards arrive |
-| 2 | **Qwiic / STEMMA QT cable, 100 mm**, JST SH 4-pin plug at **both** ends | SparkFun PRT-17259 (in stock 2026-12-26), PiShop.us, or Adafruit 4210 (out of stock that day) | For the light. 50 mm is too short |
+| 2 pieces, 53.5 mm | **Clear acrylic rod, 3 mm** | [buy_list.md](buy_list.md) | The light pipe: it carries the light from the board to the top. One 300 mm rod is enough. 1/8 in (3.2 mm) rod only fits if the printed holes come out true |
 | — | **Neutral-cure** RTV silicone | | For the skin's groove, if it leaks. Not the kind that smells of vinegar: it corrodes copper |
 
 ## 4. Cast silicone skins (later: not needed for the balloon version)
@@ -158,11 +153,10 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    4.75–5.25 V there, and 3.3 V at **TP5**. Nothing may get warm. Unplug it.
 2. **Fit the base's pocket.** With a loose socket (or carefully with the board), scrape the six ribs a little at a time until the socket slides in **firmly**. Loose is worse than
    tight: the ribs are what protects the solder joints from a knock on the plug. A plug must go through the opening freely; file the opening if not.
-3. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base. Push one end of the 100 mm cable into the socket under the tab.
-4. **Thread the chassis, before soldering:** the servo's wires (plug cut off) and the light's cable go from above down through the opening in its floor.
-   The servo's wires cannot be passed through later. Then solder the servo's red / brown (or dark gray) / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm, push the light's
-   cable into the socket marked **LIGHT**. Leave board, base and chassis lying loose side by side.
-   The light's plugs fit one way only. **Don't plug a Qwiic sensor in here:** it is the same plug, but not the same signals.
+3. **Light pipe:** cut the 3 mm acrylic rod to 53.5 mm. Sand both ends flat (400, then 1000 grit). Polish the **bottom** end until it is clear (plastic polish or toothpaste). Leave the **top** end frosted, so it glows instead of throwing a spot.
+   Keep the sides clean and unscratched, with no paint or glue on them.
+4. **Thread the chassis, before soldering:** the servo's wires (plug cut off) go from above down through the opening in its floor.
+   They cannot be passed through later. Then solder the servo's red / brown (or dark gray) / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm. Cut the wires so that about 40 mm of slack is left with the parts side by side. Leave board, base and chassis lying loose side by side.
 5. **Flash** through the socket, from a computer:
    ```
    cd squeeze/firmware
@@ -188,9 +182,10 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Plug the unit in: the servo returns to rest. Unplug it. Slide the plates' bosses into the tunnels and stretch the two
      10 mm O-rings across the pegs. The plates must sit on the housing, with the cam just free between them.
    - Press the bottom of each plate inwards: its foot must touch the post on the floor.
-   - Stick the LED tab to the post: LED facing up over the post, the socket beside the post on the side of the floor opening. Tuck the cable's slack beside the post.
+   - Fold the servo wires' slack flat against the column beside the servo and hold it with a small cable tie or tape, **away from the cam, the plates and the light pipe's hole** in the floor.
 10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Lower the chassis until it stands on the base rim: its three pins end just above the board. If it
-    rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
+    rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten.
+    **Drop the light pipe in from the top**, polished end first, through the guide beside the cam housing until it stops: that is 0.7 mm above the light on the board. Don't press on it. Fix it with one small dab of epoxy at the top of the guide. Plug in and check that its tip glows in every color. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
     silicone skin over until its bead snaps into the base groove.
     Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks. Cover the USB-C opening with tape, then the three
     screw holes, and see when it stops. For the groove, add a thin bead of RTV. For the opening, add a thin ring of RTV in the pocket, round the socket's front only.
@@ -203,6 +198,6 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 - [ ] JLC3DP: one set of 6 parts + cam gauge first (no mold files for the balloon version); the second set after the trial build
 - [x] MG90S servos: DiGiYes 2-pack, 180°, ordered December 2026
 - [ ] Servo measured (body, height, horn) and it matches the case, **before the printed parts are ordered**
-- [ ] O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
+- [ ] O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, 3 mm clear acrylic rod
 - [ ] Base's pocket fitted to a loose socket, cable goes in fully
 - [ ] Balloon skin: balloons, woven cotton bags, 38 × 1.5 mm O-rings, 60 ml syringe, soft open-cell foam ([buy_list.md](buy_list.md))

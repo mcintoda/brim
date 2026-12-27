@@ -67,7 +67,7 @@ python3 squeeze/hardware/mech/check_board_fit.py  # does the real board (KiCad o
 python3 squeeze/hardware/mech/check_build.py      # can it be built: one-piece parts, screws, horn, assembly paths, mold
 ```
 
-Status: **rev C (USB-C socket on the main board, through the bottom), not yet built.** An independent review found faults that would have stopped the first units from working; they are
+Status: **rev D (USB-C socket on the main board, through the bottom; the light on the board, under a light pipe), not yet built.** An independent review found faults that would have stopped the first units from working; they are
 fixed (docs/virtual-experiments.md §6). Order **one mechanical set first**, then the boards: [docs/ordering.md](docs/ordering.md).
 The firmware builds with ESP-IDF v5.3.6 and runs on the PC test bench, but has not run on the chip. The first boards need the checks in
 design.md §9.

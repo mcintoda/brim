@@ -122,7 +122,7 @@ VD = 1.4                                    # BAV99 pair at 5-20 mA; 0.9 V at mi
 for ref, col, vf in (("R16", "red", 2.0), ("R17", "green", 3.0), ("R18", "blue", 3.0)):
     lo, hi = ((v - VD - vf) / ohms(ref) * 1000 for v in (4.75, 5.25))
     check(f"LED {col} current", lo >= 3 and hi <= 20, f"{lo:.1f}-{hi:.1f} mA for 4.75-5.25 V (GPIO sink max ~20 mA)")
-check("LED that is off: pad voltage below 3.6 V", ("D5", "1") in NETS["+5V"] and ("D5", "2") in NETS["LED_A"] and ("J4", "1") in NETS["LED_A"],
+check("LED that is off: pad voltage below 3.6 V", ("D5", "1") in NETS["+5V"] and ("D5", "2") in NETS["LED_A"] and ("D1", "1") in NETS["LED_A"],
       f"5.5 V - 0.9 V (two diodes) - 1.5 V (red), at almost no current = {5.5 - 0.9 - 1.5:.1f} V")
 
 # 7. I2C

@@ -92,6 +92,12 @@ FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3)]
 SERVO_WIRE = (-2.5, 9.6)                     # notch in the cradle's +X wall (the shaft end, where the cable leaves): y from, height. Open at the
 #                                              top: the cable may leave at any height up to here, and no thin flap is left above it
 
+# light pipe: a clear acrylic rod, 3 mm, from just above the LED on the board (gen_pcb.py: D1) up past the servo, beside the cam housing.
+# (x, y), rod radius, its holes' radius, its ends (z). A collar round the LED ends in four small tabs, which stop the rod 0.7 mm above it
+LIGHT, PIPE_R, PIPE_HOLE_R, PIPE_Z = (14.7, -6.0), 1.5, 1.65, (5.8, 59.5)
+LED_H = 0.6
+DOME_POST = 63.0                             # top of the rounded post under the middle of the dome
+
 # ---------------- electronics (placeholders for fit) ----------------
 PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.6       # main board: ellipse 43.2 x 33.2 x 1.6 (hardware/tools/gen_pcb.py)
 PCB_FLAT = -13.5                             # straight edge at the front
@@ -369,7 +375,7 @@ def plate(sign, lift=0.0):
         shell = shell.cut(cq.Workplane("XZ").polyline([(sx * FOOT_HW, 0), (sx * FOOT_HW, 14.6), (sx * 30, 14.6 + 2.2 * (30 - FOOT_HW)),
                                                        (sx * 30, 0)]).close().extrude(40, both=True))
     # return pegs: an O-ring (10 mm ID x 1.5) stretched across to the other plate's peg at each x keeps
-    # both plates on the cam (above the cam housing, clear of the LED post)
+    # both plates on the cam (above the cam housing, clear of the dome's post)
     for px in (-PEG_X, PEG_X):
         peg = cq.Workplane("XZ").center(px, PEG_Z).circle(PEG_R).extrude(-20 * sign if sign > 0 else 20) \
             .translate((0, sign * PEG_Y0, 0)).intersect(pebble(SKIN + GAP + 0.5))
@@ -426,12 +432,21 @@ def chassis():
     housing = housing.cut(cq.Workplane("XY").circle(SERVO["hump_r"] + 0.6).extrude(3).translate((0, 0, zb - 1)))
     housing = housing.intersect(pebble(SKIN + GAP + PLATE + 0.5, foot=False))       # its corners clear the plates
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
-    # LED post to the dome (the LED tab lives up here)
-    post = box(0, 0, zt, 6, 6, 63.5 - zt).union(box(0, 0, zt, 9, 9, 3))
+    # rounded post under the dome
+    post = cq.Workplane("XY").workplane(offset=zt).circle(4.0).extrude(DOME_POST - zt).faces(">Z").edges().fillet(2.0).union(box(0, 0, zt, 9, 9, 3))
+    # light pipe: guide in the corner between housing, arm and column; collar from the floor down round the LED
+    lx, ly = LIGHT
+    guide = box(15.15, -5.85, zt - 4, 5.3, 6.1, 4).edges("|Z and <Y").fillet(0.8)
+    collar = cq.Workplane("XY").workplane(offset=PIPE_Z[0] - 0.8).center(lx, ly).circle(PIPE_HOLE_R + 1.25).extrude(Z_FLOOR[1] - PIPE_Z[0] + 0.8)
+    tabs = None
+    for a in range(4):
+        t = box(1.75, 0, PIPE_Z[0] - 0.8, 1.0, 0.8, 0.8).rotate((0, 0, 0), (0, 0, 1), 90 * a).translate((lx, ly, 0))
+        tabs = t if tabs is None else tabs.union(t)
     for (x, y, w, d) in FLOOR_HOLES:
         fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
     cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
-    c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post).union(posts)
+    c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post).union(posts).union(guide).union(collar)
+    c = c.cut(cq.Workplane("XY").workplane(offset=PIPE_Z[0] - 1).center(lx, ly).circle(PIPE_HOLE_R).extrude(80)).union(tabs)
     # channel in the roof for the horn screw's head, open towards +Y (the servo slides in from there)
     c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))
     for (x, y) in SCREWS:
@@ -487,12 +502,11 @@ def electronics():
     parts_env = comps.union(module)
     for x, y, w, d, h in UNDER:
         parts_env = parts_env.union(box(x, y, Z_PCB - h, w, d, h))
-    # light's cable (JST SH, 4 pins): socket and plug on the board, under the floor opening at +X, plug towards the front
-    parts_env = parts_env.union(box(11.0, 5.9, Z_PCB + PCB_T, 6.8, 5.6, 3.0)).union(box(11.0, 2.2, Z_PCB + PCB_T, 5.4, 2.6, 3.2))
-    # break-off LED tab: the LED above the post, the socket and its plug hanging beside the post, towards +X
-    led = box(3.15, 0, 63.5, 12.3, 8.4, PCB_T).union(box(0, 0, 63.5 + PCB_T, 1.6, 1.5, 0.6)) \
-        .union(box(6.2, 0, 60.5, 5.6, 6.8, 3.0)).union(box(10.0, 0, 60.3, 2.6, 5.4, 3.2))
-    return dict(pcb=pcb, parts=parts_env, socket=socket(), servo=servo_body(), led=led)
+    top = Z_PCB + PCB_T
+    parts_env = parts_env.cut(cq.Workplane("XY").center(*LIGHT).circle(PIPE_HOLE_R + 1.5).extrude(20))    # only the LED stands inside the collar
+    led = box(*LIGHT, top, 1.6, 1.5, LED_H)
+    pipe = cq.Workplane("XY").workplane(offset=PIPE_Z[0]).center(*LIGHT).circle(PIPE_R).extrude(PIPE_Z[1] - PIPE_Z[0]).faces(">Z").edges().chamfer(0.3)
+    return dict(pcb=pcb, parts=parts_env, socket=socket(), servo=servo_body(), led=led, pipe=pipe)
 
 
 def mold():

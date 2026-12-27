@@ -34,8 +34,11 @@ A hand round the unit supports the wall too, so real numbers should be higher. M
 
 ## Put it on
 
-1. Finish steps 1–9 of [ordering.md](ordering.md) section 5, and close the base with its three screws. File every sharp edge of the chassis and the base's rim.
-2. Lay the foam over both plates and round the top's edges. **Leave the light at the top uncovered.** Hold it with a little tape on the sides, not on the plates' edges: the plates must move freely.
+**Static:** fit the balloon with the unit **unplugged** and the base already closed, so no hand or balloon touches the bare board. Touch bare grounded metal first (a tap, a computer case).
+In dry winter air, a wipe of the cloth with diluted fabric softener, left to dry, keeps the charge down. Don't put it on the latex.
+
+1. Finish steps 1–9 of [ordering.md](ordering.md) section 5, close the base with its three screws and fit the light pipe (step 10). File every sharp edge of the chassis, the base's rim and the light pipe's tip.
+2. Lay the foam over both plates and round the top's edges. **Leave the tip of the light pipe, beside the middle of the top, uncovered.** Hold it with a little tape on the sides, not on the plates' edges: the plates must move freely.
 3. Cut the balloon straight across its **closed end**, opposite the neck. Pull that wide opening down over the chassis, so the **neck is on top**.
    Pull it past the groove in the base, without wrinkles.
 4. Snip a 5 mm hole in the middle of the bag's bottom seam and take out the drawstring. Pull the bag over the balloon, upside down, with the neck

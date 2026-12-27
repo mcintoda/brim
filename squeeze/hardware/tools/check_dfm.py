@@ -124,16 +124,9 @@ for d in edges:
     for p in (d.GetStart(), d.GetEnd()):
         ends[(round(p.x / 2000), round(p.y / 2000))] = ends.get((round(p.x / 2000), round(p.y / 2000)), 0) + 1
 check("outline is one closed line", all(n == 2 for n in ends.values()), f"{len(edges)} segments")
-mb = sorted((p.GetPosition().x / MM, p.GetDrillSize().x / MM) for r, p in holes if r == "MB1")
-neck = [d for d in edges if abs(d.GetStart().x - d.GetEnd().x) < 1000 and 82.5 < max(d.GetStart().y, d.GetEnd().y) / MM < 84]
-xs = sorted({round(d.GetStart().x / MM, 2) for d in neck})
-webs = [x1[0] - x0[0] - x0[1] for x0, x1 in zip(mb, mb[1:])]
-check("LED tab neck >= 5 mm, holes 0.5-0.8 mm with 0.2-0.3 mm between", len(xs) == 2 and xs[1] - xs[0] >= 5
-      and all(0.19 < x < 0.31 for x in webs) and all(0.5 <= d <= 0.8 for _, d in mb), f"neck {xs[-1] - xs[0]:.1f} mm, {len(mb)} holes, webs {min(webs):.2f}-{max(webs):.2f}")
-
 wire = {"J2": (0.9, 1.5)}
 small = [r for r, p in pads if r in wire and (p.GetDrillSize().x / MM < wire[r][0] - 1e-6 or p.GetSize().x / MM < wire[r][1] - 1e-6)]
-check("wire holes: servo 0.9, LED 0.6 mm", not small, " ".join(small) or "pads 1.5 / 1.2 mm")
+check("wire holes: servo 0.9 mm", not small, " ".join(small) or "pads 1.5 mm")
 
 # ---- soldering
 s = min((min(p.GetSize().x, p.GetSize().y) / MM, r) for r, p in smd)
@@ -159,7 +152,7 @@ for f, g in itertools.combinations(fps, 2):
                 m = min(m, (gap(p.GetEffectiveShape(side(q)), q.GetEffectiveShape(side(q))), f"{f.GetReference()} - {g.GetReference()}"))
 check("parts >= 0.25 mm apart (pad to pad)", m[0] >= 0.25, f"{m[0]:.2f} mm at {m[1]}")
 under = sorted(f.GetReference() for f in fps if f.IsFlipped())
-check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "J5", "R12", "R13"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
+check("underside: only the USB-C socket and the parts of its input", under == ["D2", "D3", "F1", "J1", "R12", "R13"], f"{len(fps) - len(under)} parts on top, {len(under)} below: two-sided assembly")
 check("board is 1.6 mm thick", b.GetDesignSettings().GetBoardThickness() == 1.6 * MM)
 txt = [t for t in b.GetDrawings() if t.GetClass() in ("PCB_TEXT", "PTEXT")]
 check("board labels >= 0.8 mm high, strokes >= 0.15 mm", all(t.GetTextHeight() >= 0.8 * MM and t.GetTextThickness() >= 0.15 * MM for t in txt), f"{len(txt)} labels")

@@ -1,4 +1,4 @@
-# squeeze: system design (rev C, USB powered)
+# squeeze: system design (rev D, USB powered)
 
 Two identical hand-held pebbles. Squeeze yours and the other one squeezes its holder's hand
 with the same rhythm and strength, live. It recreates a game: one person squeezes a pattern
@@ -124,7 +124,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
   These are for resin parts printed upright (the plates on their long edge), and a solver that also counts weaker layers, so they are lower than the figures given for rev B.
   Rev C's chassis has a tapered pad under its floor and thicker plate stops to stay above 2.
-  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; the calculation was repeated with the new chassis: hand grip 2.08, side push 2.22, plug pushed in 4.43. Repeated again with the taller notch for the servo's cable: 2.24, 2.22 and 4.23.)
+  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; the calculation was repeated with the new chassis: hand grip 2.08, side push 2.22, plug pushed in 4.43. Repeated again with the taller notch for the servo's cable: 2.24, 2.22 and 4.23. With the light pipe's guide: 2.15, 2.20 and 4.42.)
 
   **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 740 microstrain at 20 N, a plug's usual limit, and 1480 at 40 N. Small
   ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.
@@ -166,15 +166,15 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 ## 5. Electronics
 
 One custom board per unit, **assembled by JLC** (4 layers, 1.6 mm, parts on both sides): an ellipse 43.2 × 33.2 mm that
-sits in the base pocket, with notches for the two base screws and a break-off LED tab. The netlist, part by part,
+sits in the base pocket, with notches for the two base screws. The netlist, part by part,
 is in [schematic.md](schematic.md). It is generated from `hardware/tools/parts.py`, which also builds the board.
 
 ![board](img/pcb_layers.png)
 
-**Rev C layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
+**Rev D** moves the light from a break-off tab and a cable onto the board, under a light pipe; the rest is rev C's checked layout (`rev_d.py`). **Layout:** the USB-C socket stands upside down in the middle of the underside, with its CC resistors, static protectors and fuse beside it; everything else is on top
 The module sits left of the middle with its antenna at the back edge (away from the USB-C socket and the front screw), the pressure sensor at the left,
-the light's socket at the right. 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
-345 track segments and 112 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors.
+the light at the right, near the front. 4 layers (F.Cu signals, In1 solid GND, In2 signals, B.Cu GND pour + a few tracks),
+335 track segments and 110 vias. **DRC:** 0 unconnected, 0 clearance / edge / hole errors.
 The 5 V path is 0.8–1 mm wide plus copper areas; `stitch.py` adds ground vias so that the ground layers stay tied together.
 
 How it was routed (`hardware/tools/`): `gen_pcb.py` places the parts, lays the 5 V path first in wide tracks, puts a ground via beside
@@ -188,10 +188,11 @@ U1 and U3 are solid on purpose: they carry heat.
 | Radio + MCU | **ESP32-C3-MINI-1-N4** (C2838502) | Antenna on the module, so nothing to plug in or stick on. It lies at the back edge of the board; the whole strip there (43 × 8 mm) has no copper on any layer. Espressif would like 15 mm free of metal all round, which this case can't give: the servo is about 9 mm above it, the USB-C socket 4 mm in front. So the range is less than the plug-in antenna's, by an amount only a test will show (§9). The ESP32-C3-MINI-1U with a plug-in antenna has the same pads and pins, but it is a different board layout |
 | 5 V input | **HRO TYPE-C-31-E-17** (C7424785): upright 16-pin USB-C socket, 6.0 mm high, with a rubber sealing ring, 5 A; 5.1 k from each CC pin to ground, so a USB-C source gives 5 V; fuse **nSMD200-12V** (C22436017: holds 2 A, trips at 3.5 A); surge clamp **SMF5.0A** (C151296: 9.2 V at most) | Plugging in a live cable rings up to about twice 5 V: everything on the 5 V rail is rated above the clamp. Only 10 µF at the plug, the USB limit |
 | 3.3 V | **TI TLV767-33** (C2848334), 1 A, 16 V input | Takes the clamp voltage without help, which most small regulators don't. 80 µA at rest: irrelevant on USB |
+| Static from the balloon | No extra part | Latex rubbed on cotton or skin charges easily, most in dry air. Latex, cloth and the printed case are insulators, and no metal of the board is within reach except the USB-C shell and pins. The metal that can be touched is that shell (soldered to ground) and the three base screws, whose nearest point is about 1.2 mm from the board's edge, where the copper is mostly the ground layer. D2–D4 protect the USB lines and 5 V. Not tested: §9 |
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF (25 V) and a surge clamp **D6** (SMF5.0A, C151296) behind it | D6 takes what the servo motor feeds back when it brakes or a hand pushes it: 9.2 V at most. Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | Servo current | **TI INA232** (C5447660; it replaced the INA226, which was nearly sold out at JLC), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
-| LED | **XL-1615RGBC** common-anode RGB (C965840) on the break-off tab | A plug-in cable to the board: a JST SH 4-pin socket (**SM04B-SRSS-TB**, C160404) at each end, J4 on the board and J5 under the tab, and a ready-made 100 mm Qwiic / STEMMA QT cable. It is not an I2C port. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
+| LED | **XL-1615RGBC** common-anode RGB (C965840) on the main board, under the light pipe | A clear 3 mm acrylic rod, 53.5 mm long, stands 0.7 mm above the LED and carries its light past the servo to the top. Estimated: about 70 % of the LED's light comes out at the top, which is about 15 mm to one side of the middle, so the glow is off-center. Not built or measured. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB data | On the socket's D− and D+ | For flashing and the self-test. The module's own USB pins face the socket, so the lines are only about 12 mm long. **D2, D3** (TPD1E10B06, C2987697) sit 4 mm from the socket's middle, right on the lines, and lead static to ground through their own vias; then come **R20, R21** (22 Ω, C25092) next to the module, as Espressif's guidelines suggest, so little of a discharge reaches the chip. D+ and D− run side by side on the underside. At this length and at USB full speed (12 Mbit/s) the impedance hardly matters, so the lines are plain 0.2 mm tracks |
 
 ### Pins (`firmware/main/board.h`)
@@ -328,7 +329,7 @@ egg) and an adult's.
 | Skin | Cast, **Smooth-On Dragon Skin 10** (Shore 10A), translucent, tinted with **Silc Pig** (blue / orange) | 2 mm wall over the plates, up to 14 mm of soft silicone at the sides; 51 cm³ (55 g) per unit. The room inside is unchanged by the wide outside, so the air volume is too. A translucent tint lets the LED glow through |
 | Skin mold: 2 outer halves + core plug | **SLA resin** (JLC3DP) for a glass-smooth skin | ⚠ Many SLA resins **inhibit platinum silicone cure**. Post-cure fully and coat the cavity with clear acrylic or shellac, and **test-cure a dab first**. FDM PETG with XTC-3D also works |
 | Base | SLA (JLC3DP), white | Flat bottom, four ledges for the board, groove for the skin bead, three screw holes with O-ring seats. The floor is solid, 5.7 mm thick, with the pocket and the opening for the USB-C socket |
-| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Three pins hold the board down over the USB-C socket. Servo cradle, two columns, cam housing with the plate tunnels and stops, LED post |
+| Chassis | SLA (JLC3DP), 8228 | Stands on the base rim. Three pins hold the board down over the USB-C socket. Servo cradle, two columns, cam housing with the plate tunnels and stops, a guide and a collar for the light pipe, a rounded post under the dome |
 | Servo bar | SLA (JLC3DP), 8228 | Two M2 × 6 screws |
 | Plates ×2, cam | SLA (JLC3DP), 8228 | Smooth sliding: light grease on the bosses. Pegs for the O-ring return bands. Cam with a pocket for the servo horn |
 
@@ -397,6 +398,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in. The servo's red wire must stay near 0 V.
 - [ ] Partner link: power the second unit; both show the other's color faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
+- [ ] Static, in dry air: rub the finished unit hard on a sleeve, then touch the USB-C shell and each base screw, running from the power bank. It must not restart, freeze or change color
 - [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
       within a second, the skin leaks: add RTV.
 - [ ] Only without `SQZ_STAY_AWAKE`: on an adapter or an always-on bank (not a computer), put it down for 90 s (it dozes), then squeeze briefly: it must call (own color breathing) and the

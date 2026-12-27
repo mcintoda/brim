@@ -13,7 +13,6 @@ C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 WIRE3 = "Squeeze:Wire_1x03_P2.2mm_D0.9mm"
-JST4 = "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"
 TP = "TestPoint:TestPoint_Pad_D1.0mm"
 
 PARTS = []
@@ -133,18 +132,14 @@ for _ref, _net in (("D2", "USB_DP"), ("D3", "USB_DN")):
     P(_ref, "Diode_SMD:D_SOD-882", "TPD1E10B06DPYR (UMW)", {"1": _net, "2": GND}, lcsc="C2987697",
       note="static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock)")
 
-# ---------------------------------------------------------------- RGB LED (on the break-off tab, plugged to J4)
+# ---------------------------------------------------------------- RGB LED (under the light pipe that carries its light to the top)
 R("R16", "220", "LED_R", "LED_RK")
 R("R17", "100", "LED_G", "LED_GK")
 R("R18", "100", "LED_B", "LED_BK")
 P("D5", "Package_TO_SOT_SMD:SOT-23", "BAV99", {"1": "+5V", "3": None, "2": "LED_A"}, lcsc="C2500",
   note="two diodes in series: 5 V - 1.4 V = 3.6 V for the LED. An LED that is off must not lift its GPIO above 3.6 V")
-P("J4", JST4, "SM04B-SRSS-TB", {"1": "LED_A", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK", "MP": None}, lcsc="C160404",
-  note="socket for the light's cable: a 100 mm Qwiic / STEMMA QT cable to J5, wired straight through. Common anode. Not an I2C port")
 P("D1", "Squeeze:LED_RGB_1615_XINGLIGHT", "XL-1615RGBC-RF",
-  {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B"}, lcsc="C965840", note="common anode, on the break-off tab")
-P("J5", JST4, "SM04B-SRSS-TB", {"1": "TAB_A", "2": "TAB_R", "3": "TAB_G", "4": "TAB_B", "MP": None}, lcsc="C160404",
-  note="same socket, on the underside of the LED tab")
+  {"1": "LED_A", "2": "LED_RK", "3": "LED_GK", "4": "LED_BK"}, lcsc="C965840", note="common anode, faces up into the 3 mm light pipe")
 
 # ---------------------------------------------------------------- test pads
 for ref, net in (("TP1", "BOOT"), ("TP2", "TXD"), ("TP3", GND), ("TP5", "+3V3"), ("TP6", "+5V")):

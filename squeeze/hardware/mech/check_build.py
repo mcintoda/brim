@@ -120,12 +120,12 @@ def group_4():
 
 
 def group_6():
-    # wires (servo 3, LED 4: about 10 mm^2) and air get from the upper space down to the board (no part may close the floor)
+    # wires (servo 3: about 5 mm^2) and air get from the upper space down to the board (no part may close the floor)
     z = U.Z_FLOOR[1] - 0.5
     pts = [(x, y) for x in range(-20, 21) for y in range(-15, 16)
            if (x / 21) ** 2 + (y / 16) ** 2 < 1 and not solid(P["chassis"], x, y, z)
            and not any(solid(P["chassis"], x, y, zz) for zz in (9.8, 10.2, 11.8, 13.0))]
-    check("chassis floor: open for wires and air, >= 80 mm^2", len(pts) >= 80, f"{len(pts)} mm^2")
+    check("chassis floor: open for wires and air, >= 45 mm^2", len(pts) >= 45, f"{len(pts)} mm^2")
     s = E["servo"].val().BoundingBox()
     cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 8.5)
     check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 mm wide, free from 0.5 to 9 mm above the servo's bottom")

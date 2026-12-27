@@ -106,7 +106,7 @@ def main(out):
     os.makedirs(out, exist_ok=True)
     t = np.linspace(0, 2 * np.pi, 4000); a, b = cover_ab(30)
     print("cover around: %.1f mm" % np.hypot(np.diff(a * np.cos(t)), np.diff(b * np.sin(t))).sum())
-    core = {n: s for n, s in U.all_parts(0.0).items() if n in ("chassis", "plate_pos", "plate_neg", "servo_bar", "led", "base")}
+    core = {n: s for n, s in U.all_parts(0.0).items() if n in ("chassis", "plate_pos", "plate_neg", "servo_bar", "pipe", "base")}
     everything = {**core, **p}
     names = list(everything)
     for i, m in enumerate(names):

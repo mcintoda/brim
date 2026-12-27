@@ -1,4 +1,4 @@
-# squeeze main board: netlist (rev C)
+# squeeze main board: netlist (rev D)
 
 Generated from `hardware/tools/parts.py` by `netlist_doc.py`: the board is built from the same data, so this
 is what is on the copper. The circuit blocks are explained in [design.md](design.md) section 5. The routed board:
@@ -20,7 +20,7 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | C30 | 10uF 10V X5R 0603 | C19702 | 1: +3V3; 2: GND |  |
 | C31 | 100nF 16V X7R 0402 | C1525 | 1: +3V3; 2: GND |  |
 | C32 | 1uF 10V X5R 0402 | C52923 | 1: EN; 2: GND |  |
-| D1 | XL-1615RGBC-RF | C965840 | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B | common anode, on the break-off tab |
+| D1 | XL-1615RGBC-RF | C965840 | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK | common anode, faces up into the 3 mm light pipe |
 | D2 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DP; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D3 | TPD1E10B06DPYR (UMW) | C2987697 | 1: USB_DN; 2: GND | static protection of the USB data line, 12 pF. Bidirectional: works either way round. TI original: C48260 (few in stock) |
 | D4 | SMF5.0A | C151296 | 1: +5V; 2: GND | surge clamp, 9.2 V at most: a long cable plugged in live rings up to ~10 V. Everything on +5V is rated 16 V or more |
@@ -29,8 +29,6 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | F1 | nSMD200-12V | C22436017 | 1: VBUS; 2: +5V | resettable fuse: holds 2 A, trips at 3.5 A, 12 V. A short on the board should not burn |
 | J1 | TYPE-C-31-E-17 | C7424785 | A1,A12,B1,B12,S1: GND; A4,A9,B4,B9: VBUS; A5: CC1; A6,B6: USB_DP; A7,B7: USB_DN; A8,B8: —; B5: CC2 | upright USB-C socket with a rubber sealing ring, 6.0 mm high, IPX5, 5 A. Data for flashing and the log; a power bank ignores it |
 | J2 | Servo MG90S *(hand)* |  | 1: SERVO_5V; 2: GND; 3: SERVO_SIG | metal gears (not the plastic SG90). Cut the plug off: red to 1, brown to 2, orange to 3 |
-| J4 | SM04B-SRSS-TB | C160404 | 1: LED_A; 2: LED_RK; 3: LED_GK; 4: LED_BK; MP: — | socket for the light's cable: a 100 mm Qwiic / STEMMA QT cable to J5, wired straight through. Common anode. Not an I2C port |
-| J5 | SM04B-SRSS-TB | C160404 | 1: TAB_A; 2: TAB_R; 3: TAB_G; 4: TAB_B; MP: — | same socket, on the underside of the LED tab |
 | R4 | 100k 1% 0402 | C25741 | 1: +5V; 2: V5_SENSE | +5V x 56/156: 5.5 V reads 1.97 V. Shows a weak supply or cable |
 | R5 | 56k 1% 0402 | C25796 | 1: V5_SENSE; 2: GND |  |
 | R6 | 4.7k 1% 0402 | C25900 | 1: +3V3; 2: SDA |  |
@@ -72,13 +70,13 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | GND | C14.2 C15.2 C16.2 C17.2 C18.2 C19.2 C24.2 C25.2 C26.2 C30.2 C31.2 C32.2 D2.2 D3.2 D4.2 D6.2 J1.A1 J1.A12 J1.B1 J1.B12 J1.S1 J2.2 R5.2 R10.2 R12.2 R13.2 TP3.1 U1.1 U1.2 U1.11 U1.14 U1.36 U1.37 U1.38 U1.39 U1.40 U1.41 U1.42 U1.43 U1.44 U1.45 U1.46 U1.47 U1.48 U1.49 U1.50 U1.51 U1.52 U1.53 U3.3 U3.5 U3.7 U4.3 U4.5 U4.7 U4.8 U4.9 U5.2 U6.3 U6.7 |
 | IO2 | R31.2 U1.5 |
 | IO8 | R32.2 U1.22 |
-| LED_A | D5.2 J4.1 |
+| LED_A | D1.1 D5.2 |
 | LED_B | R18.1 U1.19 |
-| LED_BK | J4.4 R18.2 |
+| LED_BK | D1.4 R18.2 |
 | LED_G | R17.1 U1.18 |
-| LED_GK | J4.3 R17.2 |
+| LED_GK | D1.3 R17.2 |
 | LED_R | R16.1 U1.6 |
-| LED_RK | J4.2 R16.2 |
+| LED_RK | D1.2 R16.2 |
 | SCL | R7.2 U1.21 U4.2 U6.5 |
 | SDA | R6.2 U1.20 U4.4 U6.6 |
 | SERVO_5V | J2.1 R19.2 U6.2 |
@@ -86,10 +84,6 @@ is what is on the copper. The circuit blocks are explained in [design.md](design
 | SERVO_PWM | R11.1 U1.16 |
 | SERVO_SIG | J2.3 R11.2 |
 | SW_CT | C19.1 U5.4 |
-| TAB_A | D1.1 J5.1 |
-| TAB_B | D1.4 J5.4 |
-| TAB_G | D1.3 J5.3 |
-| TAB_R | D1.2 J5.2 |
 | TXD | TP2.1 U1.31 |
 | USB_DN | D3.1 J1.A7 J1.B7 R21.1 |
 | USB_DN_U | R21.2 U1.26 |

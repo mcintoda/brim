@@ -16,14 +16,14 @@ sys.path.insert(0, HERE)
 import squeeze_unit as U  # noqa: E402
 
 GAP = 0.3                                                      # prints and the routed edge are each +-0.2 mm
-HIGH = {"U1": 2.4, "J4": 3.0}                                             # everything else: LOW. J1 (USB-C) sits in its pocket: check_build.py
+HIGH = {"U1": 2.4}                                             # everything else: LOW. J1 (USB-C) sits in its pocket: check_build.py
 LOW = 1.5
 b = pcbnew.LoadBoard(sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "kicad", "squeeze.kicad_pcb"))
 bad = 0
 
 
 def prism(grow, z0, z1):
-    """The board without its LED tab (snapped off), grown on every side."""
+    """The board, grown on every side."""
     o = pcbnew.SHAPE_POLY_SET(); b.GetBoardPolygonOutlines(o)
     line = o.Outline(0)
     pts = [(line.CPoint(i).x / 1e6 - 100, line.CPoint(i).y / 1e6 - 100) for i in range(line.PointCount())]
@@ -59,7 +59,7 @@ for n, s in case.items():
 hit, n = [], 0
 for f in b.GetFootprints():
     r = f.GetReference()
-    if r in ("D1", "J5", "J2", "J1") or r.startswith("TP") or f.GetCourtyard(pcbnew.B_Cu if f.IsFlipped() else 0).OutlineCount() == 0:
+    if r in ("D1", "J2", "J1") or r.startswith("TP") or f.GetCourtyard(pcbnew.B_Cu if f.IsFlipped() else 0).OutlineCount() == 0:
         continue
     n += 1
     q = f.GetCourtyard(pcbnew.B_Cu if f.IsFlipped() else 0).BBox(); g = 0.25 - GAP                 # courtyard margin -> part + GAP
@@ -75,7 +75,7 @@ near = []
 for f in b.GetFootprints():
     for p in f.Pads():
         q = p.GetPosition(); x, y = q.x / 1e6 - 100, 100 - q.y / 1e6
-        if not (p.GetDrillSize().x or p.IsOnLayer(pcbnew.B_Cu)) or y > U.PCB_B:                  # the LED tab is snapped off
+        if not (p.GetDrillSize().x or p.IsOnLayer(pcbnew.B_Cu)) or y > U.PCB_B:
             continue
         r = max(p.GetSize().x, p.GetSize().y) / 2e6 + 0.3
         dot = cq.Workplane("XY").center(x, y).circle(r).extrude(U.SOLDER).translate((0, 0, z0 - U.SOLDER))
