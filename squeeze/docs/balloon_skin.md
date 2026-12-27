@@ -60,7 +60,7 @@ Never use a bicycle pump, a compressor or a gas canister.
 ## Bring back the pebble shape (optional)
 
 Without the thick silicone sides the body is a slimmer oval on a wide base. Put a piece of soft foam (a makeup sponge cut in half) on each **narrow** side,
-outside the cotton cover, and pull a toddler sock or another soft sleeve over everything. This outer layer may stretch: the cotton underneath does the work.
+outside the cotton cover, and pull a toddler sock or another soft sleeve over everything. Choose a **thin, white or pale** one: a dark or colored sock dims the light and changes its colors. This outer layer may stretch: the cotton underneath does the work.
 Try the squeeze and the push without it first.
 
 ## Try it

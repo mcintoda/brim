@@ -185,7 +185,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    - Fold the servo wires' slack flat against the column beside the servo and hold it with a small cable tie or tape, **away from the cam, the plates and the light pipe's hole** in the floor.
 10. **Close:** put a 2 mm O-ring on the two M2 × 12 and the M2 × 10 screw. Lower the chassis until it stands on the base rim: its three pins end just above the board. If it
     rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten.
-    **Drop the light pipe in from the top**, polished end first, through the guide beside the cam housing until it stops: that is 0.7 mm above the light on the board. Don't press on it. Fix it with one small dab of epoxy at the top of the guide. Plug in and check that its tip glows in every color. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
+    **Drop the light pipe in from the top**, polished end first, through the guide beside the cam housing until it rests on the ring: that is 0.7 mm above the light on the board. Blow out any dust first. Fix it with one small dab of epoxy at the top of the guide. Plug in and check that its tip glows in every color. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
     silicone skin over until its bead snaps into the base groove.
     Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks. Cover the USB-C opening with tape, then the three
     screw holes, and see when it stops. For the groove, add a thin bead of RTV. For the opening, add a thin ring of RTV in the pocket, round the socket's front only.

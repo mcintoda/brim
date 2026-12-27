@@ -93,8 +93,10 @@ SERVO_WIRE = (-2.5, 9.6)                     # notch in the cradle's +X wall (th
 #                                              top: the cable may leave at any height up to here, and no thin flap is left above it
 
 # light pipe: a clear acrylic rod, 3 mm, from just above the LED on the board (gen_pcb.py: D1) up past the servo, beside the cam housing.
-# (x, y), rod radius, its holes' radius, its ends (z). A collar round the LED ends in four small tabs, which stop the rod 0.7 mm above it
+# (x, y), rod radius, its holes' radius, its ends (z). A collar round the LED ends in a solid ring, which stops the rod 0.7 mm above it
+# RING: opening's radius under the rod, height of its straight part; below that it flares out to clear the LED
 LIGHT, PIPE_R, PIPE_HOLE_R, PIPE_Z = (14.7, -6.0), 1.5, 1.65, (5.8, 59.5)
+RING = (1.15, 0.3)
 LED_H = 0.6
 DOME_POST = 63.0                             # top of the rounded post under the middle of the dome
 
@@ -438,15 +440,15 @@ def chassis():
     lx, ly = LIGHT
     guide = box(15.15, -5.85, zt - 4, 5.3, 6.1, 4).edges("|Z and <Y").fillet(0.8)
     collar = cq.Workplane("XY").workplane(offset=PIPE_Z[0] - 0.8).center(lx, ly).circle(PIPE_HOLE_R + 1.25).extrude(Z_FLOOR[1] - PIPE_Z[0] + 0.8)
-    tabs = None
-    for a in range(4):
-        t = box(1.75, 0, PIPE_Z[0] - 0.8, 1.0, 0.8, 0.8).rotate((0, 0, 0), (0, 0, 1), 90 * a).translate((lx, ly, 0))
-        tabs = t if tabs is None else tabs.union(t)
+    ri, land = RING
+    z0, z1 = PIPE_Z[0] - 0.8, PIPE_Z[0] - land
+    opening = cq.Workplane("XZ", origin=(lx, ly, 0)).polyline([(0, z0 - 0.5), (ri + z1 - z0, z0 - 0.5), (ri + z1 - z0, z0), (ri, z1), (ri, PIPE_Z[0] + 0.1), (0, PIPE_Z[0] + 0.1)]) \
+        .close().revolve(360, (0, 0, 0), (0, 1, 0))
     for (x, y, w, d) in FLOOR_HOLES:
         fl = fl.cut(box(x, y, Z_FLOOR[0] - 2, w, d, 6).edges("|Z").fillet(1.5))
     cradle = cradle.cut(box(cx + e, SERVO_WIRE[0] + 10, Z_SERVO, 1.4, 20, SERVO_WIRE[1]))   # open to +Y: the servo slides in
     c = fl.union(pedestal).union(cradle).union(cols).union(housing).union(arms).union(post).union(posts).union(guide).union(collar)
-    c = c.cut(cq.Workplane("XY").workplane(offset=PIPE_Z[0] - 1).center(lx, ly).circle(PIPE_HOLE_R).extrude(80)).union(tabs)
+    c = c.cut(cq.Workplane("XY").workplane(offset=PIPE_Z[0]).center(lx, ly).circle(PIPE_HOLE_R).extrude(80)).cut(opening)
     # channel in the roof for the horn screw's head, open towards +Y (the servo slides in from there)
     c = c.cut(box(0, 0, zt - ROOF - 0.1, 5.0, 5.0, 1.0)).cut(box(0, 10, zt - ROOF - 0.1, 5.0, 20, 1.0))
     for (x, y) in SCREWS:

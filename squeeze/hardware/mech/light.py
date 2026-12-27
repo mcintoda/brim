@@ -45,7 +45,12 @@ def main(out):
                 print(f"OVERLAP {n} / {k}: {v:.2f} mm^3")
         cq.exporters.export(s, os.path.join(out, f"{n}.step"))
         print(f"{n}: {s.val().Volume():.1f} mm^3; gaps", {k: v for k, v in near.items() if v < 3})
-    print("no overlaps" if not bad else f"{bad} overlap(s)")
+    pipe = parts()["light_pipe"]
+    for dx in (-0.15, 0.15):                                       # pushed to either side of its hole, the ring must still catch it
+        v = sum(q.Volume() for q in pipe.translate((dx, 0, -0.1)).intersect(unit["chassis"]).vals())
+        bad += v < 0.1
+        print(f"rod {dx:+.2f} mm off center, pressed 0.1 mm down: {v:.2f} mm^3 of the ring in its way")
+    print("no overlaps" if not bad else f"{bad} fault(s)")
     sys.exit(bool(bad))
 
 
