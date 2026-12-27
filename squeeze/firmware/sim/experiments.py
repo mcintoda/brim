@@ -323,6 +323,22 @@ def exp_robust(outdir, R):
                      "A->B": sum(x is not None for _, x in delivery(ev, scn, "A", "B")), "of": scn.count("A squeeze"),
                      "felt on A (B squeezed once)": len(kinds(ev, "A", "felt_start"))}
     R["R12_sensor_wires"] = res
+    # R13 the command line, typed on a computer at B. The same lines without a computer must do nothing.
+    typed = [(8, "servo 80"), (11, "servo off"), (12, "set stall_ma 350"), (12.5, "set stall_ma 5"), (13, "set yield_pa 0"), (13.5, "save"), (15, "reboot"),
+             (20, "set"), (21, "push 80 800"), (24, "squeeze 800"), (30, "servo 110"), (31, "save"), (59, "crash"), (46, "\x01\x7f\x1b[A;;" + "x" * 90),
+             (47, "status"), (52, "servo 80"), (53, "freeze"), (60, "defaults"), (60.5, "save")]
+    base = "duration 80\nA start 0\nB start 0.3\nA squeeze 70 1 20\n" + "".join(f"B type {t} {x}\n" for t, x in typed)
+    res = {}
+    for what, extra in (("computer", "B host 1\nB squeeze 32 3 40\n"), ("no computer", "")):
+        ev, log, _ = run(base + extra, "cli_" + what.replace(" ", "_"), outdir)
+        moved = intervals(ev, "B", "felt_start", "felt_end")
+        say = lambda x: x in log  # noqa: E731
+        res[what] = {"servo 80: plates out for s": [round(b - a, 1) for a, b in moved if 7.9 < a < 9], "push: felt on B": sum(20.9 < a < 23 for a, b in moved),
+                     "squeeze: felt on A": sum(24 <= x < 26 for x in kinds(ev, "A", "felt_start")), "bad values refused": say("stall_ma takes") and say("yield_pa takes"),
+                     "saved value back after reboot": say("stall_ma = 350 (saved"), "save refused with the plates out": say("not while the plates are out"),
+                     "servo 110 against a strong hand: worst overload ms": round(1000 * max([b - a for a, b in intervals(ev, "B", "overload_start", "overload_end")], default=0)),
+                     "restarts": len(kinds(ev, "B", "restart")) + len(kinds(ev, "B", "watchdog")), "freeze with the plates out: back after s": [round(b - 53, 1) for a, b in moved if a < 53 < b], "normal squeeze after it": sum(70 <= a < 73 for a, b in moved)}
+    R["R13_command_line"] = res
     # R3 how leaky may the skin be? pressure decays with this time constant
     res = {}
     for tau in (0.2, 0.5, 1, 2, 5, 20):

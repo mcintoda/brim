@@ -27,7 +27,7 @@ It doesn't judge or score; it just passes squeezes back and forth.
 | [`hardware/fab/`](hardware/fab/) | JLC order files: gerbers zip, `bom_jlc.csv`, `cpl_jlc.csv`, `hand_parts.csv` |
 | [`firmware/`](firmware/) | ESP-IDF 5.3.6 (ESP32-C3). Pure logic host-tested: `make -C firmware/test` |
 | [`hardware/mech/`](hardware/mech/) | CadQuery model, fit check, build check and renders. STEP/STL in `out/` |
-| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: five rounds, before and after |
+| [`docs/virtual-experiments.md`](docs/virtual-experiments.md) | Bring-up and usability rehearsed in simulation before ordering: nine rounds, before and after |
 | [`firmware/sim/`](firmware/sim/) | Test bench: the real firmware for both units against simulated hardware and people |
 
 ```
@@ -41,6 +41,7 @@ cd squeeze/firmware
 . ~/esp/esp-idf/export.sh                          # ESP-IDF v5.3.6 (verified: all builds, 0 warnings); older has known bugs: docs/errata.md
 ./build.sh parent flash monitor                    # checks that the build really is the parent's
 ./build.sh child flash monitor
+idf.py -B build-parent monitor                     # command line: type help (docs/console.md)
 ./build.sh child pattern flash monitor             # pattern mode (sends the whole sequence once you pause)
 
 # main board (KiCad 7: apt install kicad kicad-footprints kicad-symbols)

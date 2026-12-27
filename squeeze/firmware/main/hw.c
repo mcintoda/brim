@@ -1,19 +1,30 @@
 #include "hw.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #include "board.h"
+#include "cli.h"
 #include "driver/gpio.h"
 #include "driver/ledc.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
+#include "esp_core_dump.h"
 #include "esp_log.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "sdkconfig.h"
+#include "settings.h"
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#include "soc/gpio_reg.h"
+#include "soc/soc.h"
+#endif
 
 static const char *TAG = "hw";
 
@@ -31,6 +42,55 @@ void watchdog_start(void)
 
 void watchdog_feed(void) { esp_task_wdt_reset(); }
 
+#ifdef ESP_PLATFORM
+/* Every crash and watchdog restart passes here first (linker option --wrap in CMakeLists.txt): switch the servo off before
+ * the report is printed and written to flash, which takes a while. */
+void __real_esp_panic_handler(void *info);
+void IRAM_ATTR __wrap_esp_panic_handler(void *info)
+{
+    REG_WRITE(GPIO_OUT_W1TC_REG, 1u << PIN_SERVO_EN);
+    __real_esp_panic_handler(info);
+}
+#endif
+
+void crash_show(void)
+{
+    if (esp_core_dump_image_check() != ESP_OK) {
+        cli_print("no crash is stored\n");
+        return;
+    }
+    char why[160];
+    if (esp_core_dump_get_panic_reason(why, sizeof why) == ESP_OK)
+        cli_print("%s\n", why);
+    esp_core_dump_summary_t *s = malloc(sizeof *s);
+    if (s && esp_core_dump_get_summary(s) == ESP_OK)
+        cli_print("in task %s at 0x%08lx, called from 0x%08lx (cause %lu)\n", s->exc_task, (unsigned long)s->exc_pc,
+                  (unsigned long)s->ex_info.ra, (unsigned long)s->ex_info.mcause);
+    free(s);
+    cli_print("on the computer, idf.py coredump-info shows the line of code\n");
+}
+
+void crash_clear(void) { cli_print(esp_core_dump_image_erase() == ESP_OK ? "cleared\n" : "nothing to clear\n"); }
+
+/* ---------------- USB console ---------------- */
+int usb_getc(void)
+{
+    unsigned char c;
+    return read(fileno(stdin), &c, 1) == 1 ? c : -1;   /* without its interrupt driver, the USB console never waits */
+}
+
+void usb_write(const char *s, int n)
+{
+    fflush(stdout);   /* log lines first */
+    while (n > 0) {
+        int k = (int)write(fileno(stdout), s, (size_t)n);
+        if (k <= 0)
+            return;
+        s += k;
+        n -= k;
+    }
+}
+
 /* ---------------- servo: LEDC timer 0, 50 Hz, 14 bit ---------------- */
 #define SERVO_CH   LEDC_CHANNEL_0
 #define SERVO_BITS 14
@@ -39,16 +99,15 @@ void watchdog_feed(void) { esp_task_wdt_reset(); }
 static bool s_servo_init;
 static bool s_servo_on;
 static uint32_t s_rest_since;
-static float s_rest_deg;
 
 static uint32_t deg_to_duty(float deg)
 {
     if (deg < 0) deg = 0;
     if (deg > 180) deg = 180;
-#if CONFIG_SQZ_SERVO_REVERSE
-    deg = 180 - deg;
-#endif
-    float us = CONFIG_SQZ_SERVO_MIN_US + (CONFIG_SQZ_SERVO_MAX_US - CONFIG_SQZ_SERVO_MIN_US) * deg / 180.0f;
+    if (setting(SET_REVERSE))
+        deg = 180 - deg;
+    int lo = setting(SET_SERVO_MIN), hi = setting(SET_SERVO_MAX);
+    float us = lo + (hi - lo) * deg / 180.0f;
     return (uint32_t)lroundf(us * (float)(1u << SERVO_BITS) / 20000.0f);
 }
 
@@ -58,9 +117,8 @@ static void servo_duty(uint32_t duty)
     ledc_update_duty(LEDC_LOW_SPEED_MODE, SERVO_CH);
 }
 
-void servo_init(float rest_deg)
+void servo_init(void)
 {
-    s_rest_deg = rest_deg;
     gpio_config_t en = { .pin_bit_mask = 1ULL << PIN_SERVO_EN, .mode = GPIO_MODE_OUTPUT };
     gpio_config(&en);
     gpio_set_level(PIN_SERVO_EN, 0);
@@ -89,7 +147,7 @@ void servo_set(float deg, bool at_rest, uint32_t now_ms)
         if (!s_servo_on) {
             /* Pulses at rest first, then power: an MG90S jumps to whatever it is
              * told the moment it gets power. */
-            servo_duty(deg_to_duty(s_rest_deg));
+            servo_duty(deg_to_duty(setting(SET_REST)));
             gpio_set_level(PIN_SERVO_EN, 1);
             s_servo_on = true;
         }

@@ -226,6 +226,8 @@ static void people(int k)
 /* "A at 12.5 sensor 0": a chip that drops off the bus, a computer that comes and goes, a supply that drops */
 static struct { double t, v; int k; char what[16]; } chg[256];
 static int nchg;
+static struct { double t; int k, done; char s[120]; } typed[128];     /* "A type 12.5 servo 60": a line typed at that time */
+static int ntyped;
 static double junk_until = 1e9;
 static double junk;                    /* bad radio frames per second, heard by both units */
 static uint8_t last_frame[128];
@@ -531,6 +533,16 @@ static void w_light_sleep(int k, bool on)
 }
 
 static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
+static int w_typed(int k)
+{
+    for (int i = 0; i < ntyped; i++) {
+        if (typed[i].k != k || now / 1e6 < typed[i].t || typed[i].done < 0) continue;
+        int c = (unsigned char)typed[i].s[typed[i].done];
+        typed[i].done = c ? typed[i].done + 1 : -1;
+        return c ? c : '\n';
+    }
+    return -1;
+}
 static int w_bus(int k) { return U[k].bus; }
 static void w_bus_cleared(int k) { U[k].bus = 0; event(k, "bus_cleared", ""); }
 static void w_loop_gap(int k, double ms)
@@ -544,14 +556,14 @@ static void w_chip_reset(int k)
 {
     unit_t *u = &U[k];
     account(u, 0);
-    event(k, "watchdog", "");
+    event(k, u->frozen ? "watchdog" : "restart", "");
     u->frozen = 0; u->pulse_us = 0; u->led[0] = u->led[1] = u->led[2] = 0; u->nrx = 0; u->radio_on = 0; u->lightsleep = 0;
     if (u->servo_en) event(k, "servo_power", "0");
     u->servo_en = 0;                                     /* SERVO_EN floats: its pull-down switches the servo off */
 }
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_bus, w_bus_cleared, w_loop_gap, w_frozen, w_chip_reset, w_uptime,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_typed, w_bus, w_bus_cleared, w_loop_gap, w_frozen, w_chip_reset, w_uptime,
                                  w_gpio_set, w_usb_host, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -582,7 +594,7 @@ static void parse(const char *path)
     }
     while (fgets(line, sizeof line, f)) {
         char *h = strchr(line, '#');
-        if (h) *h = 0;
+        if (h && !strstr(line, " type ")) *h = 0;
         char a[32], b[32];
         double x, y, z;
         int k;
@@ -597,7 +609,12 @@ static void parse(const char *path)
             k = a[0] - 'A';
             unit_t *u = &U[k];
             char *p = line + 1;
-            if (sscanf(p, " start %lf", &x) == 1) u->start_s = x;
+            int off = 0;
+            if (sscanf(p, " type %lf %n", &x, &off) == 1 && off && ntyped < 128) {
+                typed[ntyped].t = x; typed[ntyped].k = k;
+                snprintf(typed[ntyped++].s, sizeof typed[0].s, "%s", strtok(p + off, "\r\n") ? p + off : "");
+            }
+            else if (sscanf(p, " start %lf", &x) == 1) u->start_s = x;
             else if (sscanf(p, " at %lf %15s %lf", &x, b, &y) == 3 && nchg < 256) {   /* a fault or a change at a given time */
                 chg[nchg].t = x; chg[nchg].k = k; chg[nchg].v = y; strcpy(chg[nchg++].what, b);
             }

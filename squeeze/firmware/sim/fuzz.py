@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Random abuse of both units: squeezes, junk radio frames, lost frames, chips dropping off the bus, a computer coming and
-going, a frozen program, any uptime. Each run ends quiet, then each unit squeezes once: both squeezes must be felt on the other side, or the
+going and typing, a frozen program, any uptime. Each run ends quiet, then each unit squeezes once: both squeezes must be felt on the other side, or the
 firmware got stuck. Built with the address and undefined-behaviour sanitizers (make asan).
 
     python3 fuzz.py --runs 60 --first 1 [--sim sim_asan]
@@ -44,12 +44,24 @@ def scenario(n):
         for _ in range(f.choice([0, 0, 0, 1, 2])):      # sensor wires shorted for a while, or a chip that holds them
             t = f.uniform(0, CHAOS - 9)
             s += [f"{u} at {t:.2f} bus {f.choice([1, 2])}", f"{u} at {t + f.uniform(0.05, 8):.2f} bus 0"]
+    c = random.Random(n + 2 * 10**6)  # somebody types on the computer: commands, wrong values, rubbish
+    for u in "AB":
+        if c.random() < 0.5: continue
+        s.append(f"{u} at {c.uniform(0, 10):.2f} host 1")
+        for _ in range(c.randint(3, 25)):
+            name = c.choice(["swell_deg", "rest_deg", "servo_min", "servo_max", "reverse", "stall_ma", "yield_pa", "idle_s", "stay_awake", "trace", "nope"])
+            line = c.choice([f"servo {c.randint(-10, 200)}", f"servo {c.randint(45, 110)}", "servo off", f"push {c.randint(0, 110)} {c.randint(0, 5000)}", "push", "squeeze",
+                             f"squeeze {c.randint(50, 4000)} {c.randint(50, 3200)}", f"set {name} {c.choice([0, 1, c.randint(-5, 200), c.randint(200, 3000), 99999999999999999999, 'x'])}",
+                             "set", "save", "save", "defaults", "status", "led 00FF00", "led zz", "led off", "trace on", "trace off", "crash", "crash clear", "reboot", "selftest",
+                             "help", "", "".join(chr(c.choice([1, 3, 8, 21, 27, 91, 127, 200, 255] + list(range(32, 127)))) for _ in range(c.randint(1, 100)))])
+            s.append(f"{u} type {c.uniform(1, CHAOS - 1):.2f} {line}")
+        s += [f"{u} at {CHAOS + 4} host 1", *(f"{u} type {CHAOS + t} {x}" for t, x in ((5, "servo off"), (5.5, "led off"), (6, "defaults"), (7, "save"), (8, "save"))), f"{u} at {CHAOS + 9} host 0"]
     s += [f"A squeeze {QUIET} 0.6 12", f"B squeeze {QUIET + 20} 0.6 12"]
     return "\n".join(s) + "\n"
 
 
 def one(n):
-    p = os.path.join(OUT, str(n)); open(p + ".txt", "w").write(scenario(n))
+    p = os.path.join(OUT, str(n)); open(p + ".txt", "w", encoding="latin-1").write(scenario(n))
     q = subprocess.run([os.path.join(HERE, a.sim), p + ".txt", p], capture_output=True, text=True, timeout=120,
                        env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0:detect_stack_use_after_return=0", "UBSAN_OPTIONS": "print_stacktrace=0"})
     bad = []
@@ -75,7 +87,7 @@ def one(n):
                 else: on.pop(e[1], None)
                 if CHAOS + 30 < float(e[0]) < QUIET - 25 and e[3] == "1" and not shaky: bad.append(f"servo of {e[1]} started at {e[0]}, nobody squeezed")
         bad += [f"servo of {u} still on at the end" for u in on]
-        log = open(p + ".log").read()
+        log = open(p + ".log", encoding="latin-1").read()
         for u in "AB":
             if not re.search(rf"^\s*(\d+\.\d+) {u} I \(squeeze\) idle: dozing", log, re.M) and not shaky: bad.append(f"{u} never dozed")
         late = [e for e in ev if e[2] == "led" and 171 < float(e[0]) < QUIET and not e[3].startswith("off")]

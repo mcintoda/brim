@@ -188,7 +188,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
     rocks on the pins instead, shorten them a little. Drive the three screws from below until the O-rings just flatten.
     **Drop the light pipe in from the top**, polished end first, through the guide beside the cam housing until it rests on the ring: that is 0.7 mm above the light on the board. Blow out any dust first. Fix it with one small dab of epoxy at the top of the guide. Plug in and check that its tip glows in every color. Fit the balloon skin and pump it up ([balloon_skin.md](balloon_skin.md)), or stretch the
     silicone skin over until its bead snaps into the base groove.
-    Try it first **without RTV** in the groove. If the squeeze signal fades within a second (`SQZ_TRACE=y`), air leaks. Cover the USB-C opening with tape, then the three
+    Try it first **without RTV** in the groove. If the squeeze signal fades within a second (type `trace on`: [console.md](console.md)), air leaks. Cover the USB-C opening with tape, then the three
     screw holes, and see when it stops. For the groove, add a thin bead of RTV. For the opening, add a thin ring of RTV in the pocket, round the socket's front only.
 11. **Before anyone plays:** no sharp edges, no warm spots after 10 minutes, the plug pulls out easily, and the rules for the cord in
     [power.md](power.md). Someone qualified should check the design and the first unit.

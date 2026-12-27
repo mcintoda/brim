@@ -294,6 +294,8 @@ at first, and after three restarts in a row light only (red blink) until it is u
 its pins let go, the servo's 5 V goes off and the O-rings pull the plates back, about 3.2 s after the freeze (simulated). The unit then goes straight back to
 the game, without a self-test. Before this, a freeze in mid-push would have left the plates out until the unit was unplugged.
 
+Every crash or freeze first switches the servo off, then leaves a record in flash: `crash` on the command line below shows it.
+
 **Sensor wires in trouble.** If the pressure sensor or the current monitor stops answering, the unit lets go, asks again once a second, and still plays
 what the partner sends. A turn of the main loop that comes late (stuck wires block it for 50 ms and more) counts at its real length, so the plates' speed and time limits
 stay right. A sensor missed at power-on is looked for again every second.
@@ -371,6 +373,8 @@ core plug in slowly: the excess leaves through the 8 vent holes in its lid. Demo
 **To reflash:** plug a computer into the socket. Nothing has to be opened.
 OTA updates over ESP-NOW or Wi-Fi are possible later.
 
+**Command line and debugger:** [console.md](console.md).
+
 **Stand (optional):** `hardware/mech/stand.py` → `out/stand.stl`, 84 × 70 × 50 mm. It holds the pebble upright while a straight USB-C cable is plugged in: the base drops 8 mm into
 a cup, the plug hangs below, and the cable leaves through a slot at the back. Nothing locks. Room for a plug grip and strain relief up to about 28 mm long; a longer one, or a stiff
 cable, needs a higher `SEAT`. It is light: a small push near the top tips it over (about 0.5 N by calculation). Not printed or tested.
@@ -399,18 +403,19 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
       servo sweeps rest → full → rest and its supply switches off (watch the plates; no buzzing at the ends), lowest 5 V during the quick
       pushes above 4.3 V, and a servo current. A `FAIL` names the part to check (e.g. "no BMP581 at 0x46: check U4 soldering").
 - [ ] **Servo current** on the console (`push over: servo current up to … mA`; no USB meter needed): note it for a push into a relaxed hand, and for a hand that
-      holds the plates still. Set `SQZ_STALL_MA` half way between the two, and check that normal play never logs `near stall`.
+      holds the plates still. Set `stall_ma` half way between the two (`set stall_ma …`, `save`), and check that normal play never logs `near stall`.
 - [ ] **Peak current** of the whole unit on the meter while the plates push hard against a hand: expected below 1.4 A. If it is above 1.6 A, stop: the servo is not
       what this design assumed, and the fuse may trip.
-- [ ] Servo endpoints: if it buzzes at the ends, adjust `SQZ_SERVO_MIN_US`/`MAX_US` so 45° → 135° is a clean 90°.
+- [ ] Servo endpoints: if it buzzes at the ends, adjust `servo_min` and `servo_max` (`set`, `save`) while `servo 45` and `servo 110` hold the ends, so 45° → 135° is a clean 90°.
 - [ ] **Servo supply off at boot:** hold BOOT to GND while plugging in. The servo's red wire must stay near 0 V.
 - [ ] Partner link: power the second unit; both show the other's color faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Static, in dry air: rub the finished unit hard on a sleeve, then touch the USB-C shell and each base screw, running from the power bank. It must not restart, freeze or change color
 - [ ] **Quick replug:** pull the USB plug and push it back in as fast as you can, 20 times. The unit must be ready again within 2 s every time.
-- [ ] **Watchdog:** in `session()` in `main.c`, add `if (now > 30000 && shaper_busy(&shaper)) for (;;) {}` after `servo_set(...)` and flash it. Wait 30 s, then squeeze the other
-      unit: the plates must go out, then back by themselves within about 4 s, and the console must say `restarted: the software froze`. Take the line out and flash again.
-- [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
+- [ ] **Watchdog and crash record:** type `servo 80`, then `freeze`. The plates must go back by themselves within about 4 s, the console must say `restarted: the software froze`,
+      and `crash` must show a record.
+- [ ] **Command line:** `help` and `status` answer; `set stall_ma 390`, `save`, `reboot`, `set stall_ma` still shows 390; then `defaults`, `save`.
+- [ ] Assembled and sealed, with `trace on`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline
       within a second, the skin leaks: add RTV.
 - [ ] Only without `SQZ_STAY_AWAKE`: on an adapter or an always-on bank (not a computer), put it down for 90 s (it dozes), then squeeze briefly: it must call (own color breathing) and the
       partner must wake within ~2 s (~4 s after 10 min). Measure the dozing current if the meter can (simulated 2.3 mA, then 1.5 mA).
@@ -446,15 +451,15 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 | Item | Status / plan |
 |---|---|
 | **Servo noise.** Gear whine near the ear at bedtime | Listen on the first unit. Fallbacks: a coreless metal-gear micro servo of the same size, or a lower slew rate |
-| **Servo current is assumed** (0.6–1.1 A) | The unit measures it itself (U6): read it at bring-up and set `SQZ_STALL_MA`. Until then the 400 mA limit is a guess: too low and normal pushes stop early, too high and it doesn't protect. The fuse holds 2 A |
+| **Servo current is assumed** (0.6–1.1 A) | The unit measures it itself (U6): read it at bring-up and set `stall_ma`. Until then the 400 mA limit is a guess: too low and normal pushes stop early, too high and it doesn't protect. The fuse holds 2 A |
 | **Power banks that switch themselves off** | Test one overnight. The prototype never dozes (`SQZ_STAY_AWAKE`), which should keep most banks on. Fallback: another bank or a wall adapter |
 | USB-C socket: hold and air seal in the floor's pocket | Never built, and it depends on ±0.2 mm printing. Scrape the ribs to fit; plug in and out ten times; squeeze trace on the first unit. If it leaks: a thin ring of RTV in the pocket |
 | Firmware not yet run on the chip | Builds with ESP-IDF v5.3.6 for both roles, 0 warnings ([virtual-experiments.md](virtual-experiments.md) §4), and runs on the PC test bench. The light-sleep/Wi-Fi stop–start sequence and its timing need their first run on hardware |
 | Simulation models are assumptions | Squeeze pressure (72 Pa/N), the hand's stiffness, servo speed and the current figures are modelled, not measured: retune with the bring-up measurements |
 | Horn fit: stock horns differ between makers | Print `cam_gauge.stl` and try the real horn before printing the cams. The pocket is loose on purpose and filled with epoxy |
 | Air seal (skin bead, three screw holes, USB-C socket) | In simulation a leak slower than 0.5 s still works well. Check with the trace at bring-up |
-| 1.5 kPa give-way limit | Set from the model. Retune `SQZ_YIELD_PA` to the measured squeezes |
-| Duplex margin | The plates' own pressure is learned per unit (Pa/mm of lift). Check with `SQZ_TRACE=y` that a still hand under playback is not sent as a squeeze; raise the margin in `main.c` if it is |
+| 1.5 kPa give-way limit | Set from the model. Retune `yield_pa` to the measured squeezes |
+| Duplex margin | The plates' own pressure is learned per unit (Pa/mm of lift). Check with `trace on` that a still hand under playback is not sent as a squeeze; raise the margin in `main.c` if it is |
 | SLA resin vs platinum silicone | Test-cure a dab, or seal the mold |
 | Parts going out of stock | `check_dfm.py --stock` before ordering. |
 | JLC placement rotation of polarised parts | Check the preview (ordering.md §1) |

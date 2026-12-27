@@ -30,6 +30,8 @@ typedef struct {
     bool limited;
     bool yield;       /* the holder squeezes hard against the plates: back to rest, where the
                        * housing carries the hand and not the servo gears */
+    bool manual;      /* go to manual_deg instead (command line), still slowly, within the stroke, and yielding */
+    float manual_deg;
 } shaper_t;
 
 void shaper_init(shaper_t *s, const shaper_cfg_t *cfg);

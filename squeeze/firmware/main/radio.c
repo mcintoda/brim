@@ -10,7 +10,6 @@
 #include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
-#include "nvs_flash.h"
 #include "sdkconfig.h"
 
 static const char *TAG = "radio";
@@ -21,12 +20,19 @@ static uint16_t s_seq;
 static uint16_t s_last_seq;
 static bool s_have_seq;
 
+static volatile int s_rssi;
+static volatile uint32_t s_frames;
+
+void radio_info(int *rssi_dbm, uint32_t *frames) { *rssi_dbm = s_rssi; *frames = s_frames; }
+
 static void on_recv(const esp_now_recv_info_t *info, const uint8_t *data, int len)
 {
     sq_msg_t m;
-    (void)info;
     if (len < 0 || !sq_unpack(data, (size_t)len, s_pair, &m))
         return;
+    if (info->rx_ctrl)
+        s_rssi = info->rx_ctrl->rssi;
+    s_frames++;
     xQueueSend(s_rx, &m, 0); /* Wi-Fi task context, not an ISR */
 }
 
@@ -73,11 +79,7 @@ void radio_start(void)
     s_pair = sq_pair_id(CONFIG_SQZ_PAIR_SECRET);
     s_rx = xQueueCreate(16, sizeof(sq_msg_t));
 
-    esp_err_t err = nvs_flash_init(); /* Wi-Fi keeps its RF calibration here */
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        nvs_flash_erase();
-        nvs_flash_init();
-    }
+    /* Wi-Fi keeps its RF calibration in the flash storage that settings_load() started */
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include "proto.h"
 
+void radio_info(int *rssi_dbm, uint32_t *frames);   /* of the partner: strength of the last frame, and how many so far */
 void radio_start(void);   /* first call: Wi-Fi + ESP-NOW init; later calls = radio_resume */
 void radio_pause(void);   /* RF off (before light sleep) */
 void radio_resume(void);

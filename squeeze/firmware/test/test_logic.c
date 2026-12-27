@@ -429,8 +429,27 @@ static void test_stall(void)
     CHECK(!stall_run(&s, 500, 1600, false, true));  /* switched off */
 }
 
+static void test_manual(void)
+{
+    shaper_t s;
+    shaper_init(&s, &(shaper_cfg_t){ .rest_deg = 45, .full_deg = 110, .slew_dps = 400, .max_hold_s = 20, .hold_level = 0.6f, .on_level = 0.05f });
+    s.manual = true;
+    s.manual_deg = 80;
+    float a = shaper_update(&s, 0, DT);
+    CHECK(a <= 45 + 400 * DT + 0.01f);   /* slowly */
+    for (int i = 0; i < 100; i++) a = shaper_update(&s, 0, DT);
+    NEAR(a, 80, 0.1f);
+    s.manual_deg = 500;                   /* never past the stroke */
+    for (int i = 0; i < 100; i++) a = shaper_update(&s, 0, DT);
+    NEAR(a, 110, 0.1f);
+    s.yield = true;                       /* a hard grip or a stall still wins */
+    for (int i = 0; i < 100; i++) a = shaper_update(&s, 0, DT);
+    NEAR(a, 45, 0.1f);
+}
+
 int main(void)
 {
+    test_manual();
     test_grip();
     test_shaper();
     test_supply();

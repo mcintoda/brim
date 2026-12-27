@@ -23,7 +23,11 @@
 #include "esp_wifi.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
+#include "nvs.h"
 #include "nvs_flash.h"
+#include "esp_core_dump.h"
+#include <unistd.h>
+#include <stdio.h>
 #include "esp_system.h"
 #include "sdkconfig.h"
 #include "world.h"
@@ -38,6 +42,7 @@ static jmp_buf reboot;
 static uint64_t sleep_timer_us;
 static int wifi_channel = 1;
 static bool wifi_started;
+static bool dump;            /* a crash record is in flash */
 static esp_now_recv_cb_t recv_cb;
 static struct { uint32_t freq, bits; } timers[4];
 static struct { int gpio, timer, invert, configured; uint32_t duty; } chans[6];
@@ -162,7 +167,7 @@ void sim_unit_run(const world_api_t *w, int unit)
     reset_reason = ESP_RST_POWERON;
     ram_init();
     int why = setjmp(reboot);
-    if (why == 2 || why == 3) {
+    if (why >= 2) {
         ram_init();
         wifi_started = false;
         recv_cb = NULL;
@@ -171,8 +176,9 @@ void sim_unit_run(const world_api_t *w, int unit)
         reset_reason = ESP_RST_BROWNOUT;
         cause = ESP_SLEEP_WAKEUP_UNDEFINED;
         uptime_us = 0;
-    } else if (why == 3) {
-        reset_reason = ESP_RST_TASK_WDT;
+    } else if (why >= 3) {
+        reset_reason = why == 3 ? ESP_RST_TASK_WDT : ESP_RST_SW;
+        dump |= why == 3;
         cause = ESP_SLEEP_WAKEUP_UNDEFINED;
         uptime_us = 0;
     } else if (why) {
@@ -222,7 +228,7 @@ static void pump_radio(void)
     int n;
     static uint8_t src[6] = { 2, 0, 0, 0, 0, 0 };
     while (wifi_started && recv_cb && (n = W->radio_take(U, buf, sizeof buf)) >= 0) {
-        esp_now_recv_info_t info = { .src_addr = src, .des_addr = NULL, .rx_ctrl = NULL };
+        esp_now_recv_info_t info = { .src_addr = src, .des_addr = NULL, .rx_ctrl = &(wifi_pkt_rx_ctrl_t){ .rssi = -45 } };
         recv_cb(&info, buf, n);   /* the Wi-Fi task's callback */
     }
 }
@@ -377,6 +383,92 @@ esp_err_t adc_cali_raw_to_voltage(adc_cali_handle_t h, int raw, int *mv) { (void
 /* ---------------- Wi-Fi / ESP-NOW ---------------- */
 esp_err_t nvs_flash_init(void) { return ESP_OK; }
 esp_err_t nvs_flash_erase(void) { return ESP_OK; }
+
+/* flash: outlives every restart (this is not one of the firmware's variables) */
+static struct { char key[16]; int32_t v; bool used; } flash[32];
+static int flash_find(const char *key)
+{
+    for (int i = 0; i < 32; i++)
+        if (flash[i].used && !strcmp(flash[i].key, key))
+            return i;
+    return -1;
+}
+esp_err_t nvs_open(const char *space, nvs_open_mode_t mode, nvs_handle_t *h) { (void)space; (void)mode; *h = 1; return ESP_OK; }
+esp_err_t nvs_get_i32(nvs_handle_t h, const char *key, int32_t *v)
+{
+    (void)h;
+    int i = flash_find(key);
+    if (i < 0)
+        return ESP_ERR_NVS_NOT_FOUND;
+    *v = flash[i].v;
+    return ESP_OK;
+}
+esp_err_t nvs_set_i32(nvs_handle_t h, const char *key, int32_t v)
+{
+    (void)h;
+    int i = flash_find(key);
+    if (strlen(key) > 15)
+        return ESP_FAIL;
+    for (int k = 0; i < 0 && k < 32; k++)
+        if (!flash[k].used)
+            i = k;
+    snprintf(flash[i].key, sizeof flash[i].key, "%s", key);
+    flash[i].used = true;
+    flash[i].v = v;
+    return ESP_OK;
+}
+esp_err_t nvs_erase_key(nvs_handle_t h, const char *key)
+{
+    (void)h;
+    int i = flash_find(key);
+    if (i < 0)
+        return ESP_ERR_NVS_NOT_FOUND;
+    flash[i].used = false;
+    return ESP_OK;
+}
+esp_err_t nvs_commit(nvs_handle_t h) { (void)h; busy(50000); return ESP_OK; }   /* a flash sector: ~50 ms */
+void nvs_close(nvs_handle_t h) { (void)h; }
+
+esp_err_t esp_core_dump_image_check(void) { return dump ? ESP_OK : ESP_ERR_NOT_FOUND; }
+esp_err_t esp_core_dump_image_erase(void) { bool was = dump; dump = false; busy(500000); return was ? ESP_OK : ESP_ERR_NOT_FOUND; }
+esp_err_t esp_core_dump_get_panic_reason(char *b, size_t n) { snprintf(b, n, "Task watchdog got triggered"); return ESP_OK; }
+esp_err_t esp_core_dump_get_summary(esp_core_dump_summary_t *s)
+{
+    *s = (esp_core_dump_summary_t){ .exc_task = "main", .exc_pc = 0x42001234, .ex_info = { .ra = 0x42005678 } };
+    return ESP_OK;
+}
+
+/* the USB console, as the USB-serial-JTAG driver of ESP-IDF without interrupts */
+ssize_t read(int fd, void *b, size_t n)
+{
+    (void)fd; (void)n;
+    int c = W->usb_host(U) ? W->typed(U) : -1;
+    if (c < 0)
+        return -1;
+    *(char *)b = (char)c;
+    return 1;
+}
+ssize_t write(int fd, const void *b, size_t n)
+{
+    (void)fd;
+    static char line[512];
+    static size_t used;
+    for (size_t i = 0; i < n; i++) {
+        char c = ((const char *)b)[i];
+        if (c != '\n' && used < sizeof line - 1)
+            line[used++] = c;
+        if (c == '\n') {
+            line[used] = 0;
+            used = 0;
+            W->log(U, '>', "cli", line);
+        }
+    }
+    busy((int64_t)n * 16);      /* 64 bytes a millisecond */
+    return (ssize_t)n;
+}
+void esp_restart(void) { W->chip_reset(U); longjmp(reboot, 4); }
+uint32_t esp_get_minimum_free_heap_size(void) { return 100000; }
+uint32_t uxTaskGetStackHighWaterMark(void *task) { (void)task; return 4000; }
 esp_err_t esp_netif_init(void) { return ESP_OK; }
 esp_err_t esp_event_loop_create_default(void) { return ESP_OK; }
 esp_err_t esp_read_mac(uint8_t *mac, esp_mac_type_t t) { (void)t; uint8_t m[6] = { 0x24, 0x58, 0x7c, 0, 0, (uint8_t)U }; memcpy(mac, m, 6); return ESP_OK; }

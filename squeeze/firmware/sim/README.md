@@ -44,6 +44,7 @@ python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.pn
   estimates). Late or rushed turns get a `loop_gap` event, and each unit a `loops` summary.
 - **Sensor wires** (`B at 12 bus 1`): 1 = shorted until `bus 0`: a transfer times out, and each later one blocks for 50 ms, as in ESP-IDF v5.3.6. 2 = a chip holds the data wire until it gets extra clocks.
 - **Freeze** (`B at 12 freeze 1`): the program stops while pins and PWM carry on. The watchdog counts while the chip is awake; when it runs out the chip restarts with its variables cleared (`RTC_NOINIT_ATTR` kept).
+- **Flash:** saved settings and the crash record survive every restart. Saving takes 50 ms, clearing the record 0.5 s (estimates).
 - **Radio:** ESP-NOW broadcast, delivered in ~2 ms only if the receiver's radio is on, on the same channel, in range, and
   not lost (`loss`).
 - **Current at 5 V, by state:**
@@ -64,6 +65,7 @@ A start 0               # power on (A = parent's build, B = child's)
 A host 1 | A leak 0.5 | A sensor 0 | A supply 4.4 | A held 155 1e9      # host: a computer on the data wires; supply: V
 A uptime_days 30 | A cable_ohm 1.2    # switched on 30 days ago | a thin cable: the servo's start can restart the chip
 A at 20 sensor 0        # a change at a given time: sensor, ina (current monitor), jam, freeze, bus, host, supply, grip
+B type 12 servo 80      # typed on the computer at B (needs host 1): the rest of the line and Enter; answers appear in the .log with ">"
 junk 40                 # damaged and fake radio frames per second (until: junk_until 60, loss_until 60)
 A grip 4 | A tremor 0.5   # while held: a steady grip and a tremor, N
 B squeeze 130.0 0.3 8   # t, duration s, force N

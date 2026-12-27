@@ -47,6 +47,8 @@ float shaper_update(shaper_t *s, float target, float dt_s)
 
     float f = shaper_cam_inverse(target, c->cam_a_mm, c->cam_b_mm);
     float want = c->rest_deg + (c->full_deg - c->rest_deg) * f;
+    if (s->manual && !s->yield)
+        want = clampf(s->manual_deg, c->rest_deg, c->full_deg);
     float step = c->slew_dps * dt_s;
     float d = want - s->angle;
     s->angle += clampf(d, -step, step);

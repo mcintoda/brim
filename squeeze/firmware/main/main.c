@@ -17,8 +17,10 @@
  * simulated bring-up and usability runs that shaped it.
  */
 #include <math.h>
+#include <string.h>
 
 #include "bmp581.h"
+#include "cli.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_sleep.h"
@@ -32,6 +34,7 @@
 #include "ina232.h"
 #include "radio.h"
 #include "sdkconfig.h"
+#include "settings.h"
 #include "shaper.h"
 #include "stall.h"
 #include "supply.h"
@@ -62,11 +65,6 @@ static const char *TAG = "squeeze";
 #else
 #define PATTERN_MODE     0
 #endif
-#if CONFIG_SQZ_STAY_AWAKE
-#define STAY_AWAKE       true   /* never doze */
-#else
-#define STAY_AWAKE       false
-#endif
 #ifndef CONFIG_SQZ_PATTERN_END_MS
 #define CONFIG_SQZ_PATTERN_END_MS 1200
 #endif
@@ -90,12 +88,14 @@ static const char *TAG = "squeeze";
 #define HB_HOLD_MS       2000   /* a heartbeat waits at most this long for the plates to stop moving */
 #define SERVO_MIN_MA     20     /* self-test: a servo that moves draws more than this */
 #define RUN_DEG          5.0f   /* a step this large (250 deg/s): the servo may draw its running current. Near full squeeze a level wobble is 3 deg */
-#define YIELD_TICKS      5      /* the holder squeezes harder than CONFIG_SQZ_YIELD_PA for 100 ms: plates give way */
+#define YIELD_TICKS      5      /* the holder squeezes harder than yield_pa for 100 ms: plates give way */
 
 #if CONFIG_SQZ_ROLE_PARENT
+#define IS_PARENT     true
 #define COLOR_SELF    CONFIG_SQZ_COLOR_PARENT
 #define COLOR_PARTNER CONFIG_SQZ_COLOR_CHILD
 #else
+#define IS_PARENT     false
 #define COLOR_SELF    CONFIG_SQZ_COLOR_CHILD
 #define COLOR_PARTNER CONFIG_SQZ_COLOR_PARENT
 #endif
@@ -114,6 +114,10 @@ RTC_NOINIT_ATTR static uint32_t sag_store;
 #define SAG_MAGIC 0x5A610000u
 static int sags(void) { return (sag_store & 0xFFFF0000u) == SAG_MAGIC ? (int)(sag_store & 0xFFFFu) : 0; }
 static void sags_set(int n) { sag_store = SAG_MAGIC | (uint32_t)n; }
+
+/* Since it was plugged in. Kept through restarts, like sag_store. */
+RTC_NOINIT_ATTR static struct { uint32_t magic, restarts, crashes; bool no_selftest; } since;
+#define SINCE_MAGIC 0x5A62u
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
 
@@ -224,8 +228,8 @@ static void session(woke_t woke, bool *sensor_found)
     }
 
     shaper_cfg_t sc = {
-        .rest_deg = CONFIG_SQZ_SERVO_REST_DEG,
-        .full_deg = CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG,
+        .rest_deg = setting(SET_REST),
+        .full_deg = setting(SET_REST) + setting(SET_SWELL),
         .slew_dps = 600.0f / (1 + sags()), /* MG90S: ~0.1 s per 60 deg; gentler if its start pulled the supply down */
         .max_hold_s = 4,
         .hold_level = 0.4f,
@@ -235,7 +239,7 @@ static void session(woke_t woke, bool *sensor_found)
     };
     shaper_t shaper;
     shaper_init(&shaper, &sc);
-    stall_cfg_t stc = stall_default_cfg(CONFIG_SQZ_STALL_MA);
+    stall_cfg_t stc = stall_default_cfg(setting(SET_STALL));
     stall_t stall;
     stall_init(&stall, &stc);
     float servo_ma = 0.0f, push_ma = 0.0f;   /* now, and the highest of this push */
@@ -271,7 +275,7 @@ static void session(woke_t woke, bool *sensor_found)
     uint32_t last_push = t0 - SUPPLY_SETTLE_MS;
     int yield_ticks = 0;
     bool plates_moving = false, plates_running = false;
-    bool stay = STAY_AWAKE || power_computer(); /* dozing would drop the USB console */
+    bool stay = setting(SET_STAY) || power_computer(); /* dozing would drop the USB console */
     float pa = rest_pa, raw_pa = 0.0f;
     int sensor_bad = 0, sensor_try = 0;
 
@@ -284,6 +288,10 @@ static void session(woke_t woke, bool *sensor_found)
     ESP_LOGI(TAG, "awake (%s), supply %d mV", woke == WOKE_POWER_ON ? "power on" :
              woke == WOKE_BY_SQUEEZE ? "squeezed" : "partner called", supply.mv);
 
+    static cli_req_t req;
+    req = (cli_req_t){ .squeeze_until = t0 };
+    uint32_t late = 0, longest = 0;          /* turns of this loop, for the status */
+    float last_push_ma = 0.0f;
     TickType_t wake_tick = xTaskGetTickCount();
     uint32_t last_turn = now_ms();
     for (;;) {
@@ -291,12 +299,31 @@ static void session(woke_t woke, bool *sensor_found)
         uint32_t now = now_ms();
         /* a late turn (stuck I2C wires block it for 50 ms and more) must not slow down the plates and their time limits */
         float dt = now - last_turn > TICK_MS * 3 / 2 ? fminf((now - last_turn) / 1000.0f, DT_MAX) : DT;
+        if (now - last_turn > TICK_MS * 3 / 2)
+            late++;
+        if (now - last_turn > longest)
+            longest = now - last_turn;
         last_turn = now;
+
+        /* --- the command line --- */
+        req.plates_out = shaper_busy(&shaper);
+        cli_poll(&req, now);
+        if (req.restart) {
+            since.no_selftest = !req.selftest;
+            servo_off();
+            esp_restart();
+        }
+        while (req.freeze)
+            vTaskDelay(1);   /* until the watchdog restarts the chip: nothing feeds it here */
+        /* changed settings count at once */
+        shaper.cfg.rest_deg = setting(SET_REST);
+        shaper.cfg.full_deg = setting(SET_REST) + setting(SET_SWELL);
+        stall.cfg.limit_ma = setting(SET_STALL);
 
         if (now - last_5v >= 1000) {
             last_5v = now;
             supply_update(&supply, power_5v_mv(), now - last_push >= SUPPLY_SETTLE_MS);
-            stay = STAY_AWAKE || power_computer();
+            stay = setting(SET_STAY) || power_computer();
             if (!sensor_ok && bmp581_init() == ESP_OK && bmp581_start_stream() == ESP_OK) {   /* missed at power-on: keep looking */
                 ESP_LOGW(TAG, "pressure sensor found");
                 *sensor_found = sensor_ok = true;
@@ -323,6 +350,8 @@ static void session(woke_t woke, bool *sensor_found)
                     sensor_try = SENSOR_BAD_TICKS;
             }
         }
+        bool faked = running(&req.squeeze_until, now) && sensor_ok && sensor_bad == 0;
+        float felt = pa + (faked ? req.squeeze_pa : 0.0f);
         float level = 0.0f;
         bool was_active = grip.active;
         static int strong_ticks;
@@ -334,8 +363,8 @@ static void session(woke_t woke, bool *sensor_found)
         grip.freeze = own;
         float comp = own ? k_own * lift * 1.1f + 60.0f : 0.0f;
         if (sensor_ok)
-            level = grip_update(&grip, pa - comp, dt, false);
-        if (own && lift > 1.0f && !grip.active && sensor_bad == 0) {   /* a dead sensor would teach it 0: the next push would echo back */
+            level = grip_update(&grip, felt - comp, dt, false);
+        if (own && lift > 1.0f && !grip.active && sensor_bad == 0 && !faked) {   /* a dead sensor would teach it 0: the next push would echo back */
             float ko = (pa - grip.baseline) / lift;
             /* the holder can only add pressure: learn down fast, up slowly (a squeeze during playback is not
              * taken for the plates) */
@@ -344,7 +373,7 @@ static void session(woke_t woke, bool *sensor_found)
         }
         /* A hand much stronger than the servo would strip its gears while the cam is mid-stroke: give way.
          * Absolute pressure, not the auto-ranged level (a child's best squeeze must not trigger it). */
-        bool hard = own && CONFIG_SQZ_YIELD_PA > 0 && pa - comp - grip.baseline > CONFIG_SQZ_YIELD_PA;
+        bool hard = own && setting(SET_YIELD) > 0 && felt - comp - grip.baseline > setting(SET_YIELD);
         yield_ticks = hard ? yield_ticks + 1 : 0;
         if (yield_ticks >= YIELD_TICKS)
             hand_yield = true;
@@ -354,7 +383,7 @@ static void session(woke_t woke, bool *sensor_found)
 #else
         (void)yield_ticks;
         if (sensor_ok)
-            level = grip_update(&grip, pa, dt, mask);
+            level = grip_update(&grip, felt, dt, mask);
 #endif
         if (grip.active)
             invite_until = now;
@@ -437,6 +466,14 @@ static void session(woke_t woke, bool *sensor_found)
             default: /* AWAKE, HEARTBEAT */
                 break;
             }
+        }
+        if (req.push_ms) {   /* `push`: plays like a pattern that has just arrived */
+            for (int k = 0; k <= req.push_ms / TICK_MS && playq.n < FIFO_N - 1; k++)
+                fifo_push(&playq, (uint8_t)(req.push_pct * 255 / 100));
+            fifo_push(&playq, 0);
+            pat_frames = playq.n;
+            last_frame = last_activity = now;
+            req.push_ms = 0;
         }
         if (now - partner_seen > PARTNER_LOST_MS)
             partner_awake = false;
@@ -540,6 +577,10 @@ static void session(woke_t woke, bool *sensor_found)
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
         if (supply.no_servo || sags() >= SAGS_NO_SERVO)
             target = 0.0f;
+        shaper.manual = req.servo && running(&req.servo_until, now) && !supply.no_servo && sags() < SAGS_NO_SERVO;
+        shaper.manual_deg = req.servo_deg;
+        if (!shaper.manual)
+            req.servo = false;
         /* the servo's current: close to stalling = give way, also when the pressure sensor or the skin fails */
         if (ina_ok && ina232_read(&servo_ma) == ESP_OK) {
             ina_bad = 0;
@@ -552,7 +593,7 @@ static void session(woke_t woke, bool *sensor_found)
         }
         push_ma = fmaxf(push_ma, servo_ma);
         bool was_stalled = stall.tripped;
-        bool stalled = stall_update(&stall, servo_ma, plates_running, target > sc.on_level, shaper_busy(&shaper), dt);
+        bool stalled = stall_update(&stall, servo_ma, plates_running, target > sc.on_level || shaper.manual, shaper_busy(&shaper), dt);
         if (stalled && !was_stalled)
             ESP_LOGW(TAG, "servo near stall (%.0f mA): plates back", servo_ma);
         shaper.yield = hand_yield || stalled;
@@ -566,6 +607,7 @@ static void session(woke_t woke, bool *sensor_found)
         } else if (was_busy) {
             if (ina_ok)
                 ESP_LOGI(TAG, "push over: servo current up to %.0f mA", push_ma);
+            last_push_ma = push_ma;
             push_ma = 0.0f;
         }
         /* Our own plates moving raise our own pressure: not the holder squeezing (when not compensating). */
@@ -575,7 +617,9 @@ static void session(woke_t woke, bool *sensor_found)
         bool invited = running(&invite_until, now);
 
         /* --- LED (legend: docs/design.md section 7) --- */
-        if (o.play && remote_active)
+        if (req.led && running(&req.led_until, now))
+            led_rgb(req.led_rgb, 1.0f);
+        else if (o.play && remote_active)
             led_rgb(COLOR_PARTNER, 0.25f + 0.75f * remote_level / 255.0f);
         else if (o.send && grip.active)
             led_rgb(COLOR_SELF, 0.20f + 0.60f * level);
@@ -598,19 +642,38 @@ static void session(woke_t woke, bool *sensor_found)
         else
             led_rgb(0, 0);
 
-#if CONFIG_SQZ_TRACE
-        if (now - trace >= 200) {
+        if (setting(SET_TRACE) && now - trace >= 200) {
             trace = now;
             ESP_LOGI(TAG, "p=%.0f base=%.0f range=%.0f lvl=%.2f | turn=%d remote=%u q=%u ang=%.0f servo=%.0f mA | %s supply=%d",
                      pa, grip.baseline, grip.range, level, turn.st, remote_level, playq.n, angle, servo_ma,
                      partner_awake ? "partner" : "alone", supply.mv);
         }
-#else
-        (void)trace;
-#endif
+        if (req.status) {
+            req.status = false;
+            int rssi;
+            uint32_t frames;
+            radio_info(&rssi, &frames);
+            cli_print("%s unit, up %lu s; %lu restarts since plugged in, %lu of them crashes or freezes\n",
+                      IS_PARENT ? "parent's" : "child's", (unsigned long)(now / 1000), (unsigned long)since.restarts, (unsigned long)since.crashes);
+            cli_print("5 V input  %d mV%s\n", supply.mv, sags() >= SAGS_NO_SERVO || supply.no_servo ? ": too weak, plates off" : low ? ": weak" : "");
+            if (!sensor_ok || sensor_bad >= SENSOR_BAD_TICKS)
+                cli_print("pressure   the sensor does not answer\n");
+            else
+                cli_print("pressure   %.0f Pa, resting %.0f, squeeze %.0f %%\n", pa, grip.baseline, level * 100);
+            if (ina_ok)
+                cli_print("servo      %.0f deg, %.0f mA; last push up to %.0f mA%s\n", angle, servo_ma, last_push_ma, stalled ? "; STALLED, plates back" : "");
+            else
+                cli_print("servo      %.0f deg; the current monitor does not answer\n", angle);
+            if (partner_awake)
+                cli_print("partner    awake, signal %d dBm, %lu messages%s\n", rssi, (unsigned long)frames, partner_low ? ", weak supply" : "");
+            else
+                cli_print("partner    not heard, %lu messages so far\n", (unsigned long)frames);
+            cli_print("loop       %lu late turns, longest %lu ms; free memory %lu, stack %lu\n> ", (unsigned long)late, (unsigned long)longest,
+                      (unsigned long)esp_get_minimum_free_heap_size(), (unsigned long)uxTaskGetStackHighWaterMark(NULL));
+        }
 
         /* --- doze --- */
-        bool idle = now - last_activity > CONFIG_SQZ_SESSION_IDLE_S * 1000u;
+        bool idle = now - last_activity > (uint32_t)setting(SET_IDLE) * 1000u;
         if (!stay && idle && turn.st == TURN_IDLE && !shaper_busy(&shaper)) {
             ESP_LOGI(TAG, "idle: dozing");
             for (int i = 0; i < 3; i++) {
@@ -668,20 +731,20 @@ static void selftest(bool sensor_ok)
     int v_min = v5;
     float ma = 0.0f, ma_slow = 0.0f, ma_quick = 0.0f, ma_rest = 0.0f;
     bool meter = ina_ok && ina232_start() == ESP_OK, trip = false;
-    stall_cfg_t stc = stall_default_cfg(CONFIG_SQZ_STALL_MA);
+    stall_cfg_t stc = stall_default_cfg(setting(SET_STALL));
     stall_t stall;
     stall_init(&stall, &stc);
     for (int i = 0; i <= 40; i++) {
         watchdog_feed();
         float f = i <= 20 ? i / 20.0f : (40 - i) / 20.0f;
-        servo_set(CONFIG_SQZ_SERVO_REST_DEG + CONFIG_SQZ_SWELL_DEG * f, false, now_ms());
+        servo_set(setting(SET_REST) + setting(SET_SWELL) * f, false, now_ms());
         vTaskDelay(pdMS_TO_TICKS(30));
         if (meter && ina232_read(&ma) == ESP_OK)
             ma_slow = fmaxf(ma_slow, ma);
     }
     for (int i = 0; i < 60; i++) {   /* two sudden pushes, 0.3 s out and 0.3 s back: the servo's highest current */
         watchdog_feed();
-        servo_set(CONFIG_SQZ_SERVO_REST_DEG + ((i / 15) & 1 ? 0 : CONFIG_SQZ_SWELL_DEG), false, now_ms());
+        servo_set(setting(SET_REST) + ((i / 15) & 1 ? 0 : setting(SET_SWELL)), false, now_ms());
         for (int k = 0; k < 4; k++) {
             vTaskDelay(pdMS_TO_TICKS(5));
             int v = power_5v_mv();
@@ -695,7 +758,7 @@ static void selftest(bool sensor_ok)
     }
     for (int i = 0; i < 40; i++) {   /* hold rest, then its 5 V switches off */
         watchdog_feed();
-        servo_set(CONFIG_SQZ_SERVO_REST_DEG, true, now_ms());
+        servo_set(setting(SET_REST), true, now_ms());
         vTaskDelay(pdMS_TO_TICKS(20));
         if (i == 19 && meter && ina232_read(&ma) == ESP_OK)
             ma_rest = ma;
@@ -711,9 +774,9 @@ static void selftest(bool sensor_ok)
         ok = ma_quick > SERVO_MIN_MA && !trip;
         fails += !ok;
         ESP_LOGI(T, "servo current: at rest %.0f mA, slowly %.0f mA, quick pushes %.0f mA at most: %s", ma_rest, ma_slow, ma_quick,
-                 ok ? "PASS" : trip ? "FAIL (near stall without a hand: the mechanism rubs, or SQZ_STALL_MA is too low)"
+                 ok ? "PASS" : trip ? "FAIL (near stall without a hand: the mechanism rubs, or stall_ma is too low)"
                                     : "FAIL (is the servo connected?)");
-        ESP_LOGI(T, "the plates go back above %d mA (SQZ_STALL_MA)", CONFIG_SQZ_STALL_MA);
+        ESP_LOGI(T, "the plates go back above %d mA (setting stall_ma)", setting(SET_STALL));
     }
     ESP_LOGI(T, "%s (%d failure%s). Next: the partner link, see docs/design.md section 9",
              fails ? "SELF-TEST FAILED" : "SELF-TEST PASSED", fails, fails == 1 ? "" : "s");
@@ -721,10 +784,11 @@ static void selftest(bool sensor_ok)
 
 void app_main(void)
 {
+    settings_load();
 #if CONFIG_SQZ_ROLE_PARENT
-    ESP_LOGI(TAG, "this is the PARENT's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
+    ESP_LOGI(TAG, "this is the PARENT's unit, %d deg of squeeze", setting(SET_SWELL));
 #else
-    ESP_LOGI(TAG, "this is the CHILD's unit, %d deg of squeeze", CONFIG_SQZ_SWELL_DEG);
+    ESP_LOGI(TAG, "this is the CHILD's unit, %d deg of squeeze", setting(SET_SWELL));
 #endif
     esp_reset_reason_t why = esp_reset_reason();
     if (why == ESP_RST_BROWNOUT) {
@@ -735,8 +799,17 @@ void app_main(void)
         sags_set(0);
     }
     bool froze = why == ESP_RST_TASK_WDT || why == ESP_RST_INT_WDT || why == ESP_RST_WDT || why == ESP_RST_PANIC;
-    if (froze)
-        ESP_LOGE(TAG, "restarted: the software froze or crashed (reason %d)", (int)why);
+    if (why == ESP_RST_POWERON || since.magic != SINCE_MAGIC)
+        memset(&since, 0, sizeof since);
+    else
+        since.restarts++;
+    since.magic = SINCE_MAGIC;
+    bool no_selftest = since.no_selftest;
+    since.no_selftest = false;
+    if (froze) {
+        since.crashes++;
+        ESP_LOGE(TAG, "restarted: the software froze or crashed (reason %d). Type crash for details", (int)why);
+    }
     watchdog_start();
     power_init();
     bool sensor_ok = false;
@@ -747,11 +820,11 @@ void app_main(void)
     ina_ok = ina232_init() == ESP_OK;
     if (!ina_ok)
         ESP_LOGE(TAG, "servo current monitor missing: only the pressure sensor protects the servo");
-    servo_init(CONFIG_SQZ_SERVO_REST_DEG);
+    servo_init();
     led_init();
 
     woke_t woke = WOKE_POWER_ON;
-    if (why != ESP_RST_BROWNOUT && !froze) {   /* a weak supply: do not load it again. A freeze: straight back to the game */
+    if (why != ESP_RST_BROWNOUT && !froze && !no_selftest) {   /* a weak supply: do not load it again. A freeze: straight back to the game */
         bool host = power_computer();
         for (int t = 0; !host && t < HOST_WAIT_MS; t += 50) {
             vTaskDelay(pdMS_TO_TICKS(50));

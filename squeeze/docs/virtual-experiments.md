@@ -351,3 +351,22 @@ wires can be shorted or held. That showed four problems, all fixed in the firmwa
 | Random abuse, now with sensor wire faults | | 180 runs in both modes: nothing stuck, no memory errors |
 
 All three builds compile with ESP-IDF v5.3.6, 0 warnings. **Not covered:** the chips' real edges and delays, noise from the servo on the sensor wires, and the radio itself.
+
+## 12. Round 9: command line, saved settings, crash record
+
+How to use them: [console.md](console.md). The bench can now type on a unit's computer, keeps saved settings through restarts, and stores a crash record.
+
+| Run (**R13**, typed at the child's unit) | With a computer | The same typing without one |
+|---|---|---|
+| `servo 80`, `push`, `squeeze` | Plates out and back; a push felt; the partner feels the squeeze | Nothing moves |
+| `set stall_ma 5`, `set yield_pa 0` | Refused | |
+| `save`, then `reboot` | The saved value is back | |
+| `servo 110` against a strong hand | The overload ends after 105 ms: the protection works here too | |
+| `save` while the plates are out | Refused: writing to flash would hold up the stall protection | |
+| `servo 80`, then `freeze` | Restart, plates back after 3.1 s | |
+| A normal squeeze after all that | Felt | Felt |
+
+All other runs give the same results as before. Random abuse, now with commands, wrong values and rubbish typed in: 90 runs in both modes, nothing stuck, no memory errors.
+All three builds compile with ESP-IDF v5.3.6, 0 warnings, 20 % of the app's space free. In the machine code, a crash switches the servo off before anything else is written.
+
+**Not covered:** the real USB console, flash and crash record, and the debugger: checked at bring-up (design.md section 9).

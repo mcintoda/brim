@@ -10,6 +10,10 @@ CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=3
 CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+# A crash or a freeze leaves a record in its own piece of flash: `crash` on the command line, idf.py coredump-info
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+# The command line runs in the main task
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # First prototype: runs from a small power bank, and most of those switch off when a unit dozes. About 90 mA all the time.
 # With a wall adapter or an always-on bank, delete this line: the unit then dozes at about 2 mA.
 CONFIG_SQZ_STAY_AWAKE=y
