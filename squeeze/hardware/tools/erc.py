@@ -127,7 +127,7 @@ check("LED that is off: pad voltage below 3.6 V", ("D5", "1") in NETS["+5V"] and
 
 # 7. I2C
 check("I2C pull-ups to 3V3", bool(pull("SDA", "+3V3")) and bool(pull("SCL", "+3V3")),
-      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k, 400 kHz OK for two devices (~50 pF)")
+      f"{pull('SDA', '+3V3')} {pull('SCL', '+3V3')}: 4.7k; waveforms at 300 kHz: timing_sim.py")
 check("BMP581 address pin SDO to GND (0x46, firmware board.h)", ("U4", "5") in NETS["GND"], "SDO = GND")
 
 # 8. current while dozing, hardware share (light sleep + 10 Hz sample + radio listen every 2-4 s is the firmware's)

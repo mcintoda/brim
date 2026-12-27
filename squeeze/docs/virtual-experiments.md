@@ -320,3 +320,34 @@ The main loop is now watched by the chip's watchdog timer: 3 s without a check-i
 All three builds (parent, child, pattern mode) compile with ESP-IDF v5.3.6, 0 warnings, with the watchdog settings in place.
 
 **Not covered:** the watchdog here is a stand-in. The real one is checked at bring-up (design.md section 9).
+
+## 11. Round 8: timing and digital signals
+
+**Waveforms** (`hardware/tools/timing_sim.py`, with ngspice): 18 checks, all pass. Real bit patterns go through the board's resistors, protectors and track capacitance,
+and are decoded again at the other end. Resistor values come from `parts.py`, the clock from `board.h`, and the register arithmetic from ESP-IDF v5.3.6.
+
+![waveforms](img/timing.png)
+
+| Signal | Result |
+|---|---|
+| Sensor wires (I2C) | **Found:** at the 400 kHz set before, ESP-IDF holds the clock low for 1.25-1.28 us, and the current monitor needs 1.30 us. Now 300 kHz: 1.67 us or more, every other limit kept with 10 to 50 pF per wire |
+| USB data, both ways, 0.5 to 3 m of cable | No wrong bit; at least 2.9 V where 0.2 V is enough |
+| Plugging in | Reset released at least 4.4 ms after the 3.3 V is steady (0.05 ms needed); boot pins high before that |
+| Unplugged for a moment | The reset pin alone misses gaps under about 0.1 s. The chip's brownout detector (on by default) has to catch those: checked at bring-up |
+| Servo pulses | Steps of 0.12 deg. In 5 % of starts the servo's 5 V is still rising during the first pulse: a twitch of 0.2 mm at most |
+| Main loop | About 2.4 ms of work in every 20 ms (estimated) |
+| Waking a dozing partner | Never missed on a clean channel; at 10 % radio loss about 4 % of calls fail (not used while `SQZ_STAY_AWAKE` is set) |
+
+**The two-unit bench** treated every call as instant. Now transfers, readings and log lines take time, `vTaskDelayUntil` catches up after a delay as FreeRTOS does, and the sensor
+wires can be shorted or held. That showed four problems, all fixed in the firmware:
+
+| Run | Before | Now |
+|---|---|---|
+| **R12** sensor wires shorted for 10 s | Every turn of the loop took 50-150 ms instead of 20 | Two late turns a second (70 ms); the partner's squeezes are still felt, 4 of 4 |
+| The short goes away | About 380 missed turns ran at once: two false stall alarms | The loop goes on from there; no false alarm |
+| The next push after a sensor fault | Could echo back to the sender: with a dead sensor the unit learned that its plates add no pressure | It learns only while the sensor works |
+| **R12** a chip holds the data wire at power-on (possible after a restart in mid-transfer) | "Sensor missing": the unit could not send until unplugged | Tried three times, then every second; works from the start |
+| All other runs | | Same results; delays within 20 ms |
+| Random abuse, now with sensor wire faults | | 180 runs in both modes: nothing stuck, no memory errors |
+
+All three builds compile with ESP-IDF v5.3.6, 0 warnings. **Not covered:** the chips' real edges and delays, noise from the servo on the sensor wires, and the radio itself.

@@ -70,7 +70,7 @@ typedef struct {
     double mah;             /* drawn from the 5 V source */
     double volts, ohm;      /* the source's open-circuit voltage; source + cable + fuse resistance */
     double uptime_s;
-    int brownout, frozen; int64_t tx_at;
+    int brownout, frozen, bus; int64_t tx_at; double gap_max; long gaps, gaps_late;
     int64_t last_power_t;
     int boots, sleeps, wakes_squeeze;
     /* people */
@@ -242,6 +242,7 @@ static void changes(void)
         if (!strcmp(chg[i].what, "sensor")) { u->sensor = v; if (v) { u->osr = 0; u->odr = 0x70; u->last_p = 0; } }   /* back after a power glitch: reset */
         else if (!strcmp(chg[i].what, "ina")) { u->ina = v; if (v) u->ina_on = 1; }   /* the current monitor; back = reset, running */
         else if (!strcmp(chg[i].what, "jam")) u->jam = v;
+        else if (!strcmp(chg[i].what, "bus")) u->bus = v;
         else if (!strcmp(chg[i].what, "freeze")) u->frozen = v;   /* the program stops; PWM and pins carry on */
         else if (!strcmp(chg[i].what, "host")) u->host = v;
         else if (!strcmp(chg[i].what, "supply")) u->volts = chg[i].v;
@@ -530,6 +531,14 @@ static void w_light_sleep(int k, bool on)
 }
 
 static bool w_browned_out(int k) { bool b = U[k].brownout; U[k].brownout = 0; return b; }
+static int w_bus(int k) { return U[k].bus; }
+static void w_bus_cleared(int k) { U[k].bus = 0; event(k, "bus_cleared", ""); }
+static void w_loop_gap(int k, double ms)
+{
+    U[k].gaps++;
+    if (ms > U[k].gap_max) U[k].gap_max = ms;
+    if (ms > 25 || ms < 15) { U[k].gaps_late++; event(k, "loop_gap", "%.1f", ms); }   /* meant to be 20 ms */
+}
 static bool w_frozen(int k) { return U[k].frozen; }
 static void w_chip_reset(int k)
 {
@@ -542,7 +551,7 @@ static void w_chip_reset(int k)
 }
 static int64_t w_uptime(int k) { return (int64_t)(U[k].uptime_s * 1e6); }
 
-static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_frozen, w_chip_reset, w_uptime,
+static const world_api_t API = { w_now, w_wait_until, w_wait_radio, w_log, w_i2c_present, w_i2c_write, w_i2c_read, w_ina_write, w_ina_read, w_browned_out, w_bus, w_bus_cleared, w_loop_gap, w_frozen, w_chip_reset, w_uptime,
                                  w_gpio_set, w_usb_host, w_pwm, w_adc_mv, w_radio_on, w_radio_send, w_radio_take,
                                  w_deep_sleep, w_light_sleep };
 
@@ -653,6 +662,7 @@ int main(int argc, char **argv)
         printf("unit %s: %.2f mAh used from the 5 V source (%.2f mA average), %d sleeps\n", NAME[k],
                U[k].mah, U[k].mah / (T_end / 3600.0), U[k].sleeps);
         fprintf(ev, "%.3f,%s,summary,%.4f\n", T_end, NAME[k], U[k].mah);
+        fprintf(ev, "%.3f,%s,loops,%ld,%ld,%.1f\n", T_end, NAME[k], U[k].gaps, U[k].gaps_late, U[k].gap_max);
     }
     fflush(ev); fflush(lg); fflush(stdout);
     _exit(0);

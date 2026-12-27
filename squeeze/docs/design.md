@@ -294,6 +294,10 @@ at first, and after three restarts in a row light only (red blink) until it is u
 its pins let go, the servo's 5 V goes off and the O-rings pull the plates back, about 3.2 s after the freeze (simulated). The unit then goes straight back to
 the game, without a self-test. Before this, a freeze in mid-push would have left the plates out until the unit was unplugged.
 
+**Sensor wires in trouble.** If the pressure sensor or the current monitor stops answering, the unit lets go, asks again once a second, and still plays
+what the partner sends. A turn of the main loop that comes late (stuck wires block it for 50 ms and more) counts at its real length, so the plates' speed and time limits
+stay right. A sensor missed at power-on is looked for again every second.
+
 **Plugging in and out** is allowed at any time. Nothing is stored in the unit, so unplugging stops it at once: the plates are pulled back by
 their O-rings.
 
@@ -403,6 +407,7 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
 - [ ] Partner link: power the second unit; both show the other's color faintly within ~1 s. A squeeze is felt on the
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Static, in dry air: rub the finished unit hard on a sleeve, then touch the USB-C shell and each base screw, running from the power bank. It must not restart, freeze or change color
+- [ ] **Quick replug:** pull the USB plug and push it back in as fast as you can, 20 times. The unit must be ready again within 2 s every time.
 - [ ] **Watchdog:** in `session()` in `main.c`, add `if (now > 30000 && shaper_busy(&shaper)) for (;;) {}` after `servo_set(...)` and flash it. Wait 30 s, then squeeze the other
       unit: the plates must go out, then back by themselves within about 4 s, and the console must say `restarted: the software froze`. Take the line out and flash again.
 - [ ] Assembled and sealed, with `SQZ_TRACE=y`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline

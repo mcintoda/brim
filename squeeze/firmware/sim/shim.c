@@ -75,8 +75,19 @@ static void wait_until(int64_t t)
     wdt_check(0);           /* frozen meanwhile */
 }
 
+/* What the real calls take (nothing else in the simulator uses up time). CPU: a turn of the main loop is a few hundred
+ * software floating-point operations; 1 ms is a generous guess. */
+#define LOOP_US 1000
+#define SEND_US 150          /* esp_now_send: copy and queue */
+#define ADC_US  40           /* one adc_oneshot_read */
+#define LOG_US  100
+static void busy(int64_t us) { wait_until(W->now_us() + us); }
+
 void sim_log(char level, const char *tag, const char *fmt, ...)
 {
+    /* the USB console waits for a computer until 50 ms after the start, then drops what nobody reads */
+    int64_t up = W->now_us() - boot_us;
+    busy(!W->usb_host(U) && up < 50000 ? 50000 - up : LOG_US);
     char msg[512];
     va_list ap;
     va_start(ap, fmt);
@@ -92,12 +103,15 @@ void vTaskDelay(TickType_t t) { wait_until(W->now_us() + (int64_t)t * 1000); }
 
 void vTaskDelayUntil(TickType_t *prev, TickType_t inc)
 {
-    *prev += inc;
+    static int64_t turn;     /* only the main loop uses this call */
+    busy(LOOP_US);
+    *prev += inc;            /* as FreeRTOS: after an overrun it does not wait until it has caught up with the clock */
     int64_t t = boot_us + (int64_t)*prev * 1000;
     if (t > W->now_us())
         wait_until(t);
-    else
-        *prev = xTaskGetTickCount();   /* overran: FreeRTOS would not wait either */
+    if (turn > boot_us && W->now_us() - turn < 1000000)
+        W->loop_gap(U, (W->now_us() - turn) / 1000.0);
+    turn = W->now_us();
 }
 
 esp_err_t esp_sleep_enable_timer_wakeup(uint64_t us) { sleep_timer_us = us; return ESP_OK; }
@@ -234,7 +248,7 @@ BaseType_t xQueueReceive(QueueHandle_t h, void *item, TickType_t ticks)
 
 /* ---------------- I2C ---------------- */
 struct sim_i2c_bus { int x; };
-struct sim_i2c_dev { uint16_t addr; };
+struct sim_i2c_dev { uint16_t addr; uint32_t hz; };
 static struct sim_i2c_bus the_bus;
 static struct sim_i2c_dev the_dev[4];
 static int n_dev;
@@ -247,15 +261,38 @@ esp_err_t i2c_master_bus_add_device(i2c_master_bus_handle_t b, const i2c_device_
     while (i < n_dev && the_dev[i].addr != c->device_address) i++;   /* a reboot adds the same devices again */
     if (i == n_dev) n_dev++;
     the_dev[i].addr = c->device_address;
+    the_dev[i].hz = c->scl_speed_hz;
     *r = &the_dev[i];
     return ESP_OK;
 }
 
+/* The time on the wires, and what i2c_master.c (ESP-IDF v5.3.6) does when they are stuck: the first transfer times out, the
+ * next ones first try to free the bus with clock pulses, for up to 50 ms (I2C_CLR_BUS_TIMEOUT_MS). */
+static esp_err_t i2c_go(i2c_master_dev_handle_t d, int bits, int to)
+{
+    static bool timed_out;
+    int bus = W->bus(U);
+    if (bus == 2 && timed_out) {
+        W->bus_cleared(U);
+        bus = 0;
+        busy(100);
+    }
+    if (bus) {
+        busy(timed_out ? 50000 : to * 1000);
+        timed_out = true;
+        return ESP_ERR_TIMEOUT;
+    }
+    timed_out = false;
+    bool there = W->i2c_present(U, (uint8_t)d->addr);
+    busy(60 + (there ? bits : 11) * 1000000LL / d->hz);   /* 60 us: driver and interrupts */
+    return there ? ESP_OK : ESP_FAIL;                      /* NACK */
+}
+
 esp_err_t i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *w, size_t n, int to)
 {
-    (void)to;
-    if (!W->i2c_present(U, (uint8_t)d->addr))
-        return ESP_FAIL;   /* NACK */
+    esp_err_t e = i2c_go(d, 2 + 9 * (int)(1 + n), to);
+    if (e != ESP_OK)
+        return e;
     if (d->addr == 0x40) {
         if (n == 3) W->ina_write(U, w[0], (uint16_t)(w[1] << 8 | w[2]));
     } else if (n >= 2)
@@ -265,9 +302,9 @@ esp_err_t i2c_master_transmit(i2c_master_dev_handle_t d, const uint8_t *w, size_
 
 esp_err_t i2c_master_transmit_receive(i2c_master_dev_handle_t d, const uint8_t *w, size_t wn, uint8_t *r, size_t rn, int to)
 {
-    (void)to; (void)wn;
-    if (!W->i2c_present(U, (uint8_t)d->addr))
-        return ESP_FAIL;
+    esp_err_t e = i2c_go(d, 3 + 9 * (int)(2 + wn + rn), to);
+    if (e != ESP_OK)
+        return e;
     if (d->addr == 0x40) {
         uint16_t v = W->ina_read(U, w[0]);
         r[0] = (uint8_t)(v >> 8);
@@ -329,6 +366,7 @@ esp_err_t adc_oneshot_config_channel(adc_oneshot_unit_handle_t h, adc_channel_t 
 esp_err_t adc_oneshot_read(adc_oneshot_unit_handle_t h, adc_channel_t ch, int *raw)
 {
     (void)h;
+    busy(ADC_US);
     int mv = W->adc_mv(U, ch);
     *raw = mv > 2500 ? 4095 : mv * 4095 / 2500;   /* 12 dB attenuation: ~2.5 V full scale */
     return ESP_OK;
@@ -370,6 +408,7 @@ esp_err_t esp_now_send(const uint8_t *a, const uint8_t *d, size_t n)
     (void)a;
     if (!wifi_started)
         return ESP_ERR_INVALID_STATE;
+    busy(SEND_US);
     W->radio_send(U, d, (int)n);
     return ESP_OK;
 }

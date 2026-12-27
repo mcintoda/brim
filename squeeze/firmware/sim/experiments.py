@@ -311,6 +311,18 @@ def exp_robust(outdir, R):
         res[what] = {"restart after s": [round(x - t, 2) for x in wd], "plates back after s": "never" if stuck else [round(x, 2) for x in out],
                      "next A->B felt": felt("B", end), "next B->A felt": felt("A", end + 7), "self-tests": log.count("computer attached")}
     R["R11_freeze"] = res
+    # R12 the sensor wires: shorted for 10 s while the partner squeezes, and held by a chip at power-on
+    base = "A start 0\nB start 0.3\nA squeeze 10 1 20\n"
+    short = base + "B at 19 bus 1\nB at 29 bus 0\nA squeeze 20 1 20\nA squeeze 22 5 20\nA squeeze 35 1 20\nB squeeze 42 1 20\nduration 60\n"
+    held = "A start 0\nB start 0.3\nB at 0 bus 2\nB squeeze 15 1 20\nA squeeze 22 1 20\nduration 40\n"
+    res = {}
+    for what, scn in (("shorted 10 s", short), ("held at power-on", held)):
+        ev, log, _ = run(scn, "bus_" + what.split()[0], outdir)
+        n, late, worst = [r[3:6] for r in ev if r[1] == "B" and r[2] == "loops"][0]
+        res[what] = {"turns off the 20 ms beat": int(late), "longest ms": float(worst), "false stall trips": log.count("near stall"),
+                     "A->B": sum(x is not None for _, x in delivery(ev, scn, "A", "B")), "of": scn.count("A squeeze"),
+                     "felt on A (B squeezed once)": len(kinds(ev, "A", "felt_start"))}
+    R["R12_sensor_wires"] = res
     # R3 how leaky may the skin be? pressure decays with this time constant
     res = {}
     for tau in (0.2, 0.5, 1, 2, 5, 20):

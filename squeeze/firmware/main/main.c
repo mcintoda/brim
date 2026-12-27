@@ -46,7 +46,10 @@ static const char *TAG = "squeeze";
 #define LISTEN_MS        30     /* asleep: how long to listen for WAKE (sent every 20 ms) each listen period */
 #define WAKE_PA_MIN      100.0f /* asleep: smallest rise that wakes (a 6-year-old's gentle squeeze is ~150+) */
 #define DOZE_NOISE_PA    15.0f  /* asleep: the noise assumed at first (rms) */
-#define SENSOR_BAD_TICKS 10     /* this many failed or frozen readings in a row (0.2 s): restart the sensor */
+#define SENSOR_BAD_TICKS 10     /* this many failed or frozen readings in a row (0.2 s): restart the sensor, then once a second */
+#define INA_BAD_TICKS    3      /* this many failed readings of the current monitor: ask again only once a second */
+#define DT_MAX           0.25f  /* a late turn of the loop counts as this long at most */
+#define INIT_TRIES       3      /* at power-on: a chip caught in mid-transfer by a restart holds the wires until the 2nd try */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
 #define FIFO_N           1024   /* replay outbox / playback queue: 20 s at 50 Hz */
@@ -199,8 +202,9 @@ static void fifo_push(fifo_t *f, uint8_t x)
 static uint8_t fifo_pop(fifo_t *f) { uint8_t x = f->v[f->head]; f->head = (f->head + 1) % FIFO_N; f->n--; return x; }
 static uint8_t fifo_peek(const fifo_t *f, int i) { return f->v[(f->head + i) % FIFO_N]; }
 
-static void session(woke_t woke, bool sensor_ok)
+static void session(woke_t woke, bool *sensor_found)
 {
+    bool sensor_ok = *sensor_found;
     radio_resume();
     if (sensor_ok)
         bmp581_start_stream();
@@ -269,7 +273,7 @@ static void session(woke_t woke, bool sensor_ok)
     bool plates_moving = false, plates_running = false;
     bool stay = STAY_AWAKE || power_computer(); /* dozing would drop the USB console */
     float pa = rest_pa, raw_pa = 0.0f;
-    int sensor_bad = 0;
+    int sensor_bad = 0, sensor_try = 0;
 
     if (woke == WOKE_BY_PARTNER) {
         radio_send(SQ_AWAKE, 0, 0);
@@ -281,14 +285,22 @@ static void session(woke_t woke, bool sensor_ok)
              woke == WOKE_BY_SQUEEZE ? "squeezed" : "partner called", supply.mv);
 
     TickType_t wake_tick = xTaskGetTickCount();
+    uint32_t last_turn = now_ms();
     for (;;) {
         watchdog_feed();
         uint32_t now = now_ms();
+        /* a late turn (stuck I2C wires block it for 50 ms and more) must not slow down the plates and their time limits */
+        float dt = now - last_turn > TICK_MS * 3 / 2 ? fminf((now - last_turn) / 1000.0f, DT_MAX) : DT;
+        last_turn = now;
 
         if (now - last_5v >= 1000) {
             last_5v = now;
             supply_update(&supply, power_5v_mv(), now - last_push >= SUPPLY_SETTLE_MS);
             stay = STAY_AWAKE || power_computer();
+            if (!sensor_ok && bmp581_init() == ESP_OK && bmp581_start_stream() == ESP_OK) {   /* missed at power-on: keep looking */
+                ESP_LOGW(TAG, "pressure sensor found");
+                *sensor_found = sensor_ok = true;
+            }
         }
         bool low = supply.low || sags() >= SAGS_NO_SERVO;
         uint8_t flags = low ? SQ_FLAG_LOW_POWER : 0;
@@ -298,13 +310,17 @@ static void session(woke_t woke, bool sensor_ok)
             float p;
             /* real readings always flicker; the same value again and again, or more than 125 kPa (its range), means
              * the sensor stopped or restarted (a jolt, a bad joint). Let go, and start it again. */
-            if (bmp581_read(&p) == ESP_OK && p != raw_pa && p < 125000.0f) {
+            /* dead: read again only after a restart that worked. Every try on stuck wires costs 50 ms */
+            bool ask = sensor_bad < SENSOR_BAD_TICKS || sensor_try > 0;
+            if (sensor_try > 0)
+                sensor_try--;
+            if (ask && bmp581_read(&p) == ESP_OK && p != raw_pa && p < 125000.0f) {
                 raw_pa = pa = p;
                 sensor_bad = 0;
             } else if (++sensor_bad >= SENSOR_BAD_TICKS) {
                 pa = grip.baseline;
-                if (sensor_bad % 50 == SENSOR_BAD_TICKS && bmp581_init() == ESP_OK)   /* once a second */
-                    bmp581_start_stream();
+                if (sensor_bad % 50 == SENSOR_BAD_TICKS && bmp581_init() == ESP_OK && bmp581_start_stream() == ESP_OK)   /* once a second */
+                    sensor_try = SENSOR_BAD_TICKS;
             }
         }
         float level = 0.0f;
@@ -318,8 +334,8 @@ static void session(woke_t woke, bool sensor_ok)
         grip.freeze = own;
         float comp = own ? k_own * lift * 1.1f + 60.0f : 0.0f;
         if (sensor_ok)
-            level = grip_update(&grip, pa - comp, DT, false);
-        if (own && lift > 1.0f && !grip.active) {
+            level = grip_update(&grip, pa - comp, dt, false);
+        if (own && lift > 1.0f && !grip.active && sensor_bad == 0) {   /* a dead sensor would teach it 0: the next push would echo back */
             float ko = (pa - grip.baseline) / lift;
             /* the holder can only add pressure: learn down fast, up slowly (a squeeze during playback is not
              * taken for the plates) */
@@ -338,7 +354,7 @@ static void session(woke_t woke, bool sensor_ok)
 #else
         (void)yield_ticks;
         if (sensor_ok)
-            level = grip_update(&grip, pa, DT, mask);
+            level = grip_update(&grip, pa, dt, mask);
 #endif
         if (grip.active)
             invite_until = now;
@@ -529,17 +545,19 @@ static void session(woke_t woke, bool sensor_ok)
             ina_bad = 0;
         } else {
             servo_ma = 0.0f;
-            if (++ina_bad % 50 == 0)   /* once a second: it may come back */
+            if (++ina_bad >= INA_BAD_TICKS)
+                ina_ok = false;
+            if (ina_bad % 50 == 0)   /* once a second: it may come back */
                 ina_ok = ina232_init() == ESP_OK && ina232_start() == ESP_OK;
         }
         push_ma = fmaxf(push_ma, servo_ma);
         bool was_stalled = stall.tripped;
-        bool stalled = stall_update(&stall, servo_ma, plates_running, target > sc.on_level, shaper_busy(&shaper), DT);
+        bool stalled = stall_update(&stall, servo_ma, plates_running, target > sc.on_level, shaper_busy(&shaper), dt);
         if (stalled && !was_stalled)
             ESP_LOGW(TAG, "servo near stall (%.0f mA): plates back", servo_ma);
         shaper.yield = hand_yield || stalled;
         bool was_busy = shaper_busy(&shaper);
-        float was = shaper.angle, angle = shaper_update(&shaper, target, DT);
+        float was = shaper.angle, angle = shaper_update(&shaper, target, dt);
         plates_moving = angle != was;
         plates_running = fabsf(angle - was) > RUN_DEG;
         servo_set(angle, !shaper_busy(&shaper), now);
@@ -608,6 +626,8 @@ static void session(woke_t woke, bool sensor_ok)
             }
             return;
         }
+        if (xTaskGetTickCount() - wake_tick > TICK_MS)
+            wake_tick = xTaskGetTickCount();   /* overran: go on from here. FreeRTOS would run all missed turns at once */
         vTaskDelayUntil(&wake_tick, pdMS_TO_TICKS(TICK_MS));
     }
 }
@@ -719,7 +739,9 @@ void app_main(void)
         ESP_LOGE(TAG, "restarted: the software froze or crashed (reason %d)", (int)why);
     watchdog_start();
     power_init();
-    bool sensor_ok = bmp581_init() == ESP_OK;
+    bool sensor_ok = false;
+    for (int i = 0; i < INIT_TRIES && !sensor_ok; i++)
+        sensor_ok = bmp581_init() == ESP_OK;
     if (!sensor_ok)
         ESP_LOGE(TAG, "pressure sensor missing: this unit can receive but not send");
     ina_ok = ina232_init() == ESP_OK;
@@ -741,7 +763,7 @@ void app_main(void)
     watchdog_feed();
     radio_start();
     for (;;) {
-        session(woke, sensor_ok);
+        session(woke, &sensor_ok);
         if (!sensor_ok)
             sensor_ok = bmp581_init() == ESP_OK;   /* missed once at power-on: do not stay deaf until the next one */
         woke = doze(sensor_ok);

@@ -41,6 +41,9 @@ def scenario(n):
     f = random.Random(n + 10**6)      # its own dice: the other faults stay as they were
     for u in "AB":
         s += [f"{u} at {f.uniform(3.5, CHAOS - 1):.2f} freeze 1" for _ in range(f.choice([0, 0, 1, 2]))]
+        for _ in range(f.choice([0, 0, 0, 1, 2])):      # sensor wires shorted for a while, or a chip that holds them
+            t = f.uniform(0, CHAOS - 9)
+            s += [f"{u} at {t:.2f} bus {f.choice([1, 2])}", f"{u} at {t + f.uniform(0.05, 8):.2f} bus 0"]
     s += [f"A squeeze {QUIET} 0.6 12", f"B squeeze {QUIET + 20} 0.6 12"]
     return "\n".join(s) + "\n"
 

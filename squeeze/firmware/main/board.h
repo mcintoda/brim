@@ -10,6 +10,7 @@
 #define PIN_LED_B       5
 #define PIN_SDA         6   /* BMP581, INA232 */
 #define PIN_SCL         7
+#define I2C_HZ          300000  /* not 400000: ESP-IDF then holds SCL low for 1.25 us, and the INA232 needs 1.3 us (hardware/tools/timing_sim.py) */
 #define PIN_SERVO_PWM   10  /* 100 ohm to the servo signal wire */
 #define PIN_SERVO_EN    20  /* TPS22810 EN (2.2k pull-down): 5 V to the servo, disconnected when low */
 
