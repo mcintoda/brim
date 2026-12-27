@@ -201,6 +201,8 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
 - [ ] JLCPCB: gerbers + PCBA (BOM, CPL), 4 layers, 1.6 mm, ENIG, Standard PCBA on both sides with rails added by JLC, assemble 2. `check_dfm.py --stock` passes. Rotations checked in the preview
 - [ ] Two loose USB-C sockets for fitting (LCSC C7424785), two small power banks (5 V, 2 A or more), two short cables, a USB power meter
 - [ ] JLC3DP: one set of 6 parts + cam gauge first (no mold files for the balloon version); the second set after the trial build
-- [ ] MG90S servos, O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
+- [x] MG90S servos: DiGiYes 2-pack, 180°, ordered December 2026
+- [ ] Servo measured (body, height, horn) and it matches the case, **before the printed parts are ordered**
+- [ ] O-rings (10 × 1.5 and 2 × 1 mm), M2 × 12, 10 and 6 screws, epoxy, RTV, two 100 mm Qwiic cables
 - [ ] Base's pocket fitted to a loose socket, cable goes in fully
 - [ ] Balloon skin: balloons, woven cotton bags, 38 × 1.5 mm O-rings, 60 ml syringe, soft open-cell foam ([buy_list.md](buy_list.md))

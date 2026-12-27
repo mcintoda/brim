@@ -94,7 +94,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
 ![cam section](img/unit_cam_section.png)
 
-- **Servo:** **MG90S** (metal gears), standing in the chassis cradle (cut off its mounting tabs), shaft up. The same-size
+- **Servo:** **MG90S** (metal gears, 180°; DiGiYes 2-pack, ordered), standing in the chassis cradle (cut off its mounting tabs), shaft up. The same-size
   SG90 has plastic gears, which a strong hand can strip.
 - **Cam:** an oval, 18 × 12 mm (semi-axes 9 and 6), 4 mm thick. The servo's stock two-arm horn, trimmed to 10 mm,
   sits in a matching pocket in the cam and is epoxied there, so the arms carry the torque. At rest the cam's short axis faces the plates. Turning it 90° pushes each plate out **3 mm**.
