@@ -160,7 +160,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    tight: the ribs are what protects the solder joints from a knock on the plug. A plug must go through the opening freely; file the opening if not.
 3. **LED tab:** snap it off at the mouse bites with pliers and file the board edge smooth, so it fits the base. Push one end of the 100 mm cable into the socket under the tab.
 4. **Thread the chassis, before soldering:** the servo's wires (plug cut off) and the light's cable go from above down through the opening in its floor.
-   The servo's wires cannot be passed through later. Then solder the servo's red / brown / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm, push the light's
+   The servo's wires cannot be passed through later. Then solder the servo's red / brown (or dark gray) / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm, push the light's
    cable into the socket marked **LIGHT**. Leave board, base and chassis lying loose side by side.
    The light's plugs fit one way only. **Don't plug a Qwiic sensor in here:** it is the same plug, but not the same signals.
 5. **Flash** through the socket, from a computer:

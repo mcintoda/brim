@@ -89,7 +89,8 @@ PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring
 # openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
 FLOOR_HOLES = [(12.05, -1.85, 5.9, 14.3)]
-SERVO_WIRE = (-2.5, 5.5)                     # slot in the cradle's +X wall (the shaft end, where the cable leaves): y from, height
+SERVO_WIRE = (-2.5, 9.6)                     # notch in the cradle's +X wall (the shaft end, where the cable leaves): y from, height. Open at the
+#                                              top: the cable may leave at any height up to here, and no thin flap is left above it
 
 # ---------------- electronics (placeholders for fit) ----------------
 PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.6       # main board: ellipse 43.2 x 33.2 x 1.6 (hardware/tools/gen_pcb.py)

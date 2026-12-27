@@ -96,6 +96,8 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
 - **Servo:** **MG90S** (metal gears, 180°; DiGiYes 2-pack, ordered), standing in the chassis cradle (cut off its mounting tabs), shaft up. The same-size
   SG90 has plastic gears, which a strong hand can strip.
+  Seller's figures: 22.8 × 12.2 × 28.5 mm, 13.6 g, 2.2 kg·cm (0.22 N·m) and 0.11 s per 60°, both at 4.8 V; supply 4.8–7.2 V; 0–55 °C; brown or
+  dark gray = GND, red = 5 V, orange = signal. The notch for its cable is open from the servo's bottom to the top of the cradle.
 - **Cam:** an oval, 18 × 12 mm (semi-axes 9 and 6), 4 mm thick. The servo's stock two-arm horn, trimmed to 10 mm,
   sits in a matching pocket in the cam and is epoxied there, so the arms carry the torque. At rest the cam's short axis faces the plates. Turning it 90° pushes each plate out **3 mm**.
 - **Plates:** two curved plates (25 × 44 mm, 2.4 mm at the edges, with a solid flat back) that follow the inside of the skin, one under the palm and
@@ -122,7 +124,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
 
   These are for resin parts printed upright (the plates on their long edge), and a solver that also counts weaker layers, so they are lower than the figures given for rev B.
   Rev C's chassis has a tapered pad under its floor and thicker plate stops to stay above 2.
-  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; the calculation was repeated with the new chassis: hand grip 2.08, side push 2.22, plug pushed in 4.43.)
+  (Two board pins have since moved by 0.2 and 0.8 mm, and the hole for the old antenna plug is closed; the calculation was repeated with the new chassis: hand grip 2.08, side push 2.22, plug pushed in 4.43. Repeated again with the taller notch for the servo's cable: 2.24, 2.22 and 4.23.)
 
   **Plug pushed in, the board itself** (hand estimate): it bends between the chassis pins by about 740 microstrain at 20 N, a plug's usual limit, and 1480 at 40 N. Small
   ceramic capacitors are usually kept below 1000 to 2000. Push the plug straight in, without force.

@@ -127,8 +127,8 @@ def group_6():
            and not any(solid(P["chassis"], x, y, zz) for zz in (9.8, 10.2, 11.8, 13.0))]
     check("chassis floor: open for wires and air, >= 80 mm^2", len(pts) >= 80, f"{len(pts)} mm^2")
     s = E["servo"].val().BoundingBox()
-    cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 4.5)
-    check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 x 4.5 mm free")
+    cable = U.box(s.xmax + 2.5, 0, U.Z_SERVO + 0.5, 4.6, 4.0, 8.5)
+    check("servo cable leaves the cradle at the shaft end", vol(cable, P["chassis"]) < 0.01, "4 mm wide, free from 0.5 to 9 mm above the servo's bottom")
     check("servo with its cable slides in", max(vol(cable.translate((0, y, 0)), P["chassis"]) for y in range(0, 20, 2)) < 0.01)
     bar = P["servo_bar"]
     check("servo bar: 0.1-0.5 mm off the servo, clear of its cable",
