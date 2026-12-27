@@ -120,7 +120,7 @@ USB_RIB, USB_RIB_W, USB_RIB_END = 0.0, 0.9, 2.8    # play of the ribs per side (
 UNDER = [(4.0, -4.6, 1.8, 3.4, 1.0), (-4.0, -1.6, 1.1, 0.6, 0.45), (-4.0, 2.2, 1.1, 0.6, 0.45), (4.0, -0.8, 0.7, 1.1, 0.55), (4.0, 0.8, 0.7, 1.1, 0.55)]
 PINS, PIN_R, PIN_GAP = [(4.15, 3.95), (-6.2, -5.3), (7.6, -5.3)], 1.2, 0.1    # chassis pins just above the board: a plug pushed in ends here
 # bar over the servo's open side, 2 x M2 x 6 into the columns
-BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 8.6), 5.5
+BAR_SCREW, BAR_Z, BAR_Y, BAR_SEAT = (20.5, 28.6), (23.5, 33.5), (6.3, 9.2), 5.7
 # spare holes in the chassis, from an earlier version with a battery: (x, y, w, d) and (x, z). Harmless, kept so that the part keeps its strength tests
 SPARE_SLOT, SPARE_PILOT = (19.05, 7.9, 2.7, 3.4), (19.7, 46.6)
 
@@ -284,13 +284,13 @@ def socket():
 
 
 def servo_bar():
-    """Closes the open side of the servo's cradle; screwed to the front of both columns."""
+    """Closes the open side of the servo's cradle; screwed to the front of both columns. Walls >= 1 mm, so it can be MJF nylon too."""
     x, z = BAR_SCREW
     h = BAR_Z[1] - BAR_Z[0]
-    b = box(0, sum(BAR_Y) / 2, BAR_Z[0], 46, BAR_Y[1] - BAR_Y[0], h)
+    b = box(0, sum(BAR_Y) / 2, BAR_Z[0], 48, BAR_Y[1] - BAR_Y[0], h)
     for sx in (-1, 1):
-        b = b.union(box(sx * 20.75, (4.3 + BAR_Y[1]) / 2, 25.8, 4.7, BAR_Y[1] - 4.3, BAR_Z[1] - 25.8))
-    b = b.intersect(tube(SKIN + 0.4, 0, 60)).edges("|Y").fillet(0.8)
+        b = b.union(box(sx * 21.2, (4.3 + BAR_Y[1]) / 2, 25.8, 5.6, BAR_Y[1] - 4.3, BAR_Z[1] - 25.8))
+    b = b.intersect(tube(SKIN + 0.2, 0, 60)).edges("|Y").fillet(0.8)
     for sx in (-1, 1):
         b = b.cut(cq.Workplane("XZ").center(sx * x, z).circle(1.1).extrude(20, both=True)) \
             .cut(box(sx * (x + 5 - 2.2), BAR_SEAT + 10, z - 12.2, 10, 20, 14.4))

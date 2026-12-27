@@ -16,6 +16,7 @@ import squeeze_unit as U
 
 WALL = 0.8
 PRINTED = ("base", "servo_bar", "chassis", "plate_pos", "plate_neg", "cam", "cam_gauge", "mold_half_a", "mold_half_b", "mold_core")
+NYLON, NYLON_WALL = ("servo_bar", "plate_pos", "plate_neg", "cam", "cam_gauge"), 1.0    # may be MJF PA12 instead: JLC3DP wants 1 mm
 
 
 def line(ok, what, info):
@@ -35,7 +36,8 @@ def mesh(name):
     d = np.linalg.norm(loc - o[ray], axis=1)
     d = np.where(np.einsum("ij,ij->i", m.face_normals[tri], n[ray]) < -0.8, d, np.inf)   # only parallel walls
     k = int(np.argmin(d))
-    out.append(line(d[k] >= WALL - 0.02, f"{name}: walls >= {WALL} mm",
+    wall = NYLON_WALL if name in NYLON else WALL
+    out.append(line(d[k] >= wall - 0.02, f"{name}: walls >= {wall} mm",
                     f"thinnest {d[k]:.2f} at ({', '.join(f'{x:.0f}' for x in p[ray[k]])})"))
     return "\n".join(out)
 

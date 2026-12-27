@@ -96,7 +96,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `chassis.stl` | 2 | SLA **8228** | Carries every load. See "Which resin" below |
 | `plate_pos.stl` | 2 | SLA **8228** | Smooth surface: the bosses slide in the chassis tunnels |
 | `plate_neg.stl` | 2 | SLA **8228** | |
-| `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle |
+| `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle. Walls are 1 mm or more, so MJF nylon (PA12) works too |
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
