@@ -128,7 +128,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 |---|---|---|---|
 | 2 | **Small power bank**, 5 V 2 A or more, and a **short USB-C cable** | see [power.md](power.md) | |
 | 1 | **USB power meter** with maximum hold | Amazon | For the current checks at bring-up |
-| 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon | Body 22.8 × 12.2 mm. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
+| 2 | **MG90S micro servo** (metal gears, 180° type, not "continuous rotation") | Amazon, DiGiYes 2-pack ([buy_list.md](buy_list.md)) | Body 22.8 × 12.2 mm: measure it before ordering the printed parts. Cut the mounting tabs and the plug off. Not the SG90: its plastic gears can strip. Keep the two-arm horn and its screw |
 | 4 | Silicone O-ring **10 mm ID × 1.5 mm** | Amazon / McMaster | Plate return bands, 2 per unit |
 | 4 | **M2 × 12 thread-forming screws for plastic**, pan head ≤ 4 mm | Amazon / McMaster | 2 per unit, base into chassis. Shorter ones do not reach. An "M2 self-tapping, pan head" kit with 6, 10 and 12 mm covers all three lengths. Not machine screws, not M2.6 |
 | 2 | the same, **M2 × 10** | | 1 per unit, the third base screw, at the front |
