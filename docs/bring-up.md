@@ -48,7 +48,7 @@ to GND** while touching **TP3 (EN) to GND** once, then flash. The wires come off
   | `sensors` | One reading of everything: touch raw counts and level, a fresh FDC1004 pF reading, water °C, battery mV / %, charger, gravity |
   | `fake <mm>` / `fake off` | Pretend the water is at that level: drives the real alert rules, phone and sounder, with no water. Turns itself off after 30 min, when USB has been unplugged for 20 s, or before brim goes into a real (battery) deep sleep, so a forgotten fake can't run the battery down with alerts |
   | `alert nearly`, `full`, `hot`, `battery` or `test` | Send one alert now (phone + light + sounder) |
-  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 10 %, `CONFIG_BRIM_LED_BRIGHTNESS`) |
+  | `led <state>`, `led red/green/blue`, `led bright <pct>`, `beep`, `beep chirp`, `beep volume <pct>` | Check every light pattern, each LED color (D1 polarity) and the sounder; set brightness (default 10 %) and volume (default 100 %, lowest 20 %). Both are saved. With the piezo fitted, check that 20 % is still audible with the case closed |
   | `log` | Print the last bath as CSV (also on the settings page: *Last bath log*) |
   | `verbose` | `verbose on` / `verbose off`: the full Wi-Fi / network driver log, or warnings only (the default; also hides the harmless `wifi:Invalid MMIE` lines from the WPA3 mesh). Lasts until unplugged; set the boot default in menuconfig, *brim → Verbose Wi-Fi log* |
   | `recal` | Replace the dry calibration (device dry) and save it |

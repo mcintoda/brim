@@ -1,6 +1,7 @@
 #include "buzzer.h"
 
 #include "board.h"
+#include "buzvol.h"
 #include "driver/ledc.h"
 #include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
@@ -9,6 +10,10 @@
 #define BUZ_HZ 4000                       // near a bonded 20 mm disc's resonance; tune on the bench
 
 static esp_pm_lock_handle_t s_awake;
+static volatile int s_pct = BUZ_PCT_MAX;
+
+void buzzer_volume(int pct) { s_pct = buz_pct_clamp(pct); }
+int buzzer_volume_get(void) { return s_pct; }
 
 static void start(int hz)
 {
@@ -22,10 +27,11 @@ static void start(int hz)
                              .timer_num = LEDC_TIMER_1, .freq_hz = hz, .clk_cfg = LEDC_USE_RC_FAST_CLK};   // = the LED's clock (one source on the S3)
     ledc_timer_config(&t);
     ledc_channel_config_t a = {.gpio_num = PIN_BUZ_A, .speed_mode = LEDC_LOW_SPEED_MODE, .channel = LEDC_CHANNEL_0,
-                               .timer_sel = LEDC_TIMER_1, .duty = 128, .hpoint = 0};
+                               .timer_sel = LEDC_TIMER_1, .duty = BUZ_RES / 2, .hpoint = 0};
     ledc_channel_config(&a);
     ledc_channel_config_t b = a;
     b.gpio_num = PIN_BUZ_B; b.channel = LEDC_CHANNEL_1; b.flags.output_invert = 1;   // antiphase: 2 x the swing
+    b.hpoint = buz_hpoint(s_pct);        // later = quieter
     ledc_channel_config(&b);
 }
 

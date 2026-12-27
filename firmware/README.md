@@ -46,7 +46,10 @@ Boards flashed before 2026-11-23 need `idf.py erase-flash` once (the partition t
   deep-sleeps (it waits awake for the wake conditions and restarts like a wake); unplugged it sleeps normally.
   Code changes: `idf.py flash` while the cable is on (not `app-flash`, which leaves the board on a Wi-Fi-uploaded slot), the settings page's upload after.
 - **USB console** (`brim>`; any build while a computer is attached): `info`, `sensors`, `fake <mm>|off`,
-  `alert nearly|full|hot|battery|test`, `led <state>`, `beep [chirp]`, `log`, `recal`. See docs/bring-up.md §0.
+  `alert nearly|full|hot|battery|test`, `led <state>`, `led bright <1-100>`, `beep [chirp]`, `beep volume <20-100>`, `log`, `recal`. See docs/bring-up.md §0.
+- **Light brightness and buzzer volume:** sliders on the settings page, or the two console commands above. Both are saved
+  and survive restarts and updates; a factory reset restores 10 % and 100 %. The buzzer stops at 20 %, never off: it is the
+  only warning when an alert can't reach the phone.
 - **Last bath log:** 2 s samples (up to 512) saved to flash before each sleep; *Last bath log (CSV)* on the settings
   page, or `log` on the console.
 - **Calibration** (pads and FDC1004) is saved to flash when it changes and reloaded after a power loss; a factory

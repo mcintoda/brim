@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../main/buzvol.h"
 #include "../main/fdclevel.h"
 #include "../main/level.h"
 #include "../main/m117.h"
@@ -303,8 +304,32 @@ static void test_m117(void)
     }
 }
 
+static void test_buzzer_volume(void)
+{
+    // rebuild the voltage across the disc from the two pins, as the PWM hardware makes them
+    float last = 0, full = 0;
+    for (int pct = 100; pct >= 20; pct--) {
+        int hp = buz_hpoint(pct), dc = 0;
+        float c = 0, s = 0;
+        CHECK(hp >= 0 && hp + BUZ_RES / 2 <= BUZ_RES, "volume %d: hpoint %d runs past the period", pct, hp);
+        for (int t = 0; t < BUZ_RES; t++) {
+            int a = t < BUZ_RES / 2, b = !(t >= hp && t < hp + BUZ_RES / 2), v = a - b;
+            dc += v; c += v * cosf(2 * 3.14159265f * t / BUZ_RES); s += v * sinf(2 * 3.14159265f * t / BUZ_RES);
+        }
+        float amp = sqrtf(c * c + s * s);
+        if (pct == 100) { full = last = amp; CHECK(hp == 0, "full volume must be exact antiphase, hpoint %d", hp); }
+        CHECK(dc == 0, "volume %d leaves DC on the disc", pct);
+        CHECK(amp <= last + 0.01f, "volume %d is louder than %d", pct, pct + 1);
+        CHECK(fabsf(amp / full - powf(pct / 100.f, 1.5f)) < 0.015f, "volume %d: amplitude %.3f", pct, amp / full);
+        last = amp;
+    }
+    CHECK(last > 0.05f * full, "the lowest volume must still sound");
+    CHECK(buz_pct_clamp(0) == 20 && buz_pct_clamp(500) == 100, "volume limits");
+}
+
 int main(void)
 {
+    printf("buzzer volume\n"); test_buzzer_volume();
     printf("m117\n"); test_m117();
     printf("level\n"); test_level();
     printf("return path\n"); test_return_path();

@@ -7,12 +7,13 @@ menu "brim"
             The only change is the red LED: GPIO26 (free on the brim module) is not on the DevKitC headers, so red
             moves to GPIO39. Never use this build on a brim board.
     config BRIM_LED_BRIGHTNESS
-        int "Status LED brightness at boot (percent)"
+        int "Status LED brightness until the user sets one (percent)"
         range 1 100
         default 10
         help
             Scales every LED color. 100 = full drive (about 6 mA red, 3 mA green/blue): too bright on the bench
-            through the clear cup. The bench console's `led bright <pct>` changes it until the next restart.
+            through the clear cup. The settings page and the console's `led bright <pct>` save their own value,
+            which then replaces this one.
 
     config BRIM_WIFI_VERBOSE
         bool "Verbose Wi-Fi / network log at boot"

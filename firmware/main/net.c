@@ -2,7 +2,10 @@
 
 #include "brand_icon.h"
 #include "bathlog.h"
+#include "buzvol.h"
+#include "buzzer.h"
 #include "factory.h"
+#include "status.h"
 #include "sysinfo.h"
 
 #include <ctype.h>
@@ -335,7 +338,7 @@ static const char *PAGE_HEAD =
 static esp_err_t page_root(httpd_req_t *req)
 {
     if (!host_ok(req)) return page_redirect(req, HTTPD_404_NOT_FOUND);
-    static char buf[6144];   // static: the httpd task is single-threaded; keeps it off its stack
+    static char buf[7168];   // static: the httpd task is single-threaded; keeps it off its stack
     static char e_ssid[200], e_host[400], e_topic[200];
     const settings_t *s = s_settings;
     esc(s->ssid, e_ssid, sizeof(e_ssid));
@@ -385,6 +388,13 @@ static esp_err_t page_root(httpd_req_t *req)
                   "<label>Level sensing<select name=sense><option value=0%s>Touch (ratiometric)</option>"
                   "<option value=1%s>FDC1004 (default)</option><option value=2%s>Compare: log both, alarm from touch</option>"
                   "</select></label>"
+                  "<h3 style='margin:22px 0 0'>Light and buzzer</h3>"
+                  "<label>Light brightness: <output id=lo>%d</output> %%<input name=led type=range min=1 max=100 value=%d "
+                  "oninput='lo.value=value'></label>"
+                  "<label>Buzzer volume: <output id=vo>%d</output> %%<input name=vol type=range min=%d max=100 step=5 "
+                  "value=%d oninput='vo.value=value'></label>"
+                  "<p style='font-size:13px;margin:4px 0 0'>Press Save to hear and see it. The buzzer can't be turned "
+                  "off: if an alert can't reach your phone, the beep is the only warning.</p>"
                   "<p><b>Alerts:</b> install the free <b>ntfy</b> app, tap <b>+</b> and subscribe to this topic:</p>"
                   "<input id=t readonly value='%s' onclick='this.select()'>"
                   "<button type=button onclick=\"t.select();document.execCommand('copy');this.textContent='Copied'\">"
@@ -392,7 +402,8 @@ static esp_err_t page_root(httpd_req_t *req)
                   "<button>Save</button></form>",
                   s->temp_limit_c, cool, s->notify_filling ? " checked" : "", e_host,
                   s->sense_mode == SENSE_TOUCH ? " selected" : "", s->sense_mode == SENSE_FDC ? " selected" : "",
-                  s->sense_mode == SENSE_COMPARE ? " selected" : "", e_topic);
+                  s->sense_mode == SENSE_COMPARE ? " selected" : "", s->led_pct, s->led_pct,
+                  s->buz_pct, BUZ_PCT_MIN, s->buz_pct, e_topic);
     if (s_status)
         n += snprintf(buf + n, sizeof(buf) - n,
                       "<form method=post action=/test><input type=hidden name=k value=%s>"
@@ -451,9 +462,15 @@ static esp_err_t page_save(httpd_req_t *req)
     }
     s->notify_filling = form_get(body, "fill", v, sizeof(v));
     if (form_get(body, "sense", v, sizeof(v))) { int m = atoi(v); if (m >= SENSE_TOUCH && m <= SENSE_COMPARE) s->sense_mode = m; }
+    if (form_get(body, "led", v, sizeof(v))) { int p = atoi(v); if (p >= 1 && p <= 100) s->led_pct = p; }
+    int old_vol = s->buz_pct;
+    if (form_get(body, "vol", v, sizeof(v))) { int p = atoi(v); if (p >= BUZ_PCT_MIN && p <= BUZ_PCT_MAX) s->buz_pct = p; }
+    status_brightness(s->led_pct);
+    buzzer_volume(s->buz_pct);
     if (s->alarm_pad < min_alarm_pad(s)) s->alarm_pad = min_alarm_pad(s);   // what the chosen sensing can see
     if (!s->topic[0]) settings_new_topic(s->topic, sizeof(s->topic));
     settings_save(s);
+    if (s->buz_pct != old_vol) buzzer_chirp();      // hear the new volume
     s_saved = true;
     xEventGroupSetBits(s_ev, EV_SAVED);
     char resp[1700], e_ssid[200];

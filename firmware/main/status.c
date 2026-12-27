@@ -45,10 +45,7 @@ static const pattern_t PAT[] = {
 static led_state_t s_state = LED_OFF;
 static pattern_t s_pat;                                // what the task shows (status_flash overrides PAT)
 static volatile bool s_quiet;
-#ifndef CONFIG_BRIM_LED_BRIGHTNESS                     // build dir configured before the option existed
-#define CONFIG_BRIM_LED_BRIGHTNESS 10
-#endif
-static volatile float s_bright = CONFIG_BRIM_LED_BRIGHTNESS / 100.f;
+static volatile float s_bright = 0.10f;                // set from the saved settings at boot
 static bool s_rail, s_init;
 static TaskHandle_t s_task;
 static portMUX_TYPE s_mux = portMUX_INITIALIZER_UNLOCKED;

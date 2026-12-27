@@ -514,8 +514,12 @@ static int cmd_led(int argc, char **argv)
     if (argc > 1 && !strcmp(argv[1], "green")) { status_rgb(0, 255, 0); return 0; }
     if (argc > 1 && !strcmp(argv[1], "blue")) { status_rgb(0, 0, 255); return 0; }
     if (argc > 1 && !strcmp(argv[1], "bright")) {
-        if (argc > 2) status_brightness(atoi(argv[2]));
-        printf("LED brightness %d %%\n", status_brightness_get());
+        if (argc > 2) {
+            status_brightness(atoi(argv[2]));
+            s_set.led_pct = status_brightness_get();
+            if (settings_save(&s_set) != ESP_OK) printf("couldn't save it: back to the old value after a restart\n");
+        }
+        printf("LED brightness %d %% (saved)\n", s_set.led_pct);
         return 0;
     }
     printf("led off|setup|charging|charged|monitor|nearly|alarm|hot|attention|ok|red|green|blue\n"
@@ -525,7 +529,15 @@ static int cmd_led(int argc, char **argv)
 
 static int cmd_beep(int argc, char **argv)
 {
-    if (argc > 1 && !strcmp(argv[1], "chirp")) buzzer_chirp();
+    if (argc > 1 && !strcmp(argv[1], "volume")) {
+        if (argc > 2) {
+            buzzer_volume(atoi(argv[2]));
+            s_set.buz_pct = buzzer_volume_get();
+            if (settings_save(&s_set) != ESP_OK) printf("couldn't save it: back to the old value after a restart\n");
+            buzzer_chirp();
+        }
+        printf("buzzer volume %d %% (saved; 20 to 100)\n", s_set.buz_pct);
+    } else if (argc > 1 && !strcmp(argv[1], "chirp")) buzzer_chirp();
     else buzzer_alarm();
     return 0;
 }
@@ -648,7 +660,7 @@ static void bench_console_start(void)
         {.command = "info", .help = "firmware, settings, detected parts, state", .func = cmd_info},
         {.command = "sensors", .help = "read every sensor once", .func = cmd_sensors},
         {.command = "led", .help = "led <state>|red|green|blue|bright <pct>: show a light pattern or set brightness", .func = cmd_led},
-        {.command = "beep", .help = "beep [chirp]: the full-alarm sound, or one chirp", .func = cmd_beep},
+        {.command = "beep", .help = "beep [chirp | volume <20-100>]: the full-alarm sound, one chirp, or set the volume", .func = cmd_beep},
         {.command = "fake", .help = "fake <mm>|off: pretend the water is at a level (drives the real alerts)",
          .func = cmd_fake},
         {.command = "alert", .help = "alert nearly|full|hot|battery|test: send one alert now", .func = cmd_alert},
@@ -966,6 +978,8 @@ void app_main(void)
     }
     sysinfo_boot();
     settings_load(&s_set);
+    status_brightness(s_set.led_pct);
+    buzzer_volume(s_set.buz_pct);
     power_init();
     net_init();
     sense_init();

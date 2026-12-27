@@ -2,8 +2,14 @@
 
 #include <string.h>
 
+#include "buzvol.h"
 #include "esp_random.h"
 #include "nvs.h"
+#include "sdkconfig.h"
+
+#ifndef CONFIG_BRIM_LED_BRIGHTNESS                     // build dir configured before the option existed
+#define CONFIG_BRIM_LED_BRIGHTNESS 10
+#endif
 
 #define NS "brim"
 
@@ -14,6 +20,8 @@ static void defaults(settings_t *s)
     s->alarm_pad = 6;
     s->temp_limit_c = 38.0f;             // families with young children; adults can pick 40-42 on the settings page
     s->sense_mode = SENSE_FDC;           // falls back to touch if no FDC1004 answers
+    s->led_pct = CONFIG_BRIM_LED_BRIGHTNESS;
+    s->buz_pct = BUZ_PCT_MAX;
 }
 
 void settings_new_topic(char *out, int len)
@@ -43,6 +51,8 @@ esp_err_t settings_load(settings_t *s)
     uint8_t b;
     if (nvs_get_u8(h, "fill", &b) == ESP_OK) s->notify_filling = b;
     if (nvs_get_u8(h, "sense", &b) == ESP_OK && b <= SENSE_COMPARE) s->sense_mode = b;
+    if (nvs_get_u8(h, "led", &b) == ESP_OK && b >= 1 && b <= 100) s->led_pct = b;
+    if (nvs_get_u8(h, "vol", &b) == ESP_OK) s->buz_pct = buz_pct_clamp(b);
     if (nvs_get_u8(h, "wifiok", &b) == ESP_OK) s->wifi_ok = b;
     nvs_close(h);
     return ESP_OK;
@@ -62,6 +72,8 @@ esp_err_t settings_save(const settings_t *s)
     nvs_set_i32(h, "tcool10", (int32_t)(s->temp_cool_c * 10));
     nvs_set_u8(h, "fill", s->notify_filling);
     nvs_set_u8(h, "sense", (uint8_t)s->sense_mode);
+    nvs_set_u8(h, "led", (uint8_t)s->led_pct);
+    nvs_set_u8(h, "vol", (uint8_t)s->buz_pct);
     nvs_set_u8(h, "wifiok", s->wifi_ok);
     err = nvs_commit(h);
     nvs_close(h);

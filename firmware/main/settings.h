@@ -17,6 +17,8 @@ typedef struct {
     float temp_cool_c;     // "cooling down" below this, 0 = off (default)
     bool notify_filling;   // default off
     int sense_mode;        // SENSE_FDC (default), SENSE_TOUCH or SENSE_COMPARE (see docs/sensing-options.md)
+    int led_pct;           // status light brightness, 1..100 %
+    int buz_pct;           // buzzer volume, 20..100 % (buzvol.h: never off)
     bool wifi_ok;          // these Wi-Fi details have joined the network at least once (false: setup re-opens)
 } settings_t;
 
