@@ -393,7 +393,7 @@ All other runs give the same results: every squeeze is still felt, and delays an
 
 ## 14. Round 11: checks that say pass or fail, and a grip bug
 
-`experiments.py --check` now ends with PASS or FAIL for each of 41 requirements, so that a changed result can't go unnoticed. Broken on purpose (stall protection off, no greeting after
+`experiments.py --check` now ends with PASS or FAIL for each requirement, so that a changed result can't go unnoticed. Broken on purpose (stall protection off, no greeting after
 a restart), exactly the matching requirements fail.
 
 **A flaw in the bench.** In the memory-check build, the firmware read its commands from the real terminal, not from the simulated USB port. So the 90 random runs of sections 12 and 13
@@ -404,3 +404,19 @@ were made without the typed commands they claim. Fixed, and the build now stops 
 | While the plates push, a unit learns how much of the pressure is its own push. A hand that shifted during a push taught it wrong, and later pushes looked like squeezes | Up to 9 squeezes in 14 sent back that nobody made, in both modes | None after a hand that loosens. One at most after a hand that tightens: gripping harder does look like a squeeze |
 
 **R15** repeats this with a hand that changes its hold at 48 moments. Real squeezes during the partner's push arrive as before. All other runs give the same results.
+
+## 15. Round 12: an independent review, and plates that stay out without power
+
+The review agent `squeeze-skeptic` found that the bench took for granted what it should have tested: that an unpowered servo is turned back by the plate bands. At the parent's
+full squeeze the cam stands at its dead point, where no push on the plates can turn it. The bench now assumes the worst: without power the plates stay where they are.
+
+| Problem | Before | Now |
+|---|---|---|
+| Freeze, crash or restart at full squeeze | Plates out until the partner's next squeeze (or until replugged, after three weak-supply restarts) | Every start first drives the plates in: 3.3 s after a freeze |
+| Unplugged at full squeeze, plugged in again | Plates stay out, except on a computer | In within 0.3 s of getting power |
+| 1.8 ohm cable: the radio's once-a-second message at the very moment a push starts | Could restart the unit, seen once in 14 squeezes | The message waits until the push is over |
+
+**R16** freezes and replugs both units at full squeeze. **Not solved:** while a unit has no power, its plates can stay out. On a cable so bad that the homing move itself restarts the unit
+(2.2 ohm in the bench), they stay out until the next push. How easily the real servo turns without power is to be measured at bring-up (design.md section 9).
+
+A squeeze to a sleeping partner is felt up to about 2.3 s later: it listens every 2 s. The limit in the check is 2.5 s; an earlier limit of 2 s only passed by luck of timing.

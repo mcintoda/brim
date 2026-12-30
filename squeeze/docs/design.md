@@ -56,8 +56,8 @@ Both units run the same firmware. One build option (`SQZ_ROLE`) picks its color 
 > **The table below leaves out that a soft wall bulges under pressure**, silicone too, so real squeezes will read lower than it says. Measure them at bring-up.
 
 The silicone skin is cast as a one-piece hood. Its bottom lip snaps into a groove on the rigid base and
-is sealed with a bead of RTV; an O-ring under each screw head seals the three screw holes, and silicone round the four USB wires
-seals their slot. Everything inside is one air volume: **47.6 cm³** of air, according to the CAD
+is sealed with a bead of RTV; an O-ring under each screw head seals the three screw holes, and a rubber ring
+seals the pocket of the USB-C socket. Everything inside is one air volume: **47.6 cm³** of air, according to the CAD
 (`fit_and_render.py`). Over the two plates there is a **1 mm air gap** under the skin. A squeeze pushes the
 skin into that gap and the pressure rises:
 
@@ -104,7 +104,7 @@ would cost roughly 5 % of the signal on a 3 s squeeze.
   one under the fingers. Each has a boss that slides in a tunnel in the cam housing, so the plates
   translate straight out (no hinge).
 - **Return:** two pegs on each plate's inner face, high up at z = 55 mm. A 10 × 1.5 mm silicone O-ring is stretched
-  across to the opposite plate's peg on each side, so the plates always come back.
+  across to the opposite plate's peg on each side, so the plates follow the cam when the servo turns it back (they can't turn the servo themselves, section on plugging in and out).
 - **Stops:** at rest the plates sit on the cam housing, 0.15 mm clear of the cam. A hard grip on a resting unit goes into
   the housing, not into the servo's gears. A hand pushes lower than the housing, so each plate would tip inwards at the
   bottom. A foot on each plate meets a post on the chassis floor before that (0.15 mm gap).
@@ -291,7 +291,7 @@ does not count. If a push pulls a thin cable down so far that the chip restarts,
 at first, and after three restarts in a row light only (red blink) until it is unplugged and plugged in again.
 
 **Frozen software** (watchdog). The main loop must check in with the chip's own watchdog timer at least every 3 s. If it does not, the chip restarts:
-its pins let go, the servo's 5 V goes off and the O-rings pull the plates back, about 3.2 s after the freeze (simulated). The unit then goes straight back to
+its pins let go and the servo's 5 V goes off. The restart then drives the plates in, about 3.3 s after the freeze (simulated). The unit goes straight back to
 the game, without a self-test. Before this, a freeze in mid-push would have left the plates out until the unit was unplugged.
 
 Every crash or freeze first switches the servo off, then leaves a record in flash: `crash` on the command line below shows it.
@@ -300,8 +300,12 @@ Every crash or freeze first switches the servo off, then leaves a record in flas
 what the partner sends. A turn of the main loop that comes late (stuck wires block it for 50 ms and more) counts at its real length, so the plates' speed and time limits
 stay right. A sensor missed at power-on is looked for again every second.
 
-**Plugging in and out** is allowed at any time. Nothing is stored in the unit, so unplugging stops it at once: the plates are pulled back by
-their O-rings.
+**Plugging in and out** is allowed at any time. Nothing is stored in the unit, so unplugging stops it at once.
+
+**Without power the plates can stay out.** At the parent's full squeeze (135°) the cam stands at its dead point: no push on the plates, from an O-ring or a hand, can turn it.
+At smaller angles the friction of the cam and the servo's gears may hold it too; only the real servo can show that. The servo is off then, so it neither pushes harder nor heats up:
+open your hand. Every power-on and every restart first drives the plates in (0.4 s, before the radio starts), so plugging the unit in frees them. One exception: if that very move
+pulls a bad cable down, the unit does not try again until the next push.
 
 ### LED legend
 Brightness uses a perceptual curve on the whole color with a visible floor. An earlier version squared each
@@ -412,7 +416,8 @@ Bring-up on the real boards, per unit. Everything runs from the USB cable; put a
       other unit about 155–185 ms later (simulated; it waits ~40 ms to confirm the squeeze is not a pickup).
 - [ ] Static, in dry air: rub the finished unit hard on a sleeve, then touch the USB-C shell and each base screw, running from the power bank. It must not restart, freeze or change color
 - [ ] **Quick replug:** pull the USB plug and push it back in as fast as you can, 20 times. The unit must be ready again within 2 s every time.
-- [ ] **Watchdog and crash record:** type `servo 80`, then `freeze`. The plates must go back by themselves within about 4 s, the console must say `restarted: the software froze`,
+- [ ] **Unplugged in mid-push:** type `servo 135` (child's unit: `servo 110`) and pull the plug. Note whether the plates stay out. Plug it into the power bank: they must go in at once.
+- [ ] **Watchdog and crash record:** type `servo 135` (child's unit: `servo 110`), then `freeze`. The plates must go back by themselves within about 4 s, the console must say `restarted: the software froze`,
       and `crash` must show a record.
 - [ ] **Command line:** `help` and `status` answer; `set stall_ma 390`, `save`, `reboot`, `set stall_ma` still shows 390; then `defaults`, `save`.
 - [ ] Assembled and sealed, with `trace on`: a light squeeze shows +0.5 to 2 kPa. If it falls back to the baseline

@@ -54,6 +54,7 @@ static const char *TAG = "squeeze";
 #define DT_MAX           0.25f  /* a late turn of the loop counts as this long at most */
 #define INIT_TRIES       3      /* at power-on: a chip caught in mid-transfer by a restart holds the wires until the 2nd try */
 #define LOOSENED_PA      60.0f  /* after a push, this far below the resting pressure: the hand loosened meanwhile */
+#define HOME_MS          400    /* power-on: time for the servo to bring the plates in (0.15 s for the whole stroke, unloaded) */
 #define ECHO_MS          300    /* a "squeeze" that starts and ends this close to our own push is that push */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
@@ -121,7 +122,7 @@ static int sags(void) { return (sag_store & 0xFFFF0000u) == SAG_MAGIC ? (int)(sa
 static void sags_set(int n) { sag_store = SAG_MAGIC | (uint32_t)n; }
 
 /* Since it was plugged in. Kept through restarts, like sag_store. */
-RTC_NOINIT_ATTR static struct { uint32_t magic, restarts, crashes; bool no_selftest; } since;
+RTC_NOINIT_ATTR static struct { uint32_t magic, restarts, crashes; bool no_selftest, homing; } since;
 #define SINCE_MAGIC 0x5A62u
 
 static uint32_t now_ms(void) { return (uint32_t)(esp_timer_get_time() / 1000); }
@@ -610,12 +611,6 @@ static void session(woke_t woke, bool *sensor_found)
                 }
             }
         }
-        /* not while the plates move: the radio's and the servo's peak currents together can restart a weak unit */
-        if (now - last_hb >= (plates_moving ? HB_HOLD_MS : 1000)) {
-            last_hb = now;
-            radio_send(SQ_HEARTBEAT, 0, flags);
-        }
-
         /* --- plates --- */
         float target = (o.play && remote_active) ? remote_level / 255.0f : 0.0f; /* stale = let go */
         if (supply.no_servo || sags() >= SAGS_NO_SERVO)
@@ -643,6 +638,11 @@ static void session(woke_t woke, bool *sensor_found)
         bool was_busy = shaper_busy(&shaper);
         float was = shaper.angle, angle = shaper_update(&shaper, target, dt);
         plates_moving = angle != was;
+        /* not while the plates move, or start to in this turn: the radio's and the servo's peak currents together can restart a weak unit */
+        if (now - last_hb >= (plates_moving ? HB_HOLD_MS : 1000)) {
+            last_hb = now;
+            radio_send(SQ_HEARTBEAT, 0, flags);
+        }
         plates_running = fabsf(angle - was) > RUN_DEG;
         servo_set(angle, !shaper_busy(&shaper), now);
         if (shaper_busy(&shaper)) {
@@ -825,6 +825,21 @@ static void selftest(bool sensor_ok)
              fails ? "SELF-TEST FAILED" : "SELF-TEST PASSED", fails, fails == 1 ? "" : "s");
 }
 
+/* Without power nothing turns the servo back: at a full squeeze the cam stands at its dead point. So a unit that lost power
+ * or restarted in mid-push brings the plates in first. If just that pulled a weak supply down, not again at once. */
+static void plates_home(esp_reset_reason_t why)
+{
+    bool failed = since.homing && why == ESP_RST_BROWNOUT;
+    since.homing = false;
+    if (failed || power_5v_mv() < SUPPLY_NO_SERVO_MV)
+        return;
+    since.homing = true;
+    servo_set(setting(SET_REST), false, now_ms());
+    vTaskDelay(pdMS_TO_TICKS(HOME_MS));
+    servo_off();
+    since.homing = false;
+}
+
 void app_main(void)
 {
     settings_load();
@@ -865,11 +880,12 @@ void app_main(void)
         ESP_LOGE(TAG, "servo current monitor missing: only the pressure sensor protects the servo");
     servo_init();
     led_init();
+    plates_home(why);   /* before the radio starts: together they can pull a weak supply down */
 
     woke_t woke = WOKE_POWER_ON;
     if (why != ESP_RST_BROWNOUT && !froze && !no_selftest) {   /* a weak supply: do not load it again. A freeze: straight back to the game */
         bool host = power_computer();
-        for (int t = 0; !host && t < HOST_WAIT_MS; t += 50) {
+        for (int t = HOME_MS; !host && t < HOST_WAIT_MS; t += 50) {   /* bringing the plates in took the first part of the wait */
             vTaskDelay(pdMS_TO_TICKS(50));
             host = power_computer();
         }

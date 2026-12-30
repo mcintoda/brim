@@ -79,7 +79,7 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
   Rotate any that are wrong in the preview. JLC's engineers also review it before production.
   On the bottom side, check only that every part **sits on its pads** in the preview: J1, D2, D3, F1, R12 and R13 all work either way round (J1 must lie along the board's short side). If C2987697 is out of stock, C48260 is the same part from TI.
   **D4 the wrong way round would short the 5 V input** (the fuse trips): its band must be on the +5V side. **D6 the wrong way round** would short the servo's supply.
-- The servo's wires are **not** placed: they are through-hole wire pads you solder yourself. The light plugs in.
+- The servo's wires are **not** placed: they are through-hole wire pads you solder yourself. The light is already on the board.
 
 ## 2. JLC3DP: the printed parts
 

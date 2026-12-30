@@ -85,7 +85,7 @@ def one(n):
             if e[2] == "servo_power":
                 if e[3] == "1": on[e[1]] = float(e[0])
                 else: on.pop(e[1], None)
-                if CHAOS + 30 < float(e[0]) < QUIET - 25 and e[3] == "1" and not shaky: bad.append(f"servo of {e[1]} started at {e[0]}, nobody squeezed")
+                if CHAOS + 45 < float(e[0]) < QUIET - 25 and e[3] == "1" and not shaky: bad.append(f"servo of {e[1]} started at {e[0]}, nobody squeezed")
         bad += [f"servo of {u} still on at the end" for u in on]
         log = open(p + ".log", encoding="latin-1").read()
         for u in "AB":

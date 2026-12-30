@@ -12,10 +12,10 @@ It works like a football: the balloon holds the air, the cover holds the shape.
 | Item | Size that matters |
 |---|---|
 | Clear latex balloon | Laid flat: **45–62 mm wide**, at least 90 mm long without the neck. Wider ones wrinkle and leak at the ring |
-| Small **woven** cotton drawstring bag, 3 × 4 in | Taken in with a seam to **70 mm wide** laid flat (140 mm around). **Not stretchy** |
+| Small **woven** cotton drawstring bag, 3 × 4 in | Taken in with a seam to **74 mm wide** laid flat (148 mm around). **Not stretchy**. With the plates fully out it must still slide: tighter, and the plates push against the cloth, not the hand. Looser feels squeezes less, so try it before you sew the final seam |
 | O-ring, 38 mm inside × 1.5 mm | Fits the groove already in the base |
 | 60 ml syringe, catheter (cone) tip, no needle | The pump |
-| Soft open-cell foam sheet, 1/16–1/8 in | Padding over the plates and any edges, not over the light |
+| Soft open-cell foam sheet, 1/16 in (1/8 in is too thick under the cover) | Padding over the plates and any edges, not over the light |
 | Small rubber band | Closes the neck |
 
 Links are in [buy_list.md](buy_list.md).

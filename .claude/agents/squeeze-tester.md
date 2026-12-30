@@ -22,7 +22,7 @@ The checks, from the `squeeze` folder. Run those you were asked for; if nothing 
 | Build the two-unit bench | in `firmware/sim`: `make -s -B` | exit code 0, no warning |
 | Bench: first power-on | in `firmware/sim`: `python3 experiments.py --only bringup --tag tester --check` | "7 requirements: 7 pass, 0 fail" |
 | Bench: play | the same with `--only usability` (about 90 s) | "14 requirements: 14 pass, 0 fail" |
-| Bench: faults | the same with `--only robust` (about 1 min) | "20 requirements: 20 pass, 0 fail" |
+| Bench: faults | the same with `--only robust` (about 1 min) | "24 requirements: 24 pass, 0 fail" |
 | Bench: random trouble, both modes | in `firmware/sim`: `make -s -B asan asan_pattern`, then `python3 fuzz.py --runs 15 --first SEED --sim sim_asan` and `python3 fuzz.py --runs 15 --first SEED --sim sim_asanp --window 12`, with a SEED of your choice; name it | "15 runs, 0 with a problem", twice |
 | Electrical rules | `python3 hardware/tools/erc.py` | "0 fail" |
 | Layout rules | `/usr/bin/python3 hardware/tools/drc.py` | "unconnected: 0" and "layout rules: PASS" |

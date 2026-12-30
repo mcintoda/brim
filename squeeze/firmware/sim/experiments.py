@@ -438,6 +438,18 @@ def exp_grip(outdir, R):
         R["R15_changing_grip"][kind] = {"false replies": [a for a, _ in v], "felt on B, of 14": [b for _, b in v]}
 
 
+def exp_home(outdir, R):
+    """R16: nothing turns an unpowered servo back, so after a restart or a replug at full squeeze the unit must do it."""
+    base = "duration 30\nA start 0\nB start 0.4\n"
+    R["R16_plates_left_out"] = {}
+    for u, p in (("A", "B"), ("B", "A")):
+        for what, extra, t0 in ((f"{u} frozen at full squeeze", f"{p} squeeze 10 1.5 20\n{u} at 10.8 freeze 1\n", 10.8),
+                                (f"{u} plugged in with its plates out", f"{u} angle {135 if u == 'A' else 110}\n", 0.0)):
+            ev, _, _ = run(base + extra + f"{p} squeeze 20 0.6 15\n", f"home_{u}_{len(R['R16_plates_left_out'])}", outdir)
+            ends = [b for a, b in intervals(ev, u, "felt_start", "felt_end") if b is not None and b >= t0]
+            R["R16_plates_left_out"][what] = {"plates in after s": round(ends[0] - t0, 2) if ends else None, "next squeeze felt": any(t > 20 for t in kinds(ev, u, "felt_start"))}
+
+
 def verdicts(R):
     """(what, passed) for every requirement the measurements stand for. A missing measurement raises: it is never a pass."""
     out = []
@@ -458,9 +470,9 @@ def verdicts(R):
                 d = [x for row in R[k] for x in row[w]]
                 wake = [x for x in d if k == "U1_game" and w == "parent_to_child" and x[0] < 131]      # the first pattern of the game wakes the partner
                 rest = [x for x in d if x not in wake]
-                ok(f"{k} {w}: all {len(d)} felt, within 0.3 s (2 s while the partner wakes up)", rest and not late(rest) and all(x is not None and x < 2 for _, x in wake))
+                ok(f"{k} {w}: all {len(d)} felt, within 0.3 s (2.5 s while the partner wakes up: it listens every 2 s)", rest and not late(rest) and all(x is not None and x < 2.5 for _, x in wake))
         ok("U12 picking a unit up is never felt by the partner", sum(row["pickup_felt_by_parent"] for row in R["U12_messy_child"]) == 0)
-        ok("U2 squeezes that wake the partner are all felt within 2 s", all(x is not None and x < 2 for _, x in R["U2_child_wakes"]["delivered"]))
+        ok("U2 squeezes that wake the partner are all felt within 2.5 s", all(x is not None and x < 2.5 for _, x in R["U2_child_wakes"]["delivered"]))
         ok("U4 every quick squeeze wakes the partner", R["U4_quick_squeeze_wakes"]["woke"] == R["U4_quick_squeeze_wakes"]["of"] > 0)
         ok("U5 both squeeze at once: at least 3 of 4 felt (known limit)", sum(x is not None for w in ("A_to_B", "B_to_A") for _, x in R["U5_overlap"][w]) >= 3)
         ok("U6 out of range: nothing felt, and the light says so", all(x is None for _, x in R["U6_out_of_range"]["delivered"]) and len(R["U6_out_of_range"]["led_B"]) > 4)
@@ -486,6 +498,8 @@ def verdicts(R):
         ok("R13 protection holds during commands", c["servo 110 against a strong hand: worst overload ms"] <= 150 and c["freeze with the plates out: back after s"][0] < 4)
         ok("R13 without a computer the same typing does nothing", n["push: felt on B"] == 0 and n["squeeze: felt on A"] == 0 and n["restarts"] == 0 and n["normal squeeze after it"] == 1)
         ok("R14 the first squeeze after a restart is felt", all(all_felt(v) for v in R["R14_partner_restarts"].values()))
+        for k, v in R["R16_plates_left_out"].items():
+            ok(f"R16 {k}: in within {'3.5' if 'frozen' in k else '1'} s, and play goes on", v["plates in after s"] is not None and v["plates in after s"] < (3.5 if "frozen" in k else 1) and v["next squeeze felt"])
         g = R["R15_changing_grip"]
         ok("R15 a hand that shifts during a push sends no replies (one at most when it grips harder)", not any(g["loosens"]["false replies"]) and
            max(g["tightens"]["false replies"]) <= 1 and min(g["loosens"]["felt on B, of 14"] + g["tightens"]["felt on B, of 14"]) >= 12)
@@ -517,6 +531,7 @@ def main():
     if a.only in (None, "robust"):
         exp_robust(outdir, R)
         exp_grip(outdir, R)
+        exp_home(outdir, R)
     json.dump(R, open(os.path.join(outdir, f"results{'_' + a.only if a.only else ''}.json"), "w"), indent=1, default=str)
     show(R)
     if a.check:

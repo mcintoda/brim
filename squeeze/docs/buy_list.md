@@ -30,7 +30,7 @@ How to fit and pump it: [balloon_skin.md](balloon_skin.md). Most packs hold far 
 | 1 pack | Woven cotton drawstring bags, 3 × 4 in | Tatuo | **50-pack** | [Amazon](https://www.amazon.com/Tatuo-Pieces-Drawstring-Wedding-Supplies/dp/B07GTFJ514) | Must not stretch |
 | 1 pack | O-ring, 38 mm inside, 1.5 mm thick | uxcell | **41 mm OD, 38 mm ID, 1.5 mm, 10-pack** | [Amazon](https://www.amazon.com/uxcell-Rings-Nitrile-Rubber-Diameter/dp/B07W61V9RH) | Holds balloon and cover in the base's groove |
 | 1 pack | 60 ml syringe, catheter tip, no needle | any | **3-pack with caps** | [Amazon](https://www.amazon.com/clp/B0B1CZY18P) | The pump |
-| 1 | Soft open-cell foam sheet, 1/16 or 1/8 in | McMaster-Carr | **the softest polyurethane they list** | [McMaster](https://www.mcmaster.com/products/polyurethane-foam-sheets/) | Padding over the plates |
+| 1 | Soft open-cell foam sheet, 1/16 in | McMaster-Carr | **the softest polyurethane they list** | [McMaster](https://www.mcmaster.com/products/polyurethane-foam-sheets/) | Padding over the plates |
 
 ## Cast silicone skin (later, only if you cast it at home)
 

@@ -298,8 +298,9 @@ static void physics_step(void)
     for (int k = 0; k < NU; k++) {
         unit_t *u = &U[k];
         double dt = TICK_US / 1e6;
-        /* servo: follows the PWM when powered; unpowered, the plate bands push the cam back to rest */
-        double target = 45, speed = 300, prev = u->angle;
+        /* servo: follows the PWM when powered; unpowered, its gears and the cam's dead point hold it where it is
+         * (the worst case; the plate bands may turn it back from a small squeeze) */
+        double target = u->angle, speed = 0, prev = u->angle;
         if (u->servo_en && !u->asleep && u->pulse_us > 400 && u->pulse_us < 2600) {
             target = (u->pulse_us - 500) / 1900.0 * 180.0;
             speed = 600;
@@ -590,7 +591,7 @@ static void parse(const char *path)
     char line[512];
     for (int k = 0; k < NU; k++) {
         U[k].sensor = 1; U[k].ina = U[k].ina_on = 1; U[k].volts = 5.0; U[k].ohm = CABLE_R; U[k].held_from = 0; U[k].held_to = 1e9; U[k].t_air = 22;
-        U[k].agent_force = 15; U[k].agent_rounds = 3; U[k].channel = 1;
+        U[k].angle = 45; U[k].agent_force = 15; U[k].agent_rounds = 3; U[k].channel = 1;
     }
     while (fgets(line, sizeof line, f)) {
         char *h = strchr(line, '#');
@@ -626,6 +627,7 @@ static void parse(const char *path)
             else if (sscanf(p, " leak %lf", &x) == 1) u->leak_tau = x;
             else if (sscanf(p, " sensor %d", &u->sensor) == 1) {}
             else if (sscanf(p, " grip %lf", &x) == 1) u->grip_n = x;
+            else if (sscanf(p, " angle %lf", &x) == 1) u->angle = x;      /* unplugged in mid-push: the plates were left out */
             else if (sscanf(p, " tremor %lf", &x) == 1) u->tremor_n = x;
             else if (sscanf(p, " squeeze %lf %lf %lf", &x, &y, &z) == 3) add_squeeze(u, x, y, z);
             else if (sscanf(p, " parent %lf %lf %d", &x, &y, &u->agent_rounds) == 3) { u->agent = AG_PARENT; u->agent_start = x; u->agent_force = y; }
