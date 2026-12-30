@@ -6,6 +6,7 @@
 Results: out/<tag>/results.json and a readable summary on stdout (docs/virtual-experiments.md quotes them).
 """
 import argparse
+import concurrent.futures
 import csv
 import json
 import os
@@ -192,14 +193,17 @@ def exp_usability(outdir, R, seeds=5):
                            "A_reply_delivered": delivery(ev, scn, "A", "B")}
     # U4 quick squeeze while asleep: how often does a 0.25 s squeeze wake the unit?
     rnd = random.Random(7)
-    woke, n = 0, 30
-    for i in range(n):
-        t = 110 + rnd.random() * 20
+    n = 30
+    at = [110 + rnd.random() * 20 for _ in range(n)]
+
+    def woke_up(i):
+        t = at[i]
         scn = f"duration {t + 6:.2f}\nseed {i + 3}\nA start 0\nB start 0.4\nB squeeze {t:.3f} 0.25 8\n"
         ev, _, _ = run(scn, f"quick_{i}", outdir)
         # woke by the squeeze = the unit started calling (transmitted WAKE, type 3) within 3 s
-        if any(r[1] == "B" and r[2] == "tx" and r[3] == "3" and t <= float(r[0]) <= t + 3 for r in ev):
-            woke += 1
+        return any(r[1] == "B" and r[2] == "tx" and r[3] == "3" and t <= float(r[0]) <= t + 3 for r in ev)
+    with concurrent.futures.ThreadPoolExecutor(3) as ex:
+        woke = sum(ex.map(woke_up, range(n)))
     R["U4_quick_squeeze_wakes"] = {"woke": woke, "of": n}
     # U5 overlap
     scn = scenario("overlap")
@@ -415,12 +419,91 @@ def show(R):
                 print(f"  {kk}: {vv}")
 
 
+def exp_grip(outdir, R):
+    """R15: B's hand changes its hold while the plates push; B never squeezes, so A must not feel anything."""
+    def one(job):
+        kind, n = job
+        rnd = random.Random(n)
+        first, holds = {"loosens": (5, (1, 5, 1)), "tightens": (2, (2, 8, 2))}[kind]
+        lines = ["duration 75", f"seed {n}", "A start 0", "B start 0.3", "A grip 4", f"B grip {first}", "A tremor 0.15", "B tremor 0.15"]
+        lines += [f"A squeeze {6 + i * 4.5:.2f} {rnd.uniform(0.5, 1.2):.2f} 14" for i in range(14)]
+        late = 0.5 if WINDOW < 6 else 2.4      # pattern mode plays later
+        lines += [f"B at {6 + i * 4.5 + late + rnd.uniform(0, 0.9):.2f} grip {h}" for i, h in zip((3, 6, 9), holds)]
+        ev, _, _ = run("\n".join(lines) + "\n", f"grip_{kind}_{n}", outdir)
+        return len(kinds(ev, "A", "felt_start")), len(kinds(ev, "B", "felt_start"))
+    R["R15_changing_grip"] = {}
+    for kind in ("loosens", "tightens"):
+        with concurrent.futures.ThreadPoolExecutor(3) as ex:
+            v = list(ex.map(one, [(kind, n) for n in range(1, 9)]))
+        R["R15_changing_grip"][kind] = {"false replies": [a for a, _ in v], "felt on B, of 14": [b for _, b in v]}
+
+
+def verdicts(R):
+    """(what, passed) for every requirement the measurements stand for. A missing measurement raises: it is never a pass."""
+    out = []
+    def ok(what, cond): out.append((what, bool(cond)))  # noqa: E306
+    def late(d): return [x for _, x in d if x is None or x > 0.3]  # noqa: E306
+    def all_felt(s): a, b = s.split(" ")[0].split("/"); return a == b and int(b) > 0  # noqa: E306,E702
+    if "B1_usb" in R:
+        for k in ("B1_usb", "B6_cable_and_adapter"):
+            for name, v in R[k].items():
+                if name.startswith("PASS: "): ok(f"{k} {name[6:]}", v is True)
+        ok("B1 self-test passes and moves the servo", any("SELF-TEST PASSED" in x for x in R["B1_usb"]["selftest"]) and R["B1_usb"]["selftest_servo_moved"])
+        ok("B2 without its sensor a unit says so and still receives", any("FAIL" in x for x in R["B2_no_sensor"]["errors"]) and R["B2_no_sensor"]["still_receives"])
+        ok("B3 a squeeze is felt both ways within 0.3 s", not late(R["B3_pair"]["A_to_B"]) and not late(R["B3_pair"]["B_to_A"]))
+        ok("B3 both units go to sleep", all(R["B3_pair"]["doze_or_sleep_times"][u] for u in "AB"))
+    if "U1_game" in R:
+        for k in ("U1_game", "U12_messy_child"):
+            for w in ("parent_to_child", "child_to_parent"):
+                d = [x for row in R[k] for x in row[w]]
+                wake = [x for x in d if k == "U1_game" and w == "parent_to_child" and x[0] < 131]      # the first pattern of the game wakes the partner
+                rest = [x for x in d if x not in wake]
+                ok(f"{k} {w}: all {len(d)} felt, within 0.3 s (2 s while the partner wakes up)", rest and not late(rest) and all(x is not None and x < 2 for _, x in wake))
+        ok("U12 picking a unit up is never felt by the partner", sum(row["pickup_felt_by_parent"] for row in R["U12_messy_child"]) == 0)
+        ok("U2 squeezes that wake the partner are all felt within 2 s", all(x is not None and x < 2 for _, x in R["U2_child_wakes"]["delivered"]))
+        ok("U4 every quick squeeze wakes the partner", R["U4_quick_squeeze_wakes"]["woke"] == R["U4_quick_squeeze_wakes"]["of"] > 0)
+        ok("U5 both squeeze at once: at least 3 of 4 felt (known limit)", sum(x is not None for w in ("A_to_B", "B_to_A") for _, x in R["U5_overlap"][w]) >= 3)
+        ok("U6 out of range: nothing felt, and the light says so", all(x is None for _, x in R["U6_out_of_range"]["delivered"]) and len(R["U6_out_of_range"]["led_B"]) > 4)
+        ok("U7 weak supply: still felt; at 4.1 V the plates stay off", not late(R["U7_weak_supply"]["A_to_B"]) and R["U7_bad_supply_4.1V"]["PASS: plates stay off"] is True)
+        ok("U9 every force from 2 to 10 N arrives, asleep and awake", all(all(v) for k, v in R["U9_gentle_force"].items() if k != "model" for v in ([v] if isinstance(v, list) else v.values())))
+        ok("U10 a long hug is felt for 5 to 12 s", len(R["U10_hug"]["felt_on_B_s"]) == 1 and 5 < R["U10_hug"]["felt_on_B_s"][0] < 12)
+        ok("U11, U13 no false calls", R["U11_false_wakes"]["calls_in_1h_held_idle"] == 0 and R["U13_tidy"]["calls"] == 0 and R["U13_tidy"]["child_felt"] == 0)
+        ok("U8 dozing below 3 mA", all(x < 3 for x in R["U8_current"]["doze_mA_first_10min"].values()))
+    if "R1_supply_sag" in R:
+        ok("R1 a normal thin cable: all felt, no restart", all(x is not None for _, x in R["R1_supply_sag"]["A_to_B"]) and R["R1_supply_sag"]["restarts"] == 0)
+        ok("R2 a strong hand overloads the servo for 150 ms at most", R["R2_strong_hand"]["longest_ms"] <= 150)
+        r9 = R["R9_strong_hand_unseen"]
+        ok("R9 without the pressure signal: 250 ms at most", max(r9["sensor dead"]["longest_ms"], r9["skin torn (leak 0.1 s)"]["longest_ms"]) <= 250)
+        ok("R10 jammed: 500 ms at most each time, and it works again once freed", R["R10_jammed"]["longest_ms"] <= 500 and int(R["R10_jammed"]["freed: felt"][0]) >= 2)
+        for k, v in R["R11_freeze"].items():
+            ok(f"R11 frozen {k}: one restart within 3.5 s, plates back, play goes on", len(v["restart after s"]) == 1 and v["restart after s"][0] < 3.5 and v["next A->B felt"]
+               and v["next B->A felt"] and ("push" not in k or v["plates back after s"] and v["plates back after s"][0] < 4))
+        for k, v in R["R12_sensor_wires"].items():
+            ok(f"R12 sensor wires {k}: no false trip, partner still felt", v["false stall trips"] == 0 and v["A->B"] == v["of"] > 0 and v["felt on A (B squeezed once)"] == 1)
+        c, n = R["R13_command_line"]["computer"], R["R13_command_line"]["no computer"]
+        ok("R13 commands work, bad values are refused, settings survive", c["push: felt on B"] == 1 and c["squeeze: felt on A"] == 1 and c["bad values refused"] and
+           c["saved value back after reboot"] and c["save refused with the plates out"] and c["normal squeeze after it"] == 1)
+        ok("R13 protection holds during commands", c["servo 110 against a strong hand: worst overload ms"] <= 150 and c["freeze with the plates out: back after s"][0] < 4)
+        ok("R13 without a computer the same typing does nothing", n["push: felt on B"] == 0 and n["squeeze: felt on A"] == 0 and n["restarts"] == 0 and n["normal squeeze after it"] == 1)
+        ok("R14 the first squeeze after a restart is felt", all(all_felt(v) for v in R["R14_partner_restarts"].values()))
+        g = R["R15_changing_grip"]
+        ok("R15 a hand that shifts during a push sends no replies (one at most when it grips harder)", not any(g["loosens"]["false replies"]) and
+           max(g["tightens"]["false replies"]) <= 1 and min(g["loosens"]["felt on B, of 14"] + g["tightens"]["felt on B, of 14"]) >= 12)
+        ok("R3 a leak of 0.5 s or slower still works", all(all_felt(v) for k, v in R["R3_leak"].items() if float(k.split()[0]) >= 0.5))
+        ok("R5 cables up to 1.8 ohm: no restart, all felt", all(v.startswith("0 restarts") and all_felt(v.split(", ")[1]) for k, v in R["R5_thin_cable"].items() if float(k.split()[0]) <= 1.8))
+        ok("R5 2.5 ohm: 2 restarts at most, and all felt", int(R["R5_thin_cable"]["2.5 ohm"][0]) <= 2 and all_felt(R["R5_thin_cable"]["2.5 ohm"].split(", ")[1]))
+        ok("R6, R7 loosened grip, weeks of uptime: all felt", all(all_felt(str(v)) for k in ("R6_loosened_grip", "R7_uptime") for v in R[k].values()))
+        ok("R8 works again after the sensor restarts", not late(R["R8_sensor_restart"]["A_to_B"]))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="run")
     ap.add_argument("--only", choices=["bringup", "usability", "robust"])
     ap.add_argument("--sim", default="sim", help="sim (working tree), sim_before (git HEAD) or sim_pat (pattern mode)")
     ap.add_argument("--window", type=float, default=4.0, help="s from a squeeze to its felt start (pattern mode: 8)")
+    ap.add_argument("--check", action="store_true", help="say PASS or FAIL for each requirement (live mode); exit code 1 if one fails")
     a = ap.parse_args()
     global SIM, WINDOW
     SIM, WINDOW = a.sim, a.window
@@ -433,8 +516,17 @@ def main():
         exp_usability(outdir, R)
     if a.only in (None, "robust"):
         exp_robust(outdir, R)
+        exp_grip(outdir, R)
     json.dump(R, open(os.path.join(outdir, f"results{'_' + a.only if a.only else ''}.json"), "w"), indent=1, default=str)
     show(R)
+    if a.check:
+        v = verdicts(R)
+        print()
+        for what, good in v:
+            print("PASS " if good else "FAIL ", what)
+        bad = sum(not good for _, good in v)
+        print(f"{len(v)} requirements: {len(v) - bad} pass, {bad} fail")
+        sys.exit(bad > 0 or not v)
 
 
 if __name__ == "__main__":

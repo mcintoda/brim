@@ -3,7 +3,8 @@
 #   make before              -> ./sim_before  (firmware as committed in git HEAD, for before/after runs)
 #   python3 experiments.py   (see sim/README.md)
 CC ?= cc
-CFLAGS = -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE
+# no _FORTIFY_SOURCE: it turns read() into __read_chk(), which goes past the shim to the real terminal and hangs
+CFLAGS = -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -D_GNU_SOURCE -U_FORTIFY_SOURCE
 FWDIR ?= ../main
 TAG ?= cur
 SIM ?= sim
@@ -16,6 +17,7 @@ FW = $(wildcard $(addprefix $(FWDIR)/,$(addsuffix .c,$(SRC)))) shim.c
 
 $(SIM): world.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o
 	$(CC) $(CFLAGS) -o $@ world.c build/$(TAG)/unitA.o build/$(TAG)/unitB.o -lpthread -lm
+	@if nm $@ | grep -q " U __read_chk"; then echo "STOP: the firmware reads the real terminal, not the simulated USB port"; rm -f $@; exit 1; fi
 
 build/$(TAG)/unit%.o: $(FW) world.h $(wildcard shim/*.h shim/*/*.h) sdkconfig.in.h Makefile
 	@mkdir -p build/$(TAG)/$*/obj

@@ -98,3 +98,6 @@ for k, v in out.items():
         for x in v:
             print("        ", x)
 print(f"      {len(trk)} segments, {sum(t.GetLength() for t in trk) / MM:.0f} mm")
+fine = len(trk) > 100 and not out["acute corner"] and not out["not a multiple of 45 deg"]
+print("tracks:", "PASS" if fine else "FAIL")
+sys.exit(not fine)

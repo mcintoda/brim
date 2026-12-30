@@ -57,6 +57,7 @@ python3 squeeze/hardware/tools/render_pcb.py      # docs/img/pcb_layers.png
 python3 squeeze/hardware/tools/drc.py             # DRC summary
 python3 squeeze/hardware/tools/jlc_outputs.py     # hardware/fab: gerbers zip, BOM, CPL, hand parts
 python3 squeeze/hardware/tools/check_dfm.py --stock   # can JLC make it: limits, order files, live stock
+/usr/bin/python3 squeeze/hardware/tools/check_files.py board   # do the order files match the board? "case": the print files
 python3 squeeze/hardware/tools/netlist_doc.py     # docs/schematic.md
 
 # enclosure

@@ -53,6 +53,8 @@ static const char *TAG = "squeeze";
 #define INA_BAD_TICKS    3      /* this many failed readings of the current monitor: ask again only once a second */
 #define DT_MAX           0.25f  /* a late turn of the loop counts as this long at most */
 #define INIT_TRIES       3      /* at power-on: a chip caught in mid-transfer by a restart holds the wires until the 2nd try */
+#define LOOSENED_PA      60.0f  /* after a push, this far below the resting pressure: the hand loosened meanwhile */
+#define ECHO_MS          300    /* a "squeeze" that starts and ends this close to our own push is that push */
 #define WAKE_SIGMAS      8.0f   /* ...or 8 x the measured sensor noise, whichever is larger */
 #define CALL_MS          (CONFIG_SQZ_DEEP_PERIOD_MS + 1500)   /* longer than the partner's slowest listen period */
 #define FIFO_N           1536   /* replay outbox / playback queue: 30 s at 50 Hz. The longest pattern must fit */
@@ -260,6 +262,10 @@ static void session(woke_t woke, bool *sensor_found)
     int zero_run = 0;                /* playback: consecutive silent ticks played */
     bool had_level = false;          /* something real was sent this turn: its tail follows */
     float k_own = 400.0f;            /* Pa per mm of own-plate lift in this hand (learned while playing) */
+    float k_before = k_own, echo_sum = 0.0f, lift_was = 0.0f;
+    uint32_t out_at = 0, pushed_at = 0;
+    int echo_n = 0;
+    bool was_out = false, echo = false;
     /* pattern mode: the recogniser, the finished pattern waiting to go, and repeats of the partner's */
     static pat_rec_t prec;
     pat_rec_init(&prec, &(pat_cfg_t){ .end_gap_ms = CONFIG_SQZ_PATTERN_END_MS, .min_on_ms = 60, .max_ms = PAT_MAX_MS });
@@ -371,7 +377,35 @@ static void session(woke_t woke, bool *sensor_found)
         float comp = own ? k_own * lift * 1.1f + 60.0f : 0.0f;
         if (sensor_ok)
             level = grip_update(&grip, felt - comp, dt, false);
-        if (own && lift > 1.0f && !grip.active && sensor_bad == 0 && !faked) {   /* a dead sensor would teach it 0: the next push would echo back */
+        bool out = lift > 0.3f;
+        if (out && !was_out) {
+            k_before = k_own;
+            out_at = now;
+            echo = false;
+            echo_n = 0;
+            echo_sum = 0.0f;
+        }
+        /* A hand that loosens during a push hides what the plates add. Learned, the next pushes would echo back as squeezes. */
+        if (!out && was_out && sensor_bad == 0 && felt < grip.baseline - LOOSENED_PA)
+            k_own = fmaxf(k_own, k_before);
+        /* A squeeze that starts and ends with our own push is that push, felt in a hand that holds tighter now. */
+        if (out && grip.active && !was_active)
+            echo = now - out_at < ECHO_MS;
+        if (out && grip.active && echo && lift > 1.0f && sensor_bad == 0 && !faked) {
+            echo_sum += (pa - grip.baseline) / lift;
+            echo_n++;
+        }
+        if (out && lift >= lift_was)
+            pushed_at = now;                      /* the plates are not on their way back */
+        if (was_active && !grip.active && echo) {
+            if (now - pushed_at < ECHO_MS && echo_n > 0)
+                k_own = fminf(fmaxf(k_own, echo_sum / (float)echo_n), 1500.0f);
+            echo = false;
+        }
+        was_out = out;
+        lift_was = lift;
+        /* a dead sensor would teach it 0: the next push would echo back */
+        if (own && lift > 1.0f && !grip.active && sensor_bad == 0 && !faked && pa > grip.baseline) {
             float ko = (pa - grip.baseline) / lift;
             /* the holder can only add pressure: learn down fast, up slowly (a squeeze during playback is not
              * taken for the plates) */

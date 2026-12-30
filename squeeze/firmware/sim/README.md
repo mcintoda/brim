@@ -12,6 +12,7 @@ make SIM=sim_pat TAG=pat MODE=PATTERN   # ./sim_pat (pattern mode); experiments.
 ./sim scenarios/game_from_sleep.txt out/game      # -> out/game.events.csv, out/game.log
 python3 experiments.py --tag after                # all bring-up and usability runs, summary on stdout
 make asan && python3 fuzz.py --runs 60            # random abuse with memory-error checks
+                                                      # --check with experiments.py: PASS or FAIL for each requirement
 python3 plot_timeline.py child_wakes 128.5 145 ../../docs/img/sim_child_wakes.png
 ```
 

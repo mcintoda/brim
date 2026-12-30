@@ -390,3 +390,17 @@ the first servo push. It now goes out about 25 ms earlier.
 on purpose in 27 places: all 27 were noticed.
 
 All other runs give the same results: every squeeze is still felt, and delays and lengths moved by one 20 ms turn of the loop at most; 90 new random runs in both modes: nothing stuck, no memory errors. All three builds compile with ESP-IDF v5.3.6, 0 warnings.
+
+## 14. Round 11: checks that say pass or fail, and a grip bug
+
+`experiments.py --check` now ends with PASS or FAIL for each of 41 requirements, so that a changed result can't go unnoticed. Broken on purpose (stall protection off, no greeting after
+a restart), exactly the matching requirements fail.
+
+**A flaw in the bench.** In the memory-check build, the firmware read its commands from the real terminal, not from the simulated USB port. So the 90 random runs of sections 12 and 13
+were made without the typed commands they claim. Fixed, and the build now stops if it happens again. The same 90 runs, now with typing: nothing stuck, no memory errors.
+
+| Bug found on the way | Before | Now |
+|---|---|---|
+| While the plates push, a unit learns how much of the pressure is its own push. A hand that shifted during a push taught it wrong, and later pushes looked like squeezes | Up to 9 squeezes in 14 sent back that nobody made, in both modes | None after a hand that loosens. One at most after a hand that tightens: gripping harder does look like a squeeze |
+
+**R15** repeats this with a hand that changes its hold at 48 moments. Real squeezes during the partner's push arrive as before. All other runs give the same results.

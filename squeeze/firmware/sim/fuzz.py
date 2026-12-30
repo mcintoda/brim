@@ -19,7 +19,7 @@ ap.add_argument("--jobs", type=int, default=2); ap.add_argument("--sim", default
 ap.add_argument("--window", type=float, default=7.0)
 a = ap.parse_args()
 OUT = os.path.join(HERE, "out", "fuzz_" + a.sim); os.makedirs(OUT, exist_ok=True)
-CHAOS, QUIET = 60, 175            # s: abuse, then silence until both must be dozing
+CHAOS, QUIET = 60, 200            # s: abuse, then silence until both must be dozing (up to 30 s of queued fake frames play first, then 90 s idle)
 
 
 def scenario(n):
@@ -62,7 +62,7 @@ def scenario(n):
 
 def one(n):
     p = os.path.join(OUT, str(n)); open(p + ".txt", "w", encoding="latin-1").write(scenario(n))
-    q = subprocess.run([os.path.join(HERE, a.sim), p + ".txt", p], capture_output=True, text=True, timeout=120,
+    q = subprocess.run([os.path.join(HERE, a.sim), p + ".txt", p], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
                        env={**os.environ, "ASAN_OPTIONS": "detect_leaks=0:detect_stack_use_after_return=0", "UBSAN_OPTIONS": "print_stacktrace=0"})
     bad = []
     if q.returncode or re.search(r"Sanitizer|runtime error", q.stderr):
@@ -90,7 +90,7 @@ def one(n):
         log = open(p + ".log", encoding="latin-1").read()
         for u in "AB":
             if not re.search(rf"^\s*(\d+\.\d+) {u} I \(squeeze\) idle: dozing", log, re.M) and not shaky: bad.append(f"{u} never dozed")
-        late = [e for e in ev if e[2] == "led" and 171 < float(e[0]) < QUIET and not e[3].startswith("off")]
+        late = [e for e in ev if e[2] == "led" and QUIET - 4 < float(e[0]) < QUIET and not e[3].startswith("off")]
         if late and not shaky and not any(e[2] == "brownout" for e in ev): bad.append(f"light on while it should be dozing: {late[0]}")
     return n, bad
 

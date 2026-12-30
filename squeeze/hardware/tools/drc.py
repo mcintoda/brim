@@ -32,3 +32,7 @@ if __name__ == "__main__":
         k = re.match(r"\[(\w+)\]", block)
         if k and k.group(1) in want:
             print(block.strip()[:400]); print("--")
+    bad = sorted(set(kinds) - {"silk_over_copper", "lib_footprint_issues"})      # cosmetic: KiCad's own library notes, one silkscreen clip
+    fine = not unc and not bad and "Found" in txt
+    print("layout rules: PASS" if fine else f"layout rules: FAIL {bad}")
+    sys.exit(not fine)
