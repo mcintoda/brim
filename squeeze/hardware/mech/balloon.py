@@ -20,7 +20,7 @@ from scipy.interpolate import make_interp_spline
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import squeeze_unit as U  # noqa: E402
 
-TOP, DOME = 68.0, 45.0                       # top of the cotton cover, and where its dome starts
+TOP, DOME = 68.0 + U.RISE, 45.0 + U.RISE                       # top of the cotton cover, and where its dome starts
 COVER_A, COVER_B = 24.8, 20.8                # half width and depth when pumped: about 143 mm around
 COTTON, LATEX, FOAM = 0.4, 0.3, 1.0          # drawn thicknesses (the foam as squeezed under the balloon)
 RING_Z, RING_R = 7.2, 0.75
@@ -42,7 +42,7 @@ def cover_ab(z, t=0.0):
 
 def sleeve_ab(z):
     """The sock over side foam: the pebble's outline, a little deeper front to back."""
-    return U.half_width(z), (U.B + 1.5) * math.sqrt(max(0.0, 1 - (max(0.0, z - 46) / 24) ** 2.6))
+    return U.half_width(z), (U.B + 1.5) * math.sqrt(max(0.0, 1 - (max(0.0, z - 46 - U.RISE) / 24) ** 2.6))
 
 
 def hull(ab, foot, top, n=41):
@@ -90,7 +90,7 @@ def parts():
         return a + gap - 0.4, b + gap - 0.4
     for z in np.linspace(5.2, TOP, 200):
         assert all(o - i > 0.5 for o, i in zip(sleeve_ab(z), lining(z))), f"sleeve too thin at z = {z:.1f}"
-    p["sleeve"] = shell(sleeve_ab, lining, 5.2, 70.0, TOP + 0.5)
+    p["sleeve"] = shell(sleeve_ab, lining, 5.2, U.H_CYL + U.H_DOME, TOP + 0.5)
     a, b = cover_ab(RING_Z)
     p["ring"] = cq.Workplane("XZ", origin=(0, 0, RING_Z)).center(a + RING_R, 0).circle(RING_R).sweep(
         cq.Workplane("XY", origin=(0, 0, RING_Z)).ellipse(a + RING_R, b + RING_R))

@@ -40,11 +40,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
 IMG = os.path.join(HERE, "..", "..", "docs", "img")
 
+# ---------------- servo: DiGiYes MG90S ----------------
+# ESTIMATED from photos (about +-1 mm in height) on 2026-12-31, not yet measured with calipers. Taken at the tall end on purpose:
+# a shorter servo is shimmed up from below, a taller one would jam. Everything above the servo follows RISE, so new numbers go here only
+SERVO = dict(w=22.8, d=12.2, h=25.7, tab_w=22.8,   # mounting tabs cut off: the cradle holds the body
+             tab_t=2.5, tab_z=18.5,
+             shaft_off=5.9, hump_r=5.9, hump_h=4.2, spline_r=2.4, spline_h=2.7,
+             bump=8.2, bump_w=6.4)                # the hump's side bump: reach from the shaft towards the middle, width
+RISE = SERVO["h"] + SERVO["hump_h"] - 26.7       # the heights below were drawn for a servo of 26.7 mm up to the top of its hump
+
 # ---------------- outer shape (mm) ----------------
 A, B = 26.0, 21.0          # semi-axes of the room for the mechanism (with 2 mm of skin round it): 52 wide x 42 thick
 OUT_A, OUT_Z, OUT_LOW = 38.0, 24.0, 42.5   # outside: half width at its widest, the height of that, and how slowly it narrows below
-H_CYL = 44.0               # straight part
-H_DOME = 26.0              # ellipsoidal top: overall height 70
+H_CYL = 44.0 + RISE        # straight part
+H_DOME = 26.0              # ellipsoidal top: overall height 70 + RISE
 R_FOOT = 3.0               # fillet where the side meets the flat base
 
 SKIN = 2.0                 # silicone wall
@@ -59,9 +68,6 @@ BEAD_D = 0.8               # bead depth
 
 # ---------------- mechanism ----------------
 CAM_A, CAM_B, CAM_T = 9.0, 6.0, 4.0        # cam semi-axes (lift 6 -> 9 = 3 mm per plate), thickness
-SERVO = dict(w=22.8, d=12.2, h=22.7, tab_w=22.8,   # mounting tabs cut off: the cradle holds the body
-             tab_t=2.5, tab_z=15.9,
-             shaft_off=5.9, hump_r=5.9, hump_h=4.0, spline_r=2.4, spline_h=3.0)
 Z_SERVO = 16.0                               # servo body bottom
 Z_CAM = Z_SERVO + SERVO["h"] + SERVO["hump_h"] + 0.5   # cam bottom (on the horn, over the spline)
 # stock two-arm horn, arms trimmed to HORN_ARM_L overall. Horns vary by maker: the pocket is loose and is filled
@@ -70,12 +76,12 @@ HORN_BORE_R, HORN_ARM_L, HORN_ARM_W, HORN_ARM_T = 3.7, 10.4, 6.0, 1.8
 CAM_PLAY = 0.15                              # at rest the plates sit on the housing, not on the cam
 ROOF = 2.1                                   # housing roof over the cam
 HOUSING_Y = 12.0                             # half depth of the cam housing: the plates' stops land here
-Z_ANT = (11.5, 57.5)                         # tall +X column: bottom, top
+Z_ANT = (11.5, 57.5 + RISE)                         # tall +X column: bottom, top
 SLIDE = 0.4                                  # play per side of the bosses in their tunnels (prints are +-0.2)
 SERVO_PLAY = 0.25                            # per end, servo in its cradle
 BOSS_W, BOSS_H = 11.7, 5.0                  # plate boss cross-section (x, z), cam runs in its middle
 Z_BOSS = Z_CAM - 0.2
-PLATE_Z = (18.0, 58.0)                       # above 58 the dome is too narrow for a 28 mm plate
+PLATE_Z = (18.0, 58.0 + RISE)                # above that the dome is too narrow for a 28 mm plate
 PLATE_HALF_W = 12.5
 PLATE_IN = 12.6                              # flat solid back below the housing (stiff)
 HOUSING_W = 26.0                             # cam housing: 3.4 mm of wall beside the cam's bore
@@ -84,7 +90,7 @@ STOP_X, STOP_W = 9.25, 4.5                   # plate stops: centre, width
 # a post on the chassis floor. The posts stay below the servo, which slides in over the back one
 POST_Y, POST_HW, POST_TOP, POST_ROOT = (11.35, 14.15), 11.5, 15.7, 1.85
 FOOT_GAP, FOOT_HW, FOOT_Z0 = 0.15, 8.5, 13.4
-PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
+PEG_X, PEG_Z, PEG_R, PEG_Y0 = 9.0, 55.0 + RISE, 1.25, 9.3   # plate return pegs (O-ring band), inner tip at |y| = 9.3
 
 # openings in the chassis floor: x, y, width, depth. Everything above the floor (servo, LED) is wired to
 # the board below it, and the squeezed air reaches the pressure sensor on the board through them
@@ -95,10 +101,10 @@ SERVO_WIRE = (-2.5, 9.6)                     # notch in the cradle's +X wall (th
 # light pipe: a clear acrylic rod, 3 mm, from just above the LED on the board (gen_pcb.py: D1) up past the servo, beside the cam housing.
 # (x, y), rod radius, its holes' radius, its ends (z). A collar round the LED ends in a solid ring, which stops the rod 0.7 mm above it
 # RING: opening's radius under the rod, height of its straight part; below that it flares out to clear the LED
-LIGHT, PIPE_R, PIPE_HOLE_R, PIPE_Z = (14.7, -6.0), 1.5, 1.65, (5.8, 59.5)
+LIGHT, PIPE_R, PIPE_HOLE_R, PIPE_Z = (14.7, -6.0), 1.5, 1.65, (5.8, 59.5 + RISE)
 RING = (1.15, 0.3)
 LED_H = 0.6
-DOME_POST = 63.0                             # top of the rounded post under the middle of the dome
+DOME_POST = 63.0 + RISE                             # top of the rounded post under the middle of the dome
 
 # ---------------- electronics (placeholders for fit) ----------------
 PCB_A, PCB_B, PCB_T = 21.6, 16.6, 1.6       # main board: ellipse 43.2 x 33.2 x 1.6 (hardware/tools/gen_pcb.py)
@@ -318,6 +324,7 @@ def servo_body():
     body = box(cx, 0, Z_SERVO, s["w"], s["d"], s["h"])
     tabs = box(cx, 0, Z_SERVO + s["tab_z"], s["tab_w"], s["d"], s["tab_t"])
     hump = cq.Workplane("XY").circle(s["hump_r"]).extrude(s["hump_h"]).translate((0, 0, Z_SERVO + s["h"]))
+    hump = hump.union(box(-s["bump"] / 2, 0, Z_SERVO + s["h"], s["bump"], s["bump_w"], s["hump_h"]))
     spline = cq.Workplane("XY").circle(s["spline_r"]).extrude(s["spline_h"]).translate(
         (0, 0, Z_SERVO + s["h"] + s["hump_h"]))
     return body.union(tabs).union(hump).union(spline)
@@ -365,11 +372,11 @@ def plate(sign, lift=0.0):
     for sx in (-1, 1):
         st = box(sx * STOP_X, sign * (HOUSING_Y + 10), Z_BOSS + 0.5, STOP_W, 20, BOSS_H - 1.0)
         shell = shell.union(st.intersect(pebble(SKIN + GAP + 0.5)))
-    shell = shell.cut(box(0, sign * (PLATE_IN - 10), 0, 60, 20, 42.0))
+    shell = shell.cut(box(0, sign * (PLATE_IN - 10), 0, 60, 20, 42.0 + RISE))
     # flat back, up to the stops: stiffens the shell. It ends in a foot, which meets the chassis post when a grip tips the
     # plate (its front is 1 mm further in than the shell: the skin is anchored just below)
     y1 = POST_Y[1] + FOOT_GAP
-    foot = cq.Workplane("YZ").polyline([(y1, FOOT_Z0), (y1, POST_TOP + 0.4), (PLATE_IN, POST_TOP + 1.8), (PLATE_IN, 42.0), (B, 47.0),
+    foot = cq.Workplane("YZ").polyline([(y1, FOOT_Z0), (y1, POST_TOP + 0.4), (PLATE_IN, POST_TOP + 1.8), (PLATE_IN, 42.0 + RISE), (B, 47.0 + RISE),
                                         (B, FOOT_Z0)]).close() \
         .extrude(PLATE_HALF_W, both=True).intersect(pebble(SKIN + GAP + 1.0))
     shell = shell.union(foot if sign > 0 else foot.mirror("XZ"))
@@ -432,6 +439,8 @@ def chassis():
     housing = housing.cut(cq.Workplane("XY").circle(CAM_A + 0.6).extrude(zt - zb - ROOF).translate((0, 0, zb)))
     housing = housing.cut(box(0, 0, Z_BOSS - 0.25, BOSS_W + 2 * SLIDE, 30, BOSS_H + 0.55))      # tunnels
     housing = housing.cut(cq.Workplane("XY").circle(SERVO["hump_r"] + 0.6).extrude(3).translate((0, 0, zb - 1)))
+    x0, x1 = -s["bump"] - 0.7, s["hump_r"] + 0.6          # room for the hump and its bump on the way in from +Y, and for a servo 0.5 taller
+    housing = housing.cut(box((x0 + x1) / 2, 7.0, zb - 1, x1 - x0, 27.0, 1.5))
     housing = housing.intersect(pebble(SKIN + GAP + PLATE + 0.5, foot=False))       # its corners clear the plates
     arms = box(-15, 0, zt - 3, 12, 8, 3).union(box(15, 0, zt - 3, 12, 8, 3))
     # rounded post under the dome

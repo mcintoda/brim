@@ -77,7 +77,7 @@ def main():
     ms, zs, mu, zu = v.Volume() * 1.24e-3, v.Center().z, 128.0, SEAT + 33
     zc = (ms * zs + mu * zu) / (ms + mu); yc = ms * v.Center().y / (ms + mu)
     print(f"stand {ms:.0f} g; tips at {math.degrees(math.atan((FOOT[1] - abs(yc)) / zc)):.0f} deg; "
-          f"sideways push at the top that tips it: {(ms + mu) * 9.81e-3 * (FOOT[1] - abs(yc)) / (SEAT + 74.7):.2f} N")
+          f"sideways push at the top that tips it: {(ms + mu) * 9.81e-3 * (FOOT[1] - abs(yc)) / (SEAT + U.H_CYL + U.H_DOME - U.FOOT_Z):.2f} N")
     cq.exporters.export(s, os.path.join(U.OUT, "stand.step")); cq.exporters.export(s, os.path.join(U.OUT, "stand.stl"), tolerance=0.02, angularTolerance=0.1)
     import trimesh
     tm = trimesh.load(os.path.join(U.OUT, "stand.stl"))

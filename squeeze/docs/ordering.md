@@ -8,7 +8,7 @@ Everything for **one pair** (a parent's unit and a child's unit). Prices are rou
 | # | Order | From | Files | ~$ |
 |---|---|---|---|---|
 | 1 | Main board, assembled (parts on both sides) | **JLCPCB** PCB + PCBA | `hardware/fab/squeeze-gerbers.zip`, `bom_jlc.csv`, `cpl_jlc.csv` | 60–90 for 2 assembled (5 bare), more for the second side: see the quote |
-| 2 | Printed parts for both units + the skin mold | **JLC3DP** | `hardware/mech/out/*.stl` | 40–60 |
+| 2 | Printed parts for both units | **JLC3DP** | `hardware/mech/out/*.stl` | 40–60 |
 | 3 | Parts JLC does not mount (servo, O-rings, screws) | Amazon | `hardware/fab/hand_parts.csv`, list below | 30–50 |
 | – | Two 5 V sources and USB cables, a USB power meter | [power.md](power.md) | | 30–90 |
 | 4 | Silicone for the skins | Smooth-On dealer / Amazon | the mold from #2 | 70–80 |
@@ -85,6 +85,13 @@ files): all pass. Run it with `--stock` just before ordering: it asks JLC for th
 
 Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the first step order 1 of each:
 
+> **Don't order these yet.** The case is drawn for a servo height **estimated from photos** (29.9 mm from its bottom to the top of
+> the raised part, about ±1 mm) and for an arm that nobody has measured. Measure the servo and its arm with calipers first, put the numbers in `SERVO` and
+> `HORN_...` in `hardware/mech/squeeze_unit.py`, and run it and the checks again. A servo up to about 1 mm shorter can be raised
+> with a flat shim under it; one more than about 0.4 mm taller doesn't fit.
+> The taller chassis is estimated slightly below the strength target of 2 in two of three tests (side push 1.92, the harder grip 1.96,
+> hard grip 2.1): make its columns a little stronger when the real numbers are in.
+
 | File | Qty | Material | Notes |
 |---|---|---|---|
 | `base.stl` | 2 | SLA resin, white (standard resin) | Solid floor with the pocket for the USB-C socket |
@@ -93,7 +100,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | `plate_neg.stl` | 2 | SLA **8228** | |
 | `servo_bar.stl` | 2 | SLA **8228** | Closes the servo's cradle. Walls are 1 mm or more, so MJF nylon (PA12) works too |
 | `cam.stl` | 2 | SLA **8228** | The most loaded part. Has the pocket for the servo horn |
-| `cam.stl`, again | 1, with the first set | **MJF nylon PA12** | A spare to compare with the resin cam: estimated about 2.5 times stronger if the servo stalls, but still below the target. Keep the one that fits the horn and turns more freely; if it is the nylon one, order one more for the second unit. A separate line in the order, about $1 |
+| `cam.stl`, again | 1, with the first set | **MJF nylon PA12** | A spare to compare with the resin cam: estimated about 2.5 times stronger if the servo stalls. Resin is estimated to hold 2.3 times the 6 V stall torque in the datasheet (2.2 kgf·cm). Keep the one that fits the horn and turns more freely; if it is the nylon one, order one more for the second unit. A separate line in the order, about $1 |
 | `cam_gauge.stl` | 1 | same as the cam | Three horn pockets: 1 notch = 0.4 mm narrower, 2 = as in `cam.stl`, 3 = 0.4 mm wider |
 | `mold_half_a.stl`, `mold_half_b.stl`, `mold_core.stl` | 1 each | SLA resin, **high detail** | One mold casts both skins. See the silicone warning in section 4 |
 | `stand.stl` | 2, optional | PLA or PETG on a home printer, or any resin | Holds a unit upright while plugged in. Print it standing as it is, without supports. Stick four small rubber feet under it |
@@ -132,7 +139,7 @@ Upload the STLs from `hardware/mech/out/`. Quantities are for the pair; in the f
 | 6 | O-ring **2 mm ID × 1 mm** | Amazon / McMaster | Under the heads of the three base screws: seals the air volume |
 | — | 5-minute epoxy | | Fixes the horn in the cam |
 | 2 | Loose USB-C socket **HRO TYPE-C-31-E-17** | LCSC C7424785 | Only to fit the base's pocket before the boards arrive |
-| 2 pieces, 53.5 mm | **Clear acrylic rod, 3 mm** | [buy_list.md](buy_list.md) | The light pipe: it carries the light from the board to the top. One 300 mm rod is enough. 1/8 in (3.2 mm) rod only fits if the printed holes come out true |
+| 2 pieces, 56.7 mm | **Clear acrylic rod, 3 mm** | [buy_list.md](buy_list.md) | The light pipe: it carries the light from the board to the top. One 300 mm rod is enough. 1/8 in (3.2 mm) rod only fits if the printed holes come out true |
 | — | **Neutral-cure** RTV silicone | | For the skin's groove, if it leaks. Not the kind that smells of vinegar: it corrodes copper |
 
 ## 4. Cast silicone skins (later: not needed for the balloon version)
@@ -154,7 +161,7 @@ Smooth-On **Dragon Skin 10 MEDIUM** (Shore 10A, translucent) + **Silc Pig** pigm
    4.75–5.25 V there, and 3.3 V at **TP5**. Nothing may get warm. Unplug it.
 2. **Fit the base's pocket.** With a loose socket (or carefully with the board), scrape the six ribs a little at a time until the socket slides in **firmly**. Loose is worse than
    tight: the ribs are what protects the solder joints from a knock on the plug. A plug must go through the opening freely; file the opening if not.
-3. **Light pipe:** cut the 3 mm acrylic rod to 53.5 mm. Sand both ends flat (400, then 1000 grit). Polish the **bottom** end until it is clear (plastic polish or toothpaste). Leave the **top** end frosted, so it glows instead of throwing a spot.
+3. **Light pipe:** cut the 3 mm acrylic rod to 56.7 mm. Sand both ends flat (400, then 1000 grit). Polish the **bottom** end until it is clear (plastic polish or toothpaste). Leave the **top** end frosted, so it glows instead of throwing a spot.
    Keep the sides clean and unscratched, with no paint or glue on them.
 4. **Thread the chassis, before soldering:** the servo's wires (plug cut off) go from above down through the opening in its floor.
    They cannot be passed through later. Then solder the servo's red / brown (or dark gray) / orange to **5V / GND / SIG**, trim the ends below the board to 1 mm. Cut the wires so that about 40 mm of slack is left with the parts side by side. Leave board, base and chassis lying loose side by side.

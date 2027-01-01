@@ -19,7 +19,7 @@ import squeeze_unit as U  # noqa: E402
 COL = dict(base="#e4dfd6", chassis="#8f9bb3", plate_pos="#4d78b8", plate_neg="#4d78b8", cam="#e8b92f", servo_bar="#4fa39a",
            socket="#555b66", pcb="#2f7d4f", parts="#333333", servo="#2f5fc0", led="#ffffff", horn="#f4f4f4", screws="#777777")
 W, H = 1000, 1080
-TOP = 67.0                                            # top of the cotton cover
+TOP = 67.0 + U.RISE                                            # top of the cotton cover
 
 
 def mesh(wp, tol=0.08):
@@ -37,7 +37,7 @@ def cover_axes(z, t=0.0):
     if z < 14:
         k = np.clip((z - 7.2) / 6.8, 0, 1); k = k * k * (3 - 2 * k)
         a, b = 23.0 + (a - 23.0) * k, 18.3 + (b - 18.3) * k
-    z0 = 43.0
+    z0 = 43.0 + U.RISE
     if z > z0:
         k = math.sqrt(max(0.0, 1 - ((z - z0) / (TOP - z0)) ** 2.4))
         a, b = a * k, b * k
@@ -56,7 +56,7 @@ def loft(axes, z0, z1, n=140, m=180, wrinkle=0.0):
 
 
 def pebble_axes(z):
-    return max(U.half_width(z), 0.001), max(U.half_depth(z) + 1.5 * math.sqrt(min(1, max(0, (70 - z) / 8))), 0.001)
+    return max(U.half_width(z), 0.001), max(U.half_depth(z) + 1.5 * math.sqrt(min(1, max(0, (U.H_CYL + U.H_DOME - z) / 8))), 0.001)
 
 
 def ring(z, a, b, r):
@@ -112,7 +112,7 @@ def main():
     oring = ring(7.2, 24.0, 19.2, 0.95)
     foams = []
     for s in (1, -1):                                   # a strip over each plate and the top, 1.6 mm thick
-        X, Z = np.meshgrid(np.linspace(-13, 13, 40), np.linspace(14, 58, 30))
+        X, Z = np.meshgrid(np.linspace(-13, 13, 40), np.linspace(14, 58 + U.RISE, 30))
         t0 = U.SKIN + U.GAP                             # the plates' outer face
         Y = s * np.vectorize(lambda x, z: (U.half_depth(z) - t0) * math.sqrt(1 - (x / (U.A - t0)) ** 2))(X, Z)
         g = np.stack([np.stack([X, Y + s * 0.05, Z], -1), np.stack([X, Y + s * 1.65, Z], -1)], 2)
@@ -155,7 +155,7 @@ def main():
         add(p, m.clip("y", origin=(0, 0, 0), invert=False), c, opacity=o)
     def prof2(t0):
         zz = 5.8 + (TOP - 5.8) * (1 - np.linspace(1, 0, 200) ** 2)
-        left = [(-max(cover_axes(z)[0] - t0, 0), -0.05, z - t0 * max(0, (z - 43) / (TOP - 43)) ** 2) for z in zz]
+        left = [(-max(cover_axes(z)[0] - t0, 0), -0.05, z - t0 * max(0, (z - 43 - U.RISE) / (TOP - 43 - U.RISE)) ** 2) for z in zz]
         return np.array(left + [(-x, y, z) for x, y, z in left[::-1]])
     add(p, pv.lines_from_points(prof2(0.0)).tube(radius=0.5), "#ffffff", ambient=0.5); add(p, pv.lines_from_points(prof2(1.1)).tube(radius=0.45), "#d99a4e")
     add(p, foams[0], "#f3dc6b")
@@ -169,10 +169,10 @@ def main():
     add(p, fold, "#fbfaf6", specular=0.02)
     shots.append(("3  Ready for the first test", *shot(p, {"Neck folded and\ntucked under": (-9, -4, TOP - 0.6), "USB-C is\nunderneath": (14, -19, -3)})))
     p = scene((-150, -315, 95), (0, 0, 32), 1.18)
-    pe = loft(pebble_axes, 5.0, 70.0)
+    pe = loft(pebble_axes, 5.0, U.H_CYL + U.H_DOME)
     add(p, parts["base"], COL["base"])
     c = np.tile(np.array([92, 150, 214.0]), (pe.n_points, 1))
-    g = np.exp(-((pe.points[:, 2] - 70) / 17) ** 2)[:, None] * 0.75
+    g = np.exp(-((pe.points[:, 2] - U.H_CYL - U.H_DOME) / 17) ** 2)[:, None] * 0.75
     pe["c"] = (c * (1 - g) + np.array([190, 230, 255]) * g).astype(np.uint8)
     p.add_mesh(pe, scalars="c", rgb=True, smooth_shading=True, specular=0.03, ambient=0.25)
     shots.append(("4  With the soft sleeve", *shot(p, {"Sock over\nside foam": (33, -8, 38), "Light glows\nthrough": (-6, -9, 65)})))

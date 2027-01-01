@@ -57,15 +57,15 @@ Both units run the same firmware. One build option (`SQZ_ROLE`) picks its color 
 
 The silicone skin is cast as a one-piece hood. Its bottom lip snaps into a groove on the rigid base and
 is sealed with a bead of RTV; an O-ring under each screw head seals the three screw holes, and a rubber ring
-seals the pocket of the USB-C socket. Everything inside is one air volume: **47.6 cm³** of air, according to the CAD
+seals the pocket of the USB-C socket. Everything inside is one air volume: **49.8 cm³** of air, according to the CAD
 (`fit_and_render.py`). Over the two plates there is a **1 mm air gap** under the skin. A squeeze pushes the
 skin into that gap and the pressure rises:
 
 | Squeeze (CAD estimate) | Volume change | Pressure rise |
 |---|---|---|
-| skin pressed 0.3 mm over half the plates (light, child) | 0.26 cm³ | **+0.5 kPa** |
-| 0.6 mm over half | 0.51 cm³ | +1.1 kPa |
-| 0.9 mm over 60 % (firm, adult) | 0.92 cm³ | **+2.0 kPa** |
+| skin pressed 0.3 mm over half the plates (light, child) | 0.28 cm³ | **+0.6 kPa** |
+| 0.6 mm over half | 0.55 cm³ | +1.1 kPa |
+| 0.9 mm over 60 % (firm, adult) | 0.99 cm³ | **+2.1 kPa** |
 
 The BMP581 at x4 oversampling has 0.4 Pa of noise, and air moving in the hand adds a few Pa, so even a light squeeze is about 100 times the noise.
 The firmware (`grip.c`) handles:
@@ -192,7 +192,7 @@ U1 and U3 are solid on purpose: they carry heat.
 | Squeeze sensor | **Bosch BMP581** (C5362283), I2C 0x46 | Inside the sealed volume. It replaces the BMP280, which Bosch discontinued and JLC no longer has. 0.4 Pa noise at x4 is plenty for kPa signals. No copper pour, vias or solder mask under it, as Bosch asks |
 | Servo switch | **TI TPS22810** (C205990), 10 nF on CT, 2 × 22 µF (25 V) and a surge clamp **D6** (SMF5.0A, C151296) behind it | D6 takes what the servo motor feeds back when it brakes or a hand pushes it: 9.2 V at most. Disconnects the servo at rest and discharges its supply. Turns on in about 1 ms at 0.2 A, so the 44 µF don't pull the USB voltage down. EN has a **2.2 k** pull-down: the ESP32's GPIO20 has a ~45 k pull-up after reset, and 2.2 k keeps EN far below its 1.1 V threshold while it boots, is flashed or sleeps |
 | Servo current | **TI INA232** (C5447660; it replaced the INA226, which was nearly sold out at JLC), I2C 0x40, across **R19** 50 mΩ 1 % (C42389461) in the servo's red wire | Reads up to 1.64 A in 0.05 mA steps, averaged over 18 ms. It sits behind the 2 × 22 µF, so it sees the servo alone. Costs 55 mV at 1.1 A. Off while dozing |
-| LED | **XL-1615RGBC** common-anode RGB (C965840) on the main board, under the light pipe | A clear 3 mm acrylic rod, 53.5 mm long, stands 0.7 mm above the LED and carries its light past the servo to the top. It rests on a solid ring inside a collar round the LED, and a dab of epoxy at the top guide stops it lifting out. Estimated: about 60 % of the LED's light goes up the rod. It comes out about 15 mm to one side of the middle, 6 mm under the sock, as a soft patch ([picture](img/light_look.png), an estimate by `light_look.py`). Not built or measured. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
+| LED | **XL-1615RGBC** common-anode RGB (C965840) on the main board, under the light pipe | A clear 3 mm acrylic rod, 56.7 mm long, stands 0.7 mm above the LED and carries its light past the servo to the top. It rests on a solid ring inside a collar round the LED, and a dab of epoxy at the top guide stops it lifting out. Estimated: about 60 % of the LED's light goes up the rod. It comes out about 15 mm to one side of the middle, 6 mm under the sock, as a soft patch ([picture](img/light_look.png), an estimate by `light_look.py`). Not built or measured. Anode on 5 V through two diodes in series (**BAV99**, C2500), about 3.6 V: blue and green need ~3 V, and with 5 V straight on the anode the pins of an unlit color would see too much. Cathodes go through 220/100/100 Ω to GPIO3/4/5 (active low) |
 | USB data | On the socket's D− and D+ | For flashing and the self-test. The module's own USB pins face the socket, so the lines are only about 12 mm long. **D2, D3** (TPD1E10B06, C2987697) sit 4 mm from the socket's middle, right on the lines, and lead static to ground through their own vias; then come **R20, R21** (22 Ω, C25092) next to the module, as Espressif's guidelines suggest, so little of a discharge reaches the chip. D+ and D− run side by side on the underside. At this length and at USB full speed (12 Mbit/s) the impedance hardly matters, so the lines are plain 0.2 mm tracks |
 
 ### Pins (`firmware/main/board.h`)
@@ -332,7 +332,7 @@ to red.
 
 ## 8. Enclosure
 
-**Shape:** a pebble 76 × 42 × 75 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
+**Shape:** a pebble 76 × 42 × 78 mm: an egg curve from the front, widest a little below the middle. Every level is an ellipse, and the base is flat
 (52 × 38 mm) so it stands up when nothing is plugged in. The USB-C opening is in the middle of the flat bottom. **Plugged in, it can't stand:** hold it, lay it down or use the printed stand (below). A 42 mm grip suits a 6-year-old's hand (about the size of a large
 egg) and an adult's.
 

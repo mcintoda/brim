@@ -15,7 +15,7 @@ It doesn't judge or score; it just passes squeezes back and forth.
 - **Power:** a USB-C socket in the bottom; a small power bank (5 V, 2 A) or a wall adapter
   ([`docs/power.md`](docs/power.md)). No battery inside. Sleeps by itself and wakes on a squeeze or when the partner calls.
 - **First prototype:** a pumped-up balloon in a woven cotton cover replaces the silicone skin ([`docs/balloon_skin.md`](docs/balloon_skin.md)).
-- **Enclosure:** 76 × 42 × 75 mm, a wide smooth pebble. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
+- **Enclosure:** 76 × 42 × 78 mm, a wide smooth pebble. Cast Dragon Skin 10 skin in each person's colour, glowing from inside. The 3D-printed
   mold is included.
 
 | | |

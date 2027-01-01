@@ -4,7 +4,7 @@ Attach `hardware/mech/out/skin.step` (or `skin.stl`) and send this text.
 
 > **Quote request: 2 soft silicone covers**
 >
-> - Part: one-piece hollow hood, open at the bottom, about 76 × 42 × 65 mm, 51.5 cm³ of silicone. STEP file attached. Units: mm.
+> - Part: one-piece hollow hood, open at the bottom, about 76 × 42 × 68 mm, 51.5 cm³ of silicone. STEP file attached. Units: mm.
 > - Material: real **platinum-cure silicone rubber**, skin-safe. Not urethane, not TPU, not a "silicone-like" resin.
 > - Hardness: **Shore 10A** preferred. If your softest is 20A, please quote that and say so.
 > - Color: natural translucent, no pigment, both the same.
